@@ -1,0 +1,62 @@
+#!/bin/sh
+# Builds ClickPocket for a physical iPhone or iPad, installs it there and opens it. Run it again
+# every 7 days while the app is signed with a free Personal Team.
+#
+# Usage: ./install [device name or identifier]
+#   With no argument, uses the one paired physical iPhone; with none, the one paired iPad
+#   (errors if that still leaves zero or several). The device must be unlocked and reachable
+#   (same Wi-Fi once paired with Xcode, or plugged in). Signing comes from Local.xcconfig.
+set -e
+cd "$(dirname "$0")"
+
+# In a worktree, Local.xcconfig (not committed) is only in the main checkout: link it.
+MAIN="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+if [ ! -e Local.xcconfig ] && [ -f "$MAIN/Local.xcconfig" ] && [ "$MAIN" != "$(pwd -P)" ]; then
+  ln -s "$MAIN/Local.xcconfig" Local.xcconfig
+  echo "Linked Local.xcconfig from $MAIN"
+fi
+
+PROJECT="ClickPocket.xcodeproj"
+SCHEME="ClickPocket"
+DERIVED="build"
+
+DEVICES_JSON="$(mktemp)"
+trap 'rm -f "$DEVICES_JSON"' EXIT
+xcrun devicectl list devices --json-output "$DEVICES_JSON" >/dev/null
+DEVICE="$(python3 -I - "$DEVICES_JSON" "$1" <<'PY'
+import json, sys
+path, want = sys.argv[1], sys.argv[2]
+found = {"iPhone": [], "iPad": []}
+for d in json.load(open(path))["result"]["devices"]:
+    hw, props = d.get("hardwareProperties", {}), d.get("deviceProperties", {})
+    kind = hw.get("deviceType")
+    if hw.get("reality") != "physical" or kind not in found:
+        continue
+    if not want or want in (d["identifier"], props.get("name", ""), hw.get("udid")):
+        found[kind].append((d["identifier"], props.get("name", "")))
+pick = found["iPhone"] + found["iPad"] if want else (found["iPhone"] or found["iPad"])
+if len(pick) != 1:
+    sys.exit("Expected exactly one matching physical device, found %d: %s" % (len(pick), pick))
+print(pick[0][0])
+PY
+)"
+echo "Target device: $DEVICE"
+
+xcodebuild \
+  -project "$PROJECT" \
+  -scheme "$SCHEME" \
+  -configuration Debug \
+  -destination "id=$DEVICE" \
+  -derivedDataPath "$DERIVED" \
+  -allowProvisioningUpdates \
+  build
+
+# The bundle id comes from Local.xcconfig's prefix, so ask the build for it and for the app.
+SETTINGS="$(xcodebuild -project "$PROJECT" -scheme "$SCHEME" -configuration Debug \
+  -destination "id=$DEVICE" -derivedDataPath "$DERIVED" -showBuildSettings 2>/dev/null)"
+setting() { printf '%s\n' "$SETTINGS" | sed -n "s/^ *$1 = //p" | head -1; }
+BUNDLE_ID="$(setting PRODUCT_BUNDLE_IDENTIFIER)"
+APP="$(setting TARGET_BUILD_DIR)/$(setting WRAPPER_NAME)"
+
+xcrun devicectl device install app --device "$DEVICE" "$APP"
+xcrun devicectl device process launch --device "$DEVICE" "$BUNDLE_ID"
