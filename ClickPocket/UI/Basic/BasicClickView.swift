@@ -6,6 +6,7 @@ struct BasicClickView: View {
     @Environment(AppModel.self) private var model
     @State private var showMeter = false
     @State private var showSounds = false
+    @State private var showFullScreen = false
 
     var body: some View {
         VStack(spacing: 28) {
@@ -14,6 +15,11 @@ struct BasicClickView: View {
                     .buttonStyle(.bordered)
                     .accessibilityLabel("Time signature \(model.click.meter)")
                 Spacer()
+                Button { showFullScreen = true } label: {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right").font(.title3).frame(width: 44, height: 44)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityLabel("Full screen")
                 Button { showSounds = true } label: {
                     Image(systemName: "speaker.wave.2.fill").font(.title3).frame(width: 44, height: 44)
                 }
@@ -41,6 +47,7 @@ struct BasicClickView: View {
         .padding()
         .sheet(isPresented: $showMeter) { MeterSheet().presentationDetents([.medium, .large]) }
         .sheet(isPresented: $showSounds) { SoundsSheet().presentationDetents([.medium, .large]) }
+        .fullScreenCover(isPresented: $showFullScreen) { FullScreenClickView() }
         .alert("Couldn't play", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.dismissError() } })) {
             Button("OK", role: .cancel) {}
         } message: {
