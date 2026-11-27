@@ -1,19 +1,20 @@
 import SwiftUI
 
-/// Time signature: shortcuts, any N/D, and the grouping for odd /8 meters.
+/// Time signature for whichever mode is showing: shortcuts, any N/D, and (for the basic click)
+/// the grouping of odd /8 meters.
 struct MeterSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         let click = model.click
-        let meter = click.meter
+        let meter = model.meter
         NavigationStack {
             Form {
                 Section("Common") {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 64))], spacing: 8) {
                         ForEach(Meter.common, id: \.self) { m in
-                            Button(m.description) { model.update { $0.setMeter(m) } }
+                            Button(m.description) { model.setMeter(m) }
                                 .buttonStyle(.bordered)
                                 .tint(m == meter ? .accentColor : .secondary)
                                 .monospacedDigit()
@@ -22,16 +23,16 @@ struct MeterSheet: View {
                     .padding(.vertical, 4)
                 }
                 Section("Time signature") {
-                    Stepper(value: Binding(get: { meter.beats }, set: { b in model.update { $0.setMeter(Meter(b, meter.unit)) } }),
+                    Stepper(value: Binding(get: { meter.beats }, set: { b in model.setMeter(Meter(b, meter.unit)) }),
                             in: Meter.beatRange) {
                         Text("\(meter.beats) per bar").monospacedDigit()
                     }
-                    Picker("Note", selection: Binding(get: { meter.unit }, set: { u in model.update { $0.setMeter(Meter(meter.beats, u)) } })) {
+                    Picker("Note", selection: Binding(get: { meter.unit }, set: { u in model.setMeter(Meter(meter.beats, u)) })) {
                         ForEach(Meter.units, id: \.self) { Text("1/\($0)").tag($0) }
                     }
                     .pickerStyle(.segmented)
                 }
-                if meter.groupings.count > 1 {
+                if model.mode == .click && meter.groupings.count > 1 {
                     Section("Grouping") {
                         ForEach(meter.groupings, id: \.self) { g in
                             Button {

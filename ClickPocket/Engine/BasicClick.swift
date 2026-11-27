@@ -89,6 +89,7 @@ struct BasicClick: Codable, Equatable {
     func pattern() -> Pattern {
         var events: [Pattern.Event] = []
         let steps = subdivision.stepsPerPulse
+        let swing = subdivision.swings ? swing : 0.5
         for pulse in 0..<meter.beats {
             let at = Double(pulse)
             switch levels[pulse] {
@@ -98,21 +99,26 @@ struct BasicClick: Codable, Equatable {
             case .mute: break
             }
             for step in 1..<steps {
-                events.append(.init(offset: at + stepOffset(step, of: steps), sound: subdivisionVoice.sound,
+                events.append(.init(offset: at + Steps.offset(step, of: steps, swing: swing), sound: subdivisionVoice.sound,
                                     gain: Float(subdivisionVoice.volume)))
             }
         }
         return Pattern(length: Double(meter.beats), events: events.sorted { $0.offset < $1.offset })
     }
+}
 
-    /// A step's place within its pulse. Swing delays every second step: the 8th after the beat,
-    /// or the 2nd and 4th 16ths, each within its own 8th.
-    private func stepOffset(_ step: Int, of steps: Int) -> Double {
-        let s = subdivision.swings ? swing : 0.5
+/// Where steps fall within a pulse, shared by the basic click and the groove pad.
+enum Steps {
+    /// Step `step` (0..<steps) of a pulse split into `steps`, as a fraction of the pulse. Swing
+    /// delays every second step: the 8th after the beat, or the 2nd and 4th 16ths, each within
+    /// its own 8th. 1 or 3 steps don't swing.
+    static func offset(_ step: Int, of steps: Int, swing: Double) -> Double {
         switch steps {
-        case 2: return s
-        case 4: return step == 2 ? 0.5 : (step == 1 ? s * 0.5 : 0.5 + s * 0.5)
+        case 2: return step == 0 ? 0 : swing
+        case 4: return [0, swing * 0.5, 0.5, 0.5 + swing * 0.5][step]
         default: return Double(step) / Double(steps)
         }
     }
+
+    static func swings(_ steps: Int) -> Bool { steps == 2 || steps == 4 }
 }

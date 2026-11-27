@@ -40,7 +40,93 @@ enum Synth {
         case .cowbell: return cowbell(sr)
         case .hihat: return hihat(sr)
         case .click: return click(sr)
+        case .kick: return kick(sr)
+        case .snare: return snare(sr)
+        case .clap: return clap(sr)
+        case .hatClosed: return metal(0.12, decay: 0.035, cutoff: 7000, sr)
+        case .hatOpen: return metal(0.6, decay: 0.25, cutoff: 7000, sr)
+        case .tomHigh: return tom(210, sr)
+        case .tomLow: return tom(130, sr)
+        case .ride: return ride(sr)
+        case .crash: return crash(sr)
+        case .shaker: return shaker(sr)
         }
+    }
+
+    // MARK: Drums (analog drum machine recipes)
+
+    /// A sine falling from 150 to 48 Hz, with a short click on top.
+    private static func kick(_ sr: Double) -> [Float] {
+        var phase = 0.0
+        return make(0.45, sr) { t in
+            let f = 48 + 102 * exp(-t / 0.03)
+            phase += 2 * .pi * f / sr
+            return sin(phase) * exp(-t / 0.18) + 0.25 * sine(1800, t) * exp(-t / 0.002)
+        }
+    }
+
+    private static func snare(_ sr: Double) -> [Float] {
+        var noise = Noise()
+        var hp = HighPass(cutoff: 1200, sampleRate: sr)
+        return make(0.3, sr) { t in
+            0.6 * (sine(185, t) + 0.5 * sine(330, t)) * exp(-t / 0.05) + hp.process(noise.next()) * exp(-t / 0.08)
+        }
+    }
+
+    /// Three quick bursts of noise, then a tail.
+    private static func clap(_ sr: Double) -> [Float] {
+        var noise = Noise()
+        var hp = HighPass(cutoff: 900, sampleRate: sr)
+        return make(0.35, sr) { t in
+            let bursts = [0.0, 0.011, 0.022].reduce(0.0) { sum, at in t >= at ? sum + exp(-(t - at) / 0.004) : sum }
+            let tail = t >= 0.03 ? 0.6 * exp(-(t - 0.03) / 0.09) : 0
+            return hp.process(noise.next()) * min(1, bursts + tail)
+        }
+    }
+
+    /// Six detuned square waves, high-passed: the 808's cymbal metal, for hats.
+    private static func metal(_ seconds: Double, decay: Double, cutoff: Double, _ sr: Double) -> [Float] {
+        let freqs = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0]
+        var hp1 = HighPass(cutoff: cutoff, sampleRate: sr)
+        var hp2 = HighPass(cutoff: cutoff, sampleRate: sr)
+        return make(seconds, sr) { t in
+            let sq = freqs.reduce(0.0) { $0 + (sin(2 * .pi * $1 * 1.7 * t) >= 0 ? 1 : -1) }
+            return hp2.process(hp1.process(sq)) * exp(-t / decay)
+        }
+    }
+
+    private static func tom(_ f: Double, _ sr: Double) -> [Float] {
+        var phase = 0.0
+        return make(0.5, sr) { t in
+            phase += 2 * .pi * f * (1 + 0.5 * exp(-t / 0.04)) / sr
+            return sin(phase) * exp(-t / 0.16)
+        }
+    }
+
+    /// Metal with a bell tone, ringing.
+    private static func ride(_ sr: Double) -> [Float] {
+        let freqs = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0]
+        var hp = HighPass(cutoff: 4000, sampleRate: sr)
+        return make(1.2, sr) { t in
+            let sq = freqs.reduce(0.0) { $0 + (sin(2 * .pi * $1 * 2.3 * t) >= 0 ? 1 : -1) }
+            return 0.6 * hp.process(sq) * exp(-t / 0.5) + 0.4 * sine(3100, t) * exp(-t / 0.35)
+        }
+    }
+
+    private static func crash(_ sr: Double) -> [Float] {
+        var noise = Noise()
+        var hp = HighPass(cutoff: 3000, sampleRate: sr)
+        let freqs = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0]
+        return make(1.6, sr) { t in
+            let sq = freqs.reduce(0.0) { $0 + (sin(2 * .pi * $1 * 1.4 * t) >= 0 ? 1 : -1) } / 6
+            return hp.process(noise.next() * 0.7 + sq * 0.5) * exp(-t / 0.6)
+        }
+    }
+
+    private static func shaker(_ sr: Double) -> [Float] {
+        var noise = Noise()
+        var hp = HighPass(cutoff: 5000, sampleRate: sr)
+        return make(0.12, sr) { t in hp.process(noise.next()) * min(1, t / 0.012) * exp(-t / 0.035) }
     }
 
     private static func woodblock(_ f: Double, _ sr: Double) -> [Float] {

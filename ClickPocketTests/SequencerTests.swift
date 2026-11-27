@@ -115,3 +115,37 @@ struct SequencerTests {
         }
     }
 }
+
+struct TransportTests {
+    @Test func stoppedPlaysNoPatternButPadsStillSound() {
+        let sequencer = Sequencer(sampleRate: 48_000, bank: SoundBank(sampleRate: 48_000))
+        var hits = 0
+        sequencer.onHit = { _, _ in hits += 1 }
+        sequencer.setTempo(120)
+        sequencer.setPattern(BasicClick().pattern())
+        sequencer.pause()
+        let buffer = UnsafeMutablePointer<Float>.allocate(capacity: 512)
+        defer { buffer.deallocate() }
+        sequencer.render(frameCount: 512, hostTime: 1, into: buffer)
+        #expect(hits == 0)
+        #expect((0..<512).allSatisfy { buffer[$0] == 0 })
+        sequencer.trigger(.kick, gain: 1)
+        sequencer.render(frameCount: 512, hostTime: 1, into: buffer)
+        #expect(hits == 0)
+        #expect((0..<512).contains { buffer[$0] != 0 })
+    }
+
+    @Test func stopWinsOverAPlayNotYetPickedUp() {
+        let sequencer = Sequencer(sampleRate: 48_000, bank: SoundBank(sampleRate: 48_000))
+        var hits = 0
+        sequencer.onHit = { _, _ in hits += 1 }
+        sequencer.setTempo(120)
+        sequencer.setPattern(BasicClick().pattern())
+        sequencer.reset()
+        sequencer.pause()
+        let buffer = UnsafeMutablePointer<Float>.allocate(capacity: 512)
+        defer { buffer.deallocate() }
+        sequencer.render(frameCount: 512, hostTime: 1, into: buffer)
+        #expect(hits == 0)
+    }
+}

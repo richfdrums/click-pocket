@@ -10,7 +10,7 @@ struct CountFrame: Equatable {
 
     /// `position` is `ClickEngine.currentPosition()`: nil when stopped, and nothing shows in a
     /// gap click's silent bars. Every pulse is counted, so 7/8 counts 1 to 7.
-    static func at(_ position: (pulse: Double, silent: Bool)?) -> CountFrame? {
+    static func at(_ position: PlayPosition?) -> CountFrame? {
         guard let position, !position.silent, position.pulse >= 0 else { return nil }
         let pulse = position.pulse
         let beat = Int(pulse)

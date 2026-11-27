@@ -1,21 +1,39 @@
 import AVFoundation
 
+/// What's being heard: the bar (counted from Play), the pulse within it (2.5 is halfway
+/// through the third pulse), and whether the gap click silences the bar.
+struct PlayPosition: Equatable {
+    var bar: Int
+    var pulse: Double
+    var silent: Bool
+}
+
 /// The audio side: the session, an AVAudioEngine with one source node, and a Sequencer
 /// rendering into it. It plays alone (no mixing with other apps) and keeps going with the
 /// screen locked (`UIBackgroundModes: audio`).
+///
+/// The audio engine runs while the click plays, and also briefly after a pad is hit with the
+/// click stopped, so pads can be played on their own: it shuts down `idleTimeout` after the
+/// last hit.
 @MainActor
 final class ClickEngine {
     /// Called when the system stops the click: a phone call, or headphones unplugged.
     var onStopped: (() -> Void)?
-    private(set) var isRunning = false
+    /// Whether the pattern is playing.
+    private(set) var isPlaying = false
+
+    static let idleTimeout: Duration = .seconds(8)
 
     private var engine = AVAudioEngine()
+    private var isRunning = false
     private var node: AVAudioSourceNode?
     private var sequencer: Sequencer?
     private var tempo = 100.0
     private var pattern: Pattern?
     private var gap = Gap()
     private var outputLatency: TimeInterval = 0
+    private var bufferDuration: TimeInterval = 0.005
+    private var idleShutdown: Task<Void, Never>?
     private var observers: [NSObjectProtocol] = []
 
     init() {
@@ -32,6 +50,7 @@ final class ClickEngine {
                 let unplugged = raw.flatMap(AVAudioSession.RouteChangeReason.init) == .oldDeviceUnavailable
                 MainActor.assumeIsolated {
                     self.outputLatency = session.outputLatency
+                    self.bufferDuration = session.ioBufferDuration
                     if unplugged { self.stopForSystem() }
                 }
             },
@@ -40,17 +59,24 @@ final class ClickEngine {
                 MainActor.assumeIsolated {
                     guard changed === self.engine, self.isRunning else { return }
                     // The engine stopped itself (the output changed, maybe its sample rate).
-                    do { try self.start() } catch { self.stopForSystem() }
+                    self.isRunning = false
+                    do {
+                        try self.run()
+                        if self.isPlaying { self.sequencer?.reset() }
+                    } catch {
+                        self.stopForSystem()
+                    }
                 }
             },
             center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: session, queue: .main) { _ in
                 MainActor.assumeIsolated {
-                    let wasRunning = self.isRunning
+                    let wasPlaying = self.isPlaying
                     self.isRunning = false
+                    self.isPlaying = false
                     self.engine = AVAudioEngine()
                     self.node = nil
                     self.sequencer = nil
-                    if wasRunning { self.onStopped?() }
+                    if wasPlaying { self.onStopped?() }
                 }
             },
         ]
@@ -71,33 +97,40 @@ final class ClickEngine {
         sequencer?.setGap(new)
     }
 
-    /// Starts from the top of the bar.
+    /// Plays the pattern from the top of the bar.
     func start() throws {
-        let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playback, mode: .default, options: [])
-        try? session.setPreferredIOBufferDuration(0.005)
-        try session.setActive(true)
-        outputLatency = session.outputLatency
-        let sequencer = try prepare()
-        sequencer.reset()
-        sequencer.setTempo(tempo)
-        sequencer.setGap(gap)
-        if let pattern { sequencer.setPattern(pattern) }
-        try engine.start()
-        isRunning = true
+        idleShutdown?.cancel()
+        try run()
+        sequencer?.reset()
+        isPlaying = true
     }
 
     func stop() {
-        engine.stop()
-        isRunning = false
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        isPlaying = false
+        sequencer?.pause()
+        shutDown()
     }
 
-    /// What's being heard now: the pulse counted from the start of its bar (2.5 is halfway
-    /// through the third pulse) and whether the gap click silences the bar. Nil when stopped or
-    /// before the first pulse is heard.
-    func currentPosition() -> (pulse: Double, silent: Bool)? {
-        guard isRunning, let sequencer else { return nil }
+    /// Sounds a pad now, starting the audio if the click is stopped.
+    func trigger(_ sound: SoundID, gain: Float) throws {
+        try run()
+        sequencer?.trigger(sound, gain: gain)
+        guard !isPlaying else { return }
+        idleShutdown?.cancel()
+        idleShutdown = Task { [weak self] in
+            try? await Task.sleep(for: Self.idleTimeout)
+            guard !Task.isCancelled, let self, !self.isPlaying else { return }
+            self.shutDown()
+        }
+    }
+
+    /// How far ahead of what's heard the render thread is: a hit due sooner than this has
+    /// already been scheduled (or passed over).
+    var renderLead: TimeInterval { outputLatency + 2 * bufferDuration }
+
+    /// Nil when stopped, or before the first pulse is heard.
+    func currentPosition() -> PlayPosition? {
+        guard isPlaying, let sequencer else { return nil }
         let head = sequencer.playhead.withLock { $0 }
         guard head.running, head.hostTime != 0 else { return nil }
         let now = AVAudioTime.seconds(forHostTime: mach_absolute_time())
@@ -105,7 +138,34 @@ final class ClickEngine {
         let pulse = head.pulse + (now - heard) * head.pulsesPerSecond
         guard pulse >= 0 else { return nil }
         let at = head.position(at: pulse)
-        return (at.pulseInBar, at.silent)
+        return PlayPosition(bar: at.bar, pulse: at.pulseInBar, silent: at.silent)
+    }
+
+    /// Starts the audio engine if it isn't running, with the pattern stopped.
+    private func run() throws {
+        guard !isRunning else { return }
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(.playback, mode: .default, options: [])
+        try? session.setPreferredIOBufferDuration(0.005)
+        try session.setActive(true)
+        outputLatency = session.outputLatency
+        bufferDuration = session.ioBufferDuration
+        let sequencer = try prepare()
+        sequencer.pause()
+        sequencer.setTempo(tempo)
+        sequencer.setGap(gap)
+        if let pattern { sequencer.setPattern(pattern) }
+        try engine.start()
+        isRunning = true
+    }
+
+    private func shutDown() {
+        idleShutdown?.cancel()
+        idleShutdown = nil
+        guard isRunning else { return }
+        engine.stop()
+        isRunning = false
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     /// The sequencer for the output's current sample rate, rebuilt when the rate changes.
@@ -127,9 +187,11 @@ final class ClickEngine {
     }
 
     private func stopForSystem() {
-        guard isRunning else { return }
-        stop()
-        onStopped?()
+        let wasPlaying = isPlaying
+        isPlaying = false
+        sequencer?.pause()
+        shutDown()
+        if wasPlaying { onStopped?() }
     }
 
     /// Made outside the main actor: it runs on the audio thread.

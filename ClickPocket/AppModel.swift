@@ -7,12 +7,22 @@ import Observation
 @MainActor
 @Observable
 final class AppModel {
+    enum Mode: String, CaseIterable, Identifiable {
+        case click, groove
+        var id: String { rawValue }
+        var title: String { self == .click ? "Click" : "Groove" }
+    }
+
     static let tempoRange = 20...300
 
+    private(set) var mode = Mode.click
     private(set) var bpm = 100
     private(set) var click = BasicClick()
+    private(set) var groove = Groove()
     private(set) var gap = Gap()
     private(set) var isPlaying = false
+    /// Pads hit while playing are written into the groove, on the nearest step.
+    private(set) var isRecording = false
     private(set) var errorMessage: String?
 
     @ObservationIgnored private let engine = ClickEngine()
@@ -20,12 +30,29 @@ final class AppModel {
 
     init() {
         engine.setTempo(Double(bpm))
-        engine.setPattern(click.pattern())
+        engine.setPattern(activePattern)
         engine.onStopped = { [weak self] in
             self?.isPlaying = false
             self?.updateNowPlaying()
         }
         setUpRemoteCommands()
+        #if DEBUG
+        // For screenshots: `-mode groove` opens on the groove pad.
+        if let mode = UserDefaults.standard.string(forKey: "mode").flatMap(Mode.init) { setMode(mode) }
+        #endif
+    }
+
+    /// The meter of whichever mode is showing.
+    var meter: Meter { mode == .click ? click.meter : groove.meter }
+
+    private var activePattern: Pattern { mode == .click ? click.pattern() : groove.pattern() }
+
+    func setMode(_ new: Mode) {
+        guard new != mode else { return }
+        mode = new
+        if new == .click { isRecording = false }
+        engine.setPattern(activePattern)
+        updateNowPlaying()
     }
 
     func setTempo(_ value: Int) {
@@ -47,14 +74,51 @@ final class AppModel {
         change(&new)
         guard new != click else { return }
         click = new
-        engine.setPattern(new.pattern())
+        if mode == .click { engine.setPattern(new.pattern()) }
         updateNowPlaying()
+    }
+
+    func updateGroove(_ change: (inout Groove) -> Void) {
+        var new = groove
+        change(&new)
+        guard new != groove else { return }
+        groove = new
+        if mode == .groove { engine.setPattern(new.pattern()) }
+        updateNowPlaying()
+    }
+
+    /// Sets the meter of whichever mode is showing.
+    func setMeter(_ new: Meter) {
+        if mode == .click { update { $0.setMeter(new) } } else { updateGroove { $0.setMeter(new) } }
     }
 
     func setGap(_ new: Gap) {
         guard new != gap else { return }
         gap = new
         engine.setGap(new)
+    }
+
+    func toggleRecording() { isRecording.toggle() }
+
+    /// A pad hit: it sounds now, and when recording while playing it's written on the nearest
+    /// step. A step still ahead is left to the pattern to play on the grid; one already passed,
+    /// or too close to be scheduled any more, sounds now as well.
+    func hitPad(_ pad: Int, velocity: Groove.Velocity) {
+        let p = groove.pads[pad]
+        if isRecording, isPlaying, mode == .groove, let at = engine.currentPosition() {
+            let bars = groove.bars
+            let pulse = Double(((at.bar % bars) + bars) % bars) * Double(groove.meter.beats) + at.pulse
+            let (step, ahead) = groove.nearestStep(to: pulse)
+            let current = groove.hit(pad: pad, step: step)
+            if (current?.rawValue ?? 0) < velocity.rawValue { updateGroove { $0.set(pad: pad, step: step, velocity) } }
+            let secondsAhead = ahead * 60 / Double(bpm)
+            if secondsAhead > engine.renderLead { return }
+        }
+        do {
+            try engine.trigger(p.sound, gain: velocity.gain * Float(p.volume))
+        } catch {
+            errorMessage = "The pad couldn't play: \(error.localizedDescription)"
+        }
     }
 
     func togglePlaying() { isPlaying ? stop() : play() }
@@ -79,7 +143,7 @@ final class AppModel {
     func dismissError() { errorMessage = nil }
 
     /// See `ClickEngine.currentPosition()`.
-    func currentPosition() -> (pulse: Double, silent: Bool)? { engine.currentPosition() }
+    func currentPosition() -> PlayPosition? { engine.currentPosition() }
 
     // MARK: Lock screen
 
@@ -102,7 +166,7 @@ final class AppModel {
     private func updateNowPlaying() {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = [
             MPMediaItemPropertyTitle: "ClickPocket",
-            MPMediaItemPropertyArtist: "\(bpm) BPM · \(click.meter)",
+            MPMediaItemPropertyArtist: "\(bpm) BPM · \(meter) · \(mode.title)",
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
         ]
     }

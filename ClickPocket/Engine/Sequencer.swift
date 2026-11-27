@@ -50,6 +50,7 @@ final class Sequencer: @unchecked Sendable {
     var onHit: ((Int64, RenderEvent) -> Void)?
 
     static let maxVoices = 64
+    static let maxShots = 16
 
     private struct Cycle: @unchecked Sendable {
         var events: UnsafeBufferPointer<RenderEvent>
@@ -63,6 +64,8 @@ final class Sequencer: @unchecked Sendable {
         var pulsesPerFrame: Double?
         var cycle: Cycle?
         var gap: Gap?
+        var transport: Bool?
+        var shotCount = 0
     }
 
     private struct Voice {
@@ -112,15 +115,26 @@ final class Sequencer: @unchecked Sendable {
     private var nextIndex = 0
     private let voices: UnsafeMutablePointer<Voice>
     private var voiceCount = 0
+    /// Whether the pattern plays. Off, only pad hits (`trigger`) sound.
+    private var transport = false
+    /// Pad hits waiting for the render thread (written under the `pending` lock), and its copy.
+    private let shots: UnsafeMutablePointer<RenderEvent>
+    private let shotsTaken: UnsafeMutablePointer<RenderEvent>
 
     init(sampleRate: Double, bank: SoundBank) {
         self.sampleRate = sampleRate
         self.bank = bank
         sounds = bank.table
         voices = .allocate(capacity: Self.maxVoices)
+        shots = .allocate(capacity: Self.maxShots)
+        shotsTaken = .allocate(capacity: Self.maxShots)
     }
 
-    deinit { voices.deallocate() }
+    deinit {
+        voices.deallocate()
+        shots.deallocate()
+        shotsTaken.deallocate()
+    }
 
     // MARK: Main thread
 
@@ -147,9 +161,27 @@ final class Sequencer: @unchecked Sendable {
         pending.withLock { $0.gap = gap }
     }
 
-    /// Back to the start of the bar, silent, for the next buffer.
+    /// Plays the pattern from the top of the bar, starting with the next buffer.
     func reset() {
         pending.withLock { $0.reset = true }
+    }
+
+    /// Stops the pattern; pad hits still sound.
+    func pause() {
+        pending.withLock {
+            $0.transport = false
+            $0.reset = false  // a Play not yet picked up doesn't happen
+        }
+    }
+
+    /// Plays a sound at once, apart from the pattern: a pad being hit.
+    func trigger(_ sound: SoundID, gain: Float) {
+        let event = RenderEvent(offset: 0, sound: sound.index, gain: gain)
+        pending.withLock { p in
+            guard p.shotCount < Self.maxShots else { return }
+            shots[p.shotCount] = event
+            p.shotCount += 1
+        }
     }
 
     // MARK: Render thread
@@ -161,11 +193,11 @@ final class Sequencer: @unchecked Sendable {
         let startPulse = pulse(at: frame)
         let startCycle = cycleStart
         let startBar = cycleFirstBar
-        if active != nil, pulsesPerFrame > 0 { schedule(until: frame + Int64(n)) }
+        if transport, active != nil, pulsesPerFrame > 0 { schedule(until: frame + Int64(n)) }
         mix(n, into: out)
         let length = active?.length ?? 1
         let bar = active?.barLength ?? 1
-        let running = active != nil
+        let running = transport && active != nil
         let pps = pulsesPerFrame * sampleRate
         let gap = gap
         _ = playhead.withLockIfAvailable {
@@ -176,12 +208,17 @@ final class Sequencer: @unchecked Sendable {
     }
 
     private func takePending() {
+        let shots = shots, shotsTaken = shotsTaken
         guard let p = pending.withLockIfAvailable({ (p: inout Pending) -> Pending in
             let taken = p
+            if p.shotCount > 0 { shotsTaken.update(from: shots, count: p.shotCount) }
             p = Pending()
             return taken
         }) else { return }
+        for i in 0..<p.shotCount { start(shotsTaken[i], delay: 0) }
+        if let t = p.transport { transport = t }
         if p.reset {
+            transport = true
             frame = 0
             baseFrame = 0
             basePulse = 0

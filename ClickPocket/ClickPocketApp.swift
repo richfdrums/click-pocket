@@ -6,7 +6,7 @@ struct ClickPocketApp: App {
 
     var body: some Scene {
         WindowGroup {
-            BasicClickView()
+            RootView()
                 .environment(model)
         }
     }

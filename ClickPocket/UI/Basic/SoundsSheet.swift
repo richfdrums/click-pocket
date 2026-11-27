@@ -23,9 +23,7 @@ struct SoundsSheet: View {
     private func voice(_ title: String, _ path: WritableKeyPath<BasicClick, ClickVoice>, footer: String? = nil) -> some View {
         let current = model.click[keyPath: path]
         return Section {
-            Picker("Sound", selection: Binding(get: { current.sound }, set: { s in model.update { $0[keyPath: path].sound = s } })) {
-                ForEach(SoundID.allCases) { Text($0.name).tag($0) }
-            }
+            SoundPicker(selection: Binding(get: { current.sound }, set: { s in model.update { $0[keyPath: path].sound = s } }))
             HStack {
                 Image(systemName: "speaker.fill").foregroundStyle(.secondary)
                 Slider(value: Binding(get: { current.volume }, set: { v in model.update { $0[keyPath: path].volume = v } }), in: 0...1)

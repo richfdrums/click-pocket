@@ -110,13 +110,14 @@ struct TempoControl: View {
 struct RepeatButton: View {
     let systemName: String
     let label: String
+    var size: CGFloat = 56
     let action: () -> Void
     @State private var timer: Timer?
 
     var body: some View {
         Image(systemName: systemName)
-            .font(.title2.bold())
-            .frame(width: 56, height: 56)
+            .font(size < 50 ? .body.bold() : .title2.bold())
+            .frame(width: size, height: size)
             .background(.quaternary, in: Circle())
             .contentShape(Circle())
             .onTapGesture(perform: action)
