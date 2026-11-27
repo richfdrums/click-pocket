@@ -6,8 +6,19 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		CBC2E56BC45051791FBA36DD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 674B01D21BD6A4E4A2AF1144 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D3CD4D9B67D1A1D03A901D0D;
+			remoteInfo = ClickPocket;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		2811FD3DC6F8FE72134F5D76 /* Local.xcconfig.example */ = {isa = PBXFileReference; path = Local.xcconfig.example; sourceTree = "<group>"; };
+		3502BCE3341789E54845A723 /* ClickPocketTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ClickPocketTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5E4D5CFC29DD523D34BAA7A6 /* project.yml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = project.yml; sourceTree = "<group>"; };
 		90F7591C1D714663DFFD6053 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		A75A2620F71193A3BC4DC0EC /* ClickPocket.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ClickPocket.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -15,6 +26,15 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		83EDBE46470BB216B025E208 /* ClickPocketTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = ClickPocketTests;
+			sourceTree = "<group>";
+		};
 		C852BB579A93ED03AA8F938A /* ClickPocket */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			explicitFileTypes = {
@@ -40,6 +60,7 @@
 			isa = PBXGroup;
 			children = (
 				A75A2620F71193A3BC4DC0EC /* ClickPocket.app */,
+				3502BCE3341789E54845A723 /* ClickPocketTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -52,6 +73,7 @@
 				5E4D5CFC29DD523D34BAA7A6 /* project.yml */,
 				1D7C6BF3E5F410D650656D17 /* click-app */,
 				C852BB579A93ED03AA8F938A /* ClickPocket */,
+				83EDBE46470BB216B025E208 /* ClickPocketTests */,
 				84CFCF6D526F3CC8E0B96023 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -59,6 +81,28 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		C7F1ECE59EBE9567A0A080C6 /* ClickPocketTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 57C5FB36FA2C2B7EE8B5E065 /* Build configuration list for PBXNativeTarget "ClickPocketTests" */;
+			buildPhases = (
+				C59DE1A3F2C517F23C9F8465 /* Sources */,
+				200C6669E4F649843EC46E50 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				3B50B26B5CE084DB8CC9D195 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				83EDBE46470BB216B025E208 /* ClickPocketTests */,
+			);
+			name = ClickPocketTests;
+			packageProductDependencies = (
+			);
+			productName = ClickPocketTests;
+			productReference = 3502BCE3341789E54845A723 /* ClickPocketTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		D3CD4D9B67D1A1D03A901D0D /* ClickPocket */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 8F06F547620FF39181C20D60 /* Build configuration list for PBXNativeTarget "ClickPocket" */;
@@ -89,6 +133,10 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					C7F1ECE59EBE9567A0A080C6 = {
+						DevelopmentTeam = "$(CLICKPOCKET_TEAM)";
+						ProvisioningStyle = Automatic;
+					};
 					D3CD4D9B67D1A1D03A901D0D = {
 						DevelopmentTeam = "$(CLICKPOCKET_TEAM)";
 						ProvisioningStyle = Automatic;
@@ -110,11 +158,19 @@
 			projectRoot = "";
 			targets = (
 				D3CD4D9B67D1A1D03A901D0D /* ClickPocket */,
+				C7F1ECE59EBE9567A0A080C6 /* ClickPocketTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		200C6669E4F649843EC46E50 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		C0E74C8D223CC5B41ACC8B44 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -132,7 +188,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C59DE1A3F2C517F23C9F8465 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		3B50B26B5CE084DB8CC9D195 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D3CD4D9B67D1A1D03A901D0D /* ClickPocket */;
+			targetProxy = CBC2E56BC45051791FBA36DD /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		026372597246F719A3FB0103 /* Release */ = {
@@ -145,6 +216,38 @@
 				);
 			};
 			name = Release;
+		};
+		03D605C56DAE6C081AA7E351 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).tests";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ClickPocket.app/ClickPocket";
+			};
+			name = Release;
+		};
+		27C26B4C424BF0FC6C58AC7A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).tests";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ClickPocket.app/ClickPocket";
+			};
+			name = Debug;
 		};
 		3062FAA6F75AEFAD80ADA178 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -273,6 +376,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		57C5FB36FA2C2B7EE8B5E065 /* Build configuration list for PBXNativeTarget "ClickPocketTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				27C26B4C424BF0FC6C58AC7A /* Debug */,
+				03D605C56DAE6C081AA7E351 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		8F06F547620FF39181C20D60 /* Build configuration list for PBXNativeTarget "ClickPocket" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

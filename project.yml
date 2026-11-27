@@ -3,7 +3,7 @@
 name: ClickPocket
 options:
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "18.0"
 fileGroups:
   - Base.xcconfig
   - Local.xcconfig.example
@@ -19,11 +19,28 @@ targets:
     sources:
       - path: ClickPocket
         type: syncedFolder
+  ClickPocketTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: ClickPocketTests
+        type: syncedFolder
+    dependencies:
+      - target: ClickPocket
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).tests
+        INFOPLIST_FILE: ""
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   ClickPocket:
     build:
       targets:
         ClickPocket: all
+    test:
+      config: Debug
+      targets:
+        - ClickPocketTests
     run:
       config: Debug
     archive:

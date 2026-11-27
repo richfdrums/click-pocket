@@ -139,7 +139,7 @@ tuned last, against real recordings in the room.
 
 Each milestone ends with something you can install and use.
 
-0. **Skeleton.** Xcode project (iOS 17+, universal), `Base.xcconfig` + `Local.xcconfig` for the
+0. **Skeleton.** Xcode project (iOS 18+, universal), `Base.xcconfig` + `Local.xcconfig` for the
    team ID as in Stem Studio, an `install` script for a free account, an empty app on the phone.
 1. **Click engine + basic screen.** Tempo, tap tempo, time signature with groupings, accents,
    subdivisions with their own sounds and volumes, swing, synthesized sounds, background playback.

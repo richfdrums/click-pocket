@@ -1,0 +1,226 @@
+import SwiftUI
+
+/// The plain click: meter and sounds along the top, the tempo, the beats (tap one to change its
+/// accent), the subdivision and swing, and Tap and Play at the bottom within thumb reach.
+struct BasicClickView: View {
+    @Environment(AppModel.self) private var model
+    @State private var showMeter = false
+    @State private var showSounds = false
+
+    var body: some View {
+        VStack(spacing: 28) {
+            HStack {
+                Button { showMeter = true } label: { MeterLabel(click: model.click) }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel("Time signature \(model.click.meter)")
+                Spacer()
+                Button { showSounds = true } label: {
+                    Image(systemName: "speaker.wave.2.fill").font(.title3).frame(width: 44, height: 44)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityLabel("Sounds")
+            }
+            Spacer(minLength: 0)
+            TempoControl()
+            BeatRow()
+            SubdivisionControl()
+            Spacer(minLength: 0)
+            HStack(spacing: 16) {
+                Button { model.tap() } label: {
+                    Text("Tap").font(.title2.bold()).frame(maxWidth: .infinity, minHeight: 64)
+                }
+                .buttonStyle(.bordered)
+                Button { model.togglePlaying() } label: {
+                    Image(systemName: model.isPlaying ? "stop.fill" : "play.fill")
+                        .font(.largeTitle).frame(maxWidth: .infinity, minHeight: 64)
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityLabel(model.isPlaying ? "Stop" : "Play")
+            }
+        }
+        .padding()
+        .sheet(isPresented: $showMeter) { MeterSheet().presentationDetents([.medium, .large]) }
+        .sheet(isPresented: $showSounds) { SoundsSheet().presentationDetents([.medium, .large]) }
+        .alert("Couldn't play", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.dismissError() } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.errorMessage ?? "")
+        }
+    }
+}
+
+private struct MeterLabel: View {
+    let click: BasicClick
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(click.meter.description).font(.title.bold()).monospacedDigit()
+            if click.meter.isGrouped && click.meter.groupings.count > 1 {
+                Text(click.grouping.map(String.init).joined(separator: "+")).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .frame(minHeight: 44)
+    }
+}
+
+/// The BPM, − and + (hold to repeat), and a slider for big moves.
+struct TempoControl: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 20) {
+                RepeatButton(systemName: "minus", label: "Slower") { model.nudgeTempo(by: -1) }
+                VStack(spacing: 0) {
+                    Text("\(model.bpm)")
+                        .font(.system(size: 96, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .contentTransition(.numericText(value: Double(model.bpm)))
+                        .frame(minWidth: 180)
+                    Text(unitLabel).font(.caption).foregroundStyle(.secondary)
+                }
+                RepeatButton(systemName: "plus", label: "Faster") { model.nudgeTempo(by: 1) }
+            }
+            Slider(value: Binding(get: { Double(model.bpm) }, set: { model.setTempo(Int($0.rounded())) }),
+                   in: Double(AppModel.tempoRange.lowerBound)...Double(AppModel.tempoRange.upperBound), step: 1)
+                .accessibilityLabel("Tempo")
+        }
+    }
+
+    /// BPM counts the meter's pulse, so say which note that is when it isn't the quarter.
+    private var unitLabel: String {
+        switch model.click.meter.unit {
+        case 2: return "BPM · half notes"
+        case 8: return "BPM · eighth notes"
+        case 16: return "BPM · 16th notes"
+        default: return "BPM"
+        }
+    }
+}
+
+/// Acts on tap, and repeats while held.
+struct RepeatButton: View {
+    let systemName: String
+    let label: String
+    let action: () -> Void
+    @State private var timer: Timer?
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.title2.bold())
+            .frame(width: 56, height: 56)
+            .background(.quaternary, in: Circle())
+            .contentShape(Circle())
+            .onTapGesture(perform: action)
+            .onLongPressGesture(minimumDuration: 0.35, pressing: { pressing in
+                if !pressing { stopRepeating() }
+            }, perform: {
+                timer = Timer.scheduledTimer(withTimeInterval: 0.07, repeats: true) { _ in
+                    Task { @MainActor in action() }
+                }
+            })
+            .onDisappear(perform: stopRepeating)
+            .accessibilityElement()
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { action() }
+    }
+
+    private func stopRepeating() {
+        timer?.invalidate()
+        timer = nil
+    }
+}
+
+/// One dot per pulse, spaced by group in /8 meters. Tap a dot to step it through accent,
+/// normal, ghost and mute; the one playing lights up.
+struct BeatRow: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let click = model.click
+        TimelineView(.animation(paused: !model.isPlaying)) { _ in
+            let now = model.isPlaying ? model.currentPulse().map { Int($0) } : nil
+            HStack(spacing: 0) {
+                ForEach(0..<click.meter.beats, id: \.self) { pulse in
+                    if pulse > 0 && click.meter.isGrouped && click.groupStarts.contains(pulse) {
+                        Color.clear.frame(width: 10)
+                    }
+                    BeatDot(level: click.levels[pulse], lit: now == pulse)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .contentShape(Rectangle())
+                        .onTapGesture { model.update { $0.cycleLevel(at: pulse) } }
+                        .accessibilityElement()
+                        .accessibilityLabel("Beat \(pulse + 1), \(click.levels[pulse].rawValue)")
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction { model.update { $0.cycleLevel(at: pulse) } }
+                }
+            }
+        }
+    }
+}
+
+private struct BeatDot: View {
+    let level: BeatLevel
+    let lit: Bool
+
+    var body: some View {
+        let size: CGFloat = switch level {
+        case .accent: 34
+        case .normal: 26
+        case .ghost, .mute: 18
+        }
+        ZStack {
+            if level == .mute {
+                Circle().strokeBorder(.secondary, style: StrokeStyle(lineWidth: 2, dash: [3, 3]))
+            } else {
+                Circle().fill(fill)
+            }
+        }
+        .frame(width: size, height: size)
+        .scaleEffect(lit ? 1.3 : 1)
+        .shadow(color: lit ? .accentColor : .clear, radius: 8)
+        .animation(.easeOut(duration: 0.08), value: lit)
+    }
+
+    private var fill: Color {
+        switch level {
+        case .accent: return lit ? .white : .accentColor
+        case .normal: return lit ? .white : .primary.opacity(0.75)
+        case .ghost: return lit ? .white.opacity(0.8) : .primary.opacity(0.3)
+        case .mute: return .clear
+        }
+    }
+}
+
+/// Subdivision choices for the meter, and the swing slider when the subdivision can swing.
+struct SubdivisionControl: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let click = model.click
+        let options = Subdivision.options(for: click.meter)
+        VStack(spacing: 12) {
+            if options.count > 1 {
+                Picker("Subdivision", selection: Binding(get: { click.subdivision },
+                                                         set: { s in model.update { $0.setSubdivision(s) } })) {
+                    ForEach(options) { Text($0.label(in: click.meter)).tag($0) }
+                }
+                .pickerStyle(.segmented)
+            }
+            if click.subdivision.swings {
+                HStack {
+                    Text("Swing")
+                    Slider(value: Binding(get: { click.swing }, set: { v in model.update { $0.swing = v } }),
+                           in: BasicClick.swingRange)
+                        .accessibilityLabel("Swing")
+                    Text(swingLabel(click.swing)).monospacedDigit().frame(width: 72, alignment: .trailing)
+                }
+            }
+        }
+    }
+
+    private func swingLabel(_ swing: Double) -> String {
+        swing < 0.505 ? "Straight" : "\(Int((swing * 100).rounded()))%"
+    }
+}

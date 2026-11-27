@@ -8,7 +8,7 @@ See [docs/plan.md](docs/plan.md) for the plan and the decisions behind it.
 
 - A Mac with Xcode, and an Apple ID signed in to it (**Xcode → Settings → Accounts**). A free
   account works, but the app then stops opening after 7 days and must be installed again.
-- iOS 17 or later.
+- iOS 18 or later.
 
 ## Install it on your iPhone or iPad
 
