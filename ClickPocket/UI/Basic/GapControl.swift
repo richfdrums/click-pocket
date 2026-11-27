@@ -7,7 +7,8 @@ struct GapControl: View {
     var body: some View {
         let gap = model.gap
         VStack(spacing: 8) {
-            Toggle("Gap click", isOn: Binding(get: { gap.isOn }, set: { on in change { $0.isOn = on } }))
+            Toggle(isOn: Binding(get: { gap.isOn }, set: { on in change { $0.isOn = on } })) { Legend("Gap click") }
+                .toggleStyle(KeyToggleStyle())
             if gap.isOn {
                 HStack(spacing: 6) {
                     Text("Play")
@@ -17,7 +18,7 @@ struct GapControl: View {
                     Text(gap.muteBars == 1 ? "bar" : "bars")
                     Spacer(minLength: 0)
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.dim)
             }
         }
     }
@@ -35,8 +36,9 @@ struct GapControl: View {
             }
         } label: {
             Text("\(value)").monospacedDigit().bold().frame(minWidth: 36, minHeight: 32)
+                .foregroundStyle(KeyBackground.text())
+                .background(KeyBackground())
         }
-        .buttonStyle(.bordered)
         .accessibilityLabel(label)
         .accessibilityValue("\(value)")
     }

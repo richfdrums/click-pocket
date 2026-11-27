@@ -12,18 +12,18 @@ struct BasicClickView: View {
         VStack(spacing: 28) {
             HStack {
                 Button { showMeter = true } label: { MeterLabel(click: model.click) }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.key)
                     .accessibilityLabel("Time signature \(model.click.meter)")
                 Spacer()
                 Button { showFullScreen = true } label: {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right").font(.title3).frame(width: 44, height: 44)
+                    Image(systemName: "arrow.up.left.and.arrow.down.right").font(.title3).frame(width: 32, height: 44)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.key)
                 .accessibilityLabel("Full screen")
                 Button { showSounds = true } label: {
-                    Image(systemName: "speaker.wave.2.fill").font(.title3).frame(width: 44, height: 44)
+                    Image(systemName: "speaker.wave.2.fill").font(.title3).frame(width: 32, height: 44)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.key)
                 .accessibilityLabel("Sounds")
             }
             Spacer(minLength: 0)
@@ -34,14 +34,15 @@ struct BasicClickView: View {
             Spacer(minLength: 0)
             HStack(spacing: 16) {
                 Button { model.tap() } label: {
-                    Text("Tap").font(.title2.bold()).frame(maxWidth: .infinity, minHeight: 64)
+                    Text("Tap").font(Theme.title(24)).textCase(Theme.legendCaps ? .uppercase : nil)
+                        .frame(maxWidth: .infinity, minHeight: 64)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.key)
                 Button { model.togglePlaying() } label: {
                     Image(systemName: model.isPlaying ? "stop.fill" : "play.fill")
                         .font(.largeTitle).frame(maxWidth: .infinity, minHeight: 64)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(KeyButtonStyle(primary: true, latched: model.isPlaying))
                 .accessibilityLabel(model.isPlaying ? "Stop" : "Play")
             }
         }
@@ -62,9 +63,9 @@ private struct MeterLabel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(click.meter.description).font(.title.bold()).monospacedDigit()
+            Text(click.meter.description).font(Theme.title(28)).monospacedDigit()
             if click.meter.isGrouped && click.meter.groupings.count > 1 {
-                Text(click.grouping.map(String.init).joined(separator: "+")).font(.caption).foregroundStyle(.secondary)
+                Text(click.grouping.map(String.init).joined(separator: "+")).font(.caption).opacity(0.7)
             }
         }
         .frame(minHeight: 44)
@@ -80,18 +81,19 @@ struct TempoControl: View {
             HStack(spacing: 20) {
                 RepeatButton(systemName: "minus", label: "Slower") { model.nudgeTempo(by: -1) }
                 VStack(spacing: 0) {
-                    Text("\(model.bpm)")
-                        .font(.system(size: 96, weight: .bold, design: .rounded))
-                        .monospacedDigit()
+                    Readout(text: "\(model.bpm)", size: 88)
                         .contentTransition(.numericText(value: Double(model.bpm)))
                         .frame(minWidth: 180)
-                    Text(unitLabel).font(.caption).foregroundStyle(.secondary)
+                        .padding(.bottom, 4)
+                    Legend(unitLabel).font(.caption)
                 }
                 RepeatButton(systemName: "plus", label: "Faster") { model.nudgeTempo(by: 1) }
             }
-            Slider(value: Binding(get: { Double(model.bpm) }, set: { model.setTempo(Int($0.rounded())) }),
-                   in: Double(AppModel.tempoRange.lowerBound)...Double(AppModel.tempoRange.upperBound), step: 1)
-                .accessibilityLabel("Tempo")
+            Fader(value: Double(model.bpm),
+                  range: Double(AppModel.tempoRange.lowerBound)...Double(AppModel.tempoRange.upperBound), step: 1) {
+                model.setTempo(Int($0.rounded()))
+            }
+            .accessibilityLabel("Tempo")
         }
     }
 
@@ -113,15 +115,19 @@ struct RepeatButton: View {
     var size: CGFloat = 56
     let action: () -> Void
     @State private var timer: Timer?
+    @State private var pressed = false
 
     var body: some View {
         Image(systemName: systemName)
             .font(size < 50 ? .body.bold() : .title2.bold())
+            .foregroundStyle(KeyBackground.text(pressed: pressed))
             .frame(width: size, height: size)
-            .background(.quaternary, in: Circle())
+            .background(KeyBackground(pressed: pressed, round: true))
+            .offset(y: pressed && Theme.look == .keys ? 2 : 0)
             .contentShape(Circle())
             .onTapGesture(perform: action)
             .onLongPressGesture(minimumDuration: 0.35, pressing: { pressing in
+                pressed = pressing
                 if !pressing { stopRepeating() }
             }, perform: {
                 timer = Timer.scheduledTimer(withTimeInterval: 0.07, repeats: true) { _ in
@@ -182,22 +188,26 @@ private struct BeatDot: View {
         }
         ZStack {
             if level == .mute {
-                Circle().strokeBorder(.secondary, style: StrokeStyle(lineWidth: 2, dash: [3, 3]))
+                Circle().strokeBorder(Theme.dim, style: StrokeStyle(lineWidth: 2, dash: [3, 3]))
+            } else if Theme.look == .keys {
+                // A lamp: lit in the accent, or dark glass.
+                Circle().fill(fill).overlay(Circle().stroke(Theme.current.keyEdge, lineWidth: 1.5))
             } else {
                 Circle().fill(fill)
             }
         }
         .frame(width: size, height: size)
         .scaleEffect(lit ? 1.3 : 1)
-        .shadow(color: lit ? .accentColor : .clear, radius: 8)
+        .shadow(color: lit ? Theme.playhead : .clear, radius: Theme.look == .glow ? 14 : 8)
         .animation(.easeOut(duration: 0.08), value: lit)
     }
 
     private var fill: Color {
+        let on = Theme.current.light ? Theme.brassHi : .white
         switch level {
-        case .accent: return lit ? .white : .accentColor
-        case .normal: return lit ? .white : .primary.opacity(0.75)
-        case .ghost: return lit ? .white.opacity(0.8) : .primary.opacity(0.3)
+        case .accent: return lit ? Theme.playhead.mixed(with: on, 0.5) : Theme.brass
+        case .normal: return lit ? on : Theme.ivory.opacity(0.75)
+        case .ghost: return lit ? on.opacity(0.8) : Theme.ivory.opacity(0.3)
         case .mute: return .clear
         }
     }
@@ -212,18 +222,17 @@ struct SubdivisionControl: View {
         let options = Subdivision.options(for: click.meter)
         VStack(spacing: 12) {
             if options.count > 1 {
-                Picker("Subdivision", selection: Binding(get: { click.subdivision },
-                                                         set: { s in model.update { $0.setSubdivision(s) } })) {
-                    ForEach(options) { Text($0.label(in: click.meter)).tag($0) }
-                }
-                .pickerStyle(.segmented)
+                KeySegmented(selection: Binding(get: { click.subdivision }, set: { s in model.update { $0.setSubdivision(s) } }),
+                             options: options, label: { $0.label(in: click.meter) })
+                    .accessibilityLabel("Subdivision")
             }
             if click.subdivision.swings {
                 HStack {
-                    Text("Swing")
-                    Slider(value: Binding(get: { click.swing }, set: { v in model.update { $0.swing = v } }),
-                           in: BasicClick.swingRange)
-                        .accessibilityLabel("Swing")
+                    Legend("Swing")
+                    Fader(value: click.swing, range: BasicClick.swingRange, home: BasicClick.swingRange.lowerBound) { v in
+                        model.update { $0.swing = v }
+                    }
+                    .accessibilityLabel("Swing")
                     Text(swingLabel(click.swing)).monospacedDigit().frame(width: 72, alignment: .trailing)
                 }
             }

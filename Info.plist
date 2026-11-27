@@ -4,6 +4,11 @@
 <dict>
 	<!-- Merged with the keys Base.xcconfig generates; these can't be written there. -->
 	<!-- Keeps the click playing with the screen locked or another app in front. -->
+	<!-- Synthwave's font (OFL, Fonts/ORBITRON-OFL.txt). -->
+	<key>UIAppFonts</key>
+	<array>
+		<string>Orbitron.ttf</string>
+	</array>
 	<!-- Shows Documents (the user's samples) in the Files app, to copy sample packs in. -->
 	<key>UIFileSharingEnabled</key>
 	<true/>

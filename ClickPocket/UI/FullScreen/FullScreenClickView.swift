@@ -20,14 +20,12 @@ struct CountFrame: Equatable {
 }
 
 /// The count, full screen, in Stem Studio's click visualizer style (its ClickView): the beat
-/// as a huge numeral on black, brass on the downbeat, bright on each beat and fading until the
+/// as a huge numeral on black, the theme's accent on the downbeat, bright on each beat and fading until the
 /// next, and dark through a gap click's silent bars. Tap anywhere to play or stop; × or a swipe down closes it. The screen stays awake.
 struct FullScreenClickView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
 
-    /// Stem Studio's --brass-hi.
-    static let brass = Color(red: 0xF0 / 255, green: 0xC4 / 255, blue: 0x6A / 255)
 
     var body: some View {
         GeometryReader { geo in
@@ -70,7 +68,9 @@ struct FullScreenClickView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.3)
             .frame(maxWidth: size.width * 0.92)
-            .foregroundStyle(frame?.downbeat == true ? Self.brass : .white)
+            .foregroundStyle(frame?.downbeat == true ? Theme.accentOnBlack : .white)
+            .shadow(color: Theme.look == .glow && frame != nil ? (frame!.downbeat ? Theme.brass : .white).opacity(0.6 * f) : .clear,
+                    radius: 30)
             .opacity(frame == nil ? 0 : 0.3 + 0.7 * f)
             .scaleEffect(1 + 0.08 * f)
             .accessibilityHidden(true)

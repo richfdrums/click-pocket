@@ -18,10 +18,8 @@ struct StepGrid: View {
         let shownBar = min(bar, groove.bars - 1)
         VStack(spacing: 8) {
             if groove.bars > 1 {
-                Picker("Bar", selection: $bar) {
-                    ForEach(0..<groove.bars, id: \.self) { Text("Bar \($0 + 1)").tag($0) }
-                }
-                .pickerStyle(.segmented)
+                KeySegmented(selection: $bar, options: Array(0..<groove.bars), label: { "Bar \($0 + 1)" }, height: 30)
+                    .accessibilityLabel("Bar shown")
             }
             GeometryReader { geo in
                 let cell = max(14, (geo.size.width - Self.labelWidth) / CGFloat(perBar))
@@ -30,10 +28,13 @@ struct StepGrid: View {
                         ForEach(0..<Groove.padCount, id: \.self) { pad in
                             HStack(spacing: 0) {
                                 Button { editingPad = pad } label: {
-                                    Text(groove.pads[pad].sound.shortName).font(.caption.bold()).lineLimit(1)
+                                    Text(groove.pads[pad].sound.shortName)
+                                        .font(Theme.legendCaps ? .caption2.weight(.heavy) : .caption.bold())
+                                        .textCase(Theme.legendCaps ? .uppercase : nil)
+                                        .lineLimit(1).minimumScaleFactor(0.75)
                                         .frame(width: Self.labelWidth - 4, height: Self.rowHeight, alignment: .leading)
                                 }
-                                .foregroundStyle(.primary)
+                                .foregroundStyle(Theme.ivory)
                                 .padding(.trailing, 4)
                                 .accessibilityLabel("\(groove.pads[pad].sound.name) pad settings")
                                 ForEach(0..<perBar, id: \.self) { s in
@@ -77,7 +78,8 @@ private struct Playhead: View {
             if let at = model.currentPosition(), !at.silent, ((at.bar % groove.bars) + groove.bars) % groove.bars == bar {
                 let step = min(Int(at.pulse * Double(groove.stepsPerPulse)), groove.stepsPerBar - 1)
                 RoundedRectangle(cornerRadius: 4)
-                    .strokeBorder(Color.accentColor, lineWidth: 2)
+                    .strokeBorder(Theme.playhead, lineWidth: 2)
+                    .shadow(color: Theme.look == .glow ? Theme.playhead : .clear, radius: 6)
                     .frame(width: cell, height: CGFloat(Groove.padCount) * (StepGrid.rowHeight + 4) - 4)
                     .offset(x: StepGrid.labelWidth + CGFloat(step) * cell)
                     .allowsHitTesting(false)
@@ -91,9 +93,19 @@ private struct StepCell: View {
     let beatStart: Bool
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 4)
-            .fill(velocity == nil ? Color.primary.opacity(beatStart ? 0.14 : 0.07) : Color.accentColor.opacity(opacity))
-            .padding(1.5)
+        Group {
+            if Theme.look == .keys {
+                // A small key, lit in the accent by how hard the hit is.
+                KeyFace(face: velocity == nil ? Theme.current.keyFace.mixed(with: .black, beatStart ? 0 : 0.06)
+                                              : Theme.current.keyFace.mixed(with: Theme.brass, opacity),
+                        pressed: velocity != nil, corner: 3)
+            } else {
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(velocity == nil ? Theme.ivory.opacity(beatStart ? 0.14 : 0.07) : Theme.brass.opacity(opacity))
+                    .shadow(color: Theme.look == .glow && velocity != nil ? Theme.brass.opacity(0.8 * opacity) : .clear, radius: 5)
+            }
+        }
+        .padding(Theme.look == .keys ? 2 : 1.5)
     }
 
     private var opacity: Double {
@@ -116,15 +128,20 @@ struct PadSheet: View {
         let p = model.groove.pads[pad]
         NavigationStack {
             Form {
+                Section {
                 SoundPicker(selection: Binding(get: { p.sound }, set: { s in model.updateGroove { $0.pads[pad].sound = s } }))
                 HStack {
-                    Image(systemName: "speaker.fill").foregroundStyle(.secondary)
-                    Slider(value: Binding(get: { p.volume }, set: { v in model.updateGroove { $0.pads[pad].volume = v } }), in: 0...1)
+                    Image(systemName: "speaker.fill").foregroundStyle(Theme.dim)
+                    Fader(value: p.volume, range: 0...1) { v in model.updateGroove { $0.pads[pad].volume = v } }
                         .accessibilityLabel("Volume")
-                    Image(systemName: "speaker.wave.3.fill").foregroundStyle(.secondary)
+                    Image(systemName: "speaker.wave.3.fill").foregroundStyle(Theme.dim)
                 }
                 Button("Clear this row", role: .destructive) { model.updateGroove { $0.clear(pad: pad) } }
+                    .foregroundStyle(Theme.danger)
+                }
+                .themedRows()
             }
+            .themedList()
             .navigationTitle("Pad \(pad + 1)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -160,9 +177,12 @@ struct SoundList: View {
         List {
             Section {
                 Button("Import samples…", systemImage: "square.and.arrow.down") { importing = true }
+                    .foregroundStyle(Theme.brassHi)
             } footer: {
                 Text("Tap a sound to hear it. Import audio files or whole folders (a pack). You can also copy them into ClickPocket › Samples in the Files app, under On My iPhone.")
+                    .foregroundStyle(Theme.dim)
             }
+            .themedRows()
             ForEach(mine.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }, id: \.self) { folder in
                 Section(folder.isEmpty ? "My samples" : "My samples · \(folder)") {
                     ForEach(mine[folder] ?? []) { row($0) }
@@ -170,13 +190,16 @@ struct SoundList: View {
                             for i in offsets { if let s = mine[folder]?[i] { model.samples.delete(s.id) } }
                         }
                 }
+                .themedRows()
             }
             ForEach([SoundInfo.Section.kit, .percussion, .electronic, .click], id: \.self) { section in
                 Section(section.title) {
                     ForEach(SoundCatalog.sounds(in: section)) { row($0) }
                 }
+                .themedRows()
             }
         }
+        .themedList()
         .navigationTitle("Sound")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { model.samples.refresh() }
@@ -200,9 +223,9 @@ struct SoundList: View {
             model.preview(info.id)
         } label: {
             HStack {
-                Text(info.name).foregroundStyle(Color.primary)
+                Text(info.name).foregroundStyle(Theme.ivory)
                 Spacer()
-                if info.id == selection { Image(systemName: "checkmark").foregroundStyle(.tint) }
+                if info.id == selection { Image(systemName: "checkmark").foregroundStyle(Theme.brassHi) }
             }
         }
         .accessibilityAddTraits(info.id == selection ? .isSelected : [])

@@ -12,6 +12,7 @@ struct SoundsSheet: View {
                 voice("Beat", \.beat, footer: "Ghost beats use this sound, quieter.")
                 voice("Subdivision", \.subdivisionVoice)
             }
+            .themedList()
             .navigationTitle("Sounds")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -25,15 +26,16 @@ struct SoundsSheet: View {
         return Section {
             SoundPicker(selection: Binding(get: { current.sound }, set: { s in model.update { $0[keyPath: path].sound = s } }))
             HStack {
-                Image(systemName: "speaker.fill").foregroundStyle(.secondary)
-                Slider(value: Binding(get: { current.volume }, set: { v in model.update { $0[keyPath: path].volume = v } }), in: 0...1)
+                Image(systemName: "speaker.fill").foregroundStyle(Theme.dim)
+                Fader(value: current.volume, range: 0...1) { v in model.update { $0[keyPath: path].volume = v } }
                     .accessibilityLabel("\(title) volume")
-                Image(systemName: "speaker.wave.3.fill").foregroundStyle(.secondary)
+                Image(systemName: "speaker.wave.3.fill").foregroundStyle(Theme.dim)
             }
         } header: {
-            Text(title)
+            Text(title).foregroundStyle(Theme.dim)
         } footer: {
-            if let footer { Text(footer) }
+            if let footer { Text(footer).foregroundStyle(Theme.dim) }
         }
+        .themedRows()
     }
 }

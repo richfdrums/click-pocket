@@ -14,24 +14,26 @@ struct MeterSheet: View {
                 Section("Common") {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 64))], spacing: 8) {
                         ForEach(Meter.common, id: \.self) { m in
-                            Button(m.description) { model.setMeter(m) }
-                                .buttonStyle(.bordered)
-                                .tint(m == meter ? .accentColor : .secondary)
-                                .monospacedDigit()
+                            Button { model.setMeter(m) } label: {
+                                Text(m.description).font(.headline).monospacedDigit().frame(maxWidth: .infinity, minHeight: 30)
+                            }
+                            .buttonStyle(KeyButtonStyle(primary: m == meter, latched: m == meter))
+                            .accessibilityAddTraits(m == meter ? .isSelected : [])
                         }
                     }
-                    .padding(.vertical, 4)
+                    .padding(.vertical, 6)
                 }
+                .themedRows()
                 Section("Time signature") {
                     Stepper(value: Binding(get: { meter.beats }, set: { b in model.setMeter(Meter(b, meter.unit)) }),
                             in: Meter.beatRange) {
                         Text("\(meter.beats) per bar").monospacedDigit()
                     }
-                    Picker("Note", selection: Binding(get: { meter.unit }, set: { u in model.setMeter(Meter(meter.beats, u)) })) {
-                        ForEach(Meter.units, id: \.self) { Text("1/\($0)").tag($0) }
-                    }
-                    .pickerStyle(.segmented)
+                    KeySegmented(selection: Binding(get: { meter.unit }, set: { u in model.setMeter(Meter(meter.beats, u)) }),
+                                 options: Meter.units, label: { "1/\($0)" }, height: 32)
+                        .accessibilityLabel("Note")
                 }
+                .themedRows()
                 if model.mode == .click && meter.groupings.count > 1 {
                     Section("Grouping") {
                         ForEach(meter.groupings, id: \.self) { g in
@@ -41,14 +43,16 @@ struct MeterSheet: View {
                                 HStack {
                                     Text(g.map(String.init).joined(separator: " + ")).monospacedDigit()
                                     Spacer()
-                                    if g == click.grouping { Image(systemName: "checkmark") }
+                                    if g == click.grouping { Image(systemName: "checkmark").foregroundStyle(Theme.brassHi) }
                                 }
                             }
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(Theme.ivory)
                         }
                     }
+                    .themedRows()
                 }
             }
+            .themedList()
             .navigationTitle(meter.description)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

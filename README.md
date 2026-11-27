@@ -25,6 +25,13 @@ See [docs/plan.md](docs/plan.md) for the plan and the decisions behind it.
 
    Run `./install` again every 7 days on a free account.
 
+## Themes
+
+Tap the palette at the top right to pick a theme. They come from Stem Studio: **Rosewood**
+(the default), **Synthwave**, **Midnight**, **TG12345** and **Portastudio 244**. Each has its own
+controls, not only its colors: Synthwave glows, and the TG12345 and the Portastudio have
+hardware keys that press in, and faders. The theme is saved on each device.
+
 ## Sounds
 
 The groove pad's kit and percussion are real recordings from two free CC0 libraries: the drum

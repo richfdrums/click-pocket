@@ -19,9 +19,9 @@ struct GrooveView: View {
         VStack(spacing: 14) {
             HStack(spacing: 8) {
                 Button { showMeter = true } label: {
-                    Text(groove.meter.description).font(.title2.bold()).monospacedDigit().frame(minHeight: 36)
+                    Text(groove.meter.description).font(Theme.title(22)).monospacedDigit().frame(minHeight: 36)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.key)
                 .accessibilityLabel("Time signature \(groove.meter)")
                 Menu {
                     Picker("Resolution", selection: Binding(get: { groove.stepsPerPulse },
@@ -31,26 +31,27 @@ struct GrooveView: View {
                         }
                     }
                 } label: {
-                    Text(Groove.resolutionLabel(groove.stepsPerPulse, in: groove.meter)).frame(minHeight: 36)
+                    Text(Groove.resolutionLabel(groove.stepsPerPulse, in: groove.meter))
+                        .font(.subheadline.weight(.semibold)).textCase(Theme.legendCaps ? .uppercase : nil)
+                        .frame(minHeight: 36)
+                        .padding(.horizontal, 12)
+                        .foregroundStyle(KeyBackground.text())
+                        .background(KeyBackground())
                 }
-                .buttonStyle(.bordered)
                 .accessibilityLabel("Resolution")
-                Picker("Bars", selection: Binding(get: { groove.bars }, set: { b in model.updateGroove { $0.setBars(b) } })) {
-                    ForEach(Groove.barChoices, id: \.self) { Text($0 == 1 ? "1 bar" : "\($0) bars").tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .frame(maxWidth: 140)
+                KeySegmented(selection: Binding(get: { groove.bars }, set: { b in model.updateGroove { $0.setBars(b) } }),
+                             options: Groove.barChoices, label: { $0 == 1 ? "1 bar" : "\($0) bars" })
+                    .frame(maxWidth: 150)
+                    .accessibilityLabel("Bars")
                 Spacer(minLength: 0)
                 Button { showFullScreen = true } label: {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right").frame(width: 36, height: 36)
+                    Image(systemName: "arrow.up.left.and.arrow.down.right").frame(width: 24, height: 36)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.key)
                 .accessibilityLabel("Full screen")
             }
-            Picker("View", selection: $view) {
-                ForEach(Surface.allCases) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
+            KeySegmented(selection: $view, options: Surface.allCases, label: \.rawValue)
+                .accessibilityLabel("View")
             Group {
                 switch view {
                 case .steps: StepGrid()
@@ -60,10 +61,11 @@ struct GrooveView: View {
             .frame(maxHeight: .infinity, alignment: .top)
             if groove.swings {
                 HStack {
-                    Text("Swing")
-                    Slider(value: Binding(get: { groove.swing }, set: { v in model.updateGroove { $0.swing = v } }),
-                           in: BasicClick.swingRange)
-                        .accessibilityLabel("Swing")
+                    Legend("Swing")
+                    Fader(value: groove.swing, range: BasicClick.swingRange, home: BasicClick.swingRange.lowerBound) { v in
+                        model.updateGroove { $0.swing = v }
+                    }
+                    .accessibilityLabel("Swing")
                     Text(groove.swing < 0.505 ? "Straight" : "\(Int((groove.swing * 100).rounded()))%")
                         .monospacedDigit().frame(width: 72, alignment: .trailing)
                 }
@@ -89,26 +91,27 @@ struct TransportBar: View {
     var body: some View {
         HStack(spacing: 8) {
             RepeatButton(systemName: "minus", label: "Slower", size: 36) { model.nudgeTempo(by: -1) }
-            VStack(spacing: 0) {
-                Text("\(model.bpm)").font(.title2.bold()).monospacedDigit()
-                Text("BPM").font(.caption2).foregroundStyle(.secondary)
+            VStack(spacing: 2) {
+                Readout(text: "\(model.bpm)", size: 26)
+                Legend("BPM").font(.caption2)
             }
             .frame(minWidth: 48)
             .accessibilityElement(children: .combine)
             RepeatButton(systemName: "plus", label: "Faster", size: 36) { model.nudgeTempo(by: 1) }
             Spacer(minLength: 0)
-            Button { model.tap() } label: { Text("Tap").bold().lineLimit(1).fixedSize().frame(minHeight: 48) }
-                .buttonStyle(.bordered)
+            Button { model.tap() } label: {
+                Text("Tap").bold().textCase(Theme.legendCaps ? .uppercase : nil).lineLimit(1).fixedSize().frame(minHeight: 48)
+            }
+            .buttonStyle(.key)
             Button { model.toggleRecording() } label: {
                 Image(systemName: "record.circle").font(.title2).frame(minHeight: 48)
             }
-            .buttonStyle(.bordered)
-            .tint(model.isRecording ? .red : .secondary)
+            .buttonStyle(KeyButtonStyle(latched: model.isRecording, lit: model.isRecording ? Theme.danger : nil))
             .accessibilityLabel(model.isRecording ? "Recording on" : "Recording off")
             Button { model.togglePlaying() } label: {
                 Image(systemName: model.isPlaying ? "stop.fill" : "play.fill").font(.title2).frame(minWidth: 48, minHeight: 48)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(KeyButtonStyle(primary: true, latched: model.isPlaying))
             .accessibilityLabel(model.isPlaying ? "Stop" : "Play")
         }
     }

@@ -26,15 +26,18 @@ private struct PadButton: View {
 
     var body: some View {
         GeometryReader { geo in
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color.accentColor.opacity(0.18 + 0.6 * flash))
+            face
                 .overlay(alignment: .topLeading) {
-                    Text(name).font(.caption.bold()).padding(8)
+                    Text(name).font(Theme.legendCaps ? .caption2.weight(.heavy) : .caption.bold())
+                        .textCase(Theme.legendCaps ? .uppercase : nil)
+                        .foregroundStyle(Theme.ivory)
+                        .padding(8)
                 }
                 .overlay(alignment: .trailing) {
                     VStack { Text("hard"); Spacer(); Text("soft") }
-                        .font(.caption2).foregroundStyle(.secondary).padding(6)
+                        .font(.caption2).foregroundStyle(Theme.dim).padding(6)
                 }
+                .offset(y: Theme.look == .keys && down ? 2 : 0)
                 .gesture(DragGesture(minimumDistance: 0).onChanged { g in
                     guard !down else { return }
                     down = true
@@ -48,6 +51,22 @@ private struct PadButton: View {
         .accessibilityLabel(name)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { hit(.medium) }
+    }
+
+    /// Flashes in the accent when hit: a rounded pad (glowing for Synthwave), or a hardware
+    /// key that sinks while held.
+    @ViewBuilder
+    private var face: some View {
+        let p = Theme.current
+        switch p.look {
+        case .keys:
+            KeyFace(face: p.keyFace.mixed(with: p.brass, 0.85 * flash), pressed: down)
+        case .plain, .glow:
+            RoundedRectangle(cornerRadius: 12)
+                .fill(p.wood3.mixed(with: p.brass, 0.15 + 0.7 * flash))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(p.grain.opacity(0.8), lineWidth: 1))
+                .shadow(color: p.look == .glow ? p.brass.opacity(0.9 * flash) : .clear, radius: 12)
+        }
     }
 
     static func velocity(at y: CGFloat, height: CGFloat) -> Groove.Velocity {
