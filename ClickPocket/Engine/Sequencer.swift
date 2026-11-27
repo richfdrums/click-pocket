@@ -22,10 +22,26 @@ final class Sequencer: @unchecked Sendable {
     struct Playhead {
         var hostTime: UInt64 = 0
         var pulse = 0.0
-        var barStart = 0.0
+        var cycleStart = 0.0
+        /// The bar the cycle playing began on, counted from Play.
+        var cycleFirstBar = 0
+        var cycleLength = 1.0
         var barLength = 1.0
+        var gap = Gap()
         var pulsesPerSecond = 0.0
         var running = false
+
+        /// Where `pulse` (on the same clock as `self.pulse`) falls: its bar, counted from Play,
+        /// the pulse within that bar, and whether the gap click silences the bar.
+        func position(at pulse: Double) -> (bar: Int, pulseInBar: Double, silent: Bool) {
+            let rel = pulse - cycleStart
+            let cycles = (rel / cycleLength).rounded(.down)
+            let inCycle = rel - cycles * cycleLength
+            let barInCycle = min((inCycle / barLength).rounded(.down), (cycleLength / barLength).rounded() - 1)
+            let barsPerCycle = Int((cycleLength / barLength).rounded())
+            let bar = cycleFirstBar + Int(cycles) * barsPerCycle + Int(barInCycle)
+            return (bar, inCycle - barInCycle * barLength, gap.isSilent(bar: bar))
+        }
     }
 
     let sampleRate: Double
@@ -38,6 +54,7 @@ final class Sequencer: @unchecked Sendable {
     private struct Cycle: @unchecked Sendable {
         var events: UnsafeBufferPointer<RenderEvent>
         var length: Double
+        var barLength: Double
         var generation: Int
     }
 
@@ -45,6 +62,7 @@ final class Sequencer: @unchecked Sendable {
         var reset = false
         var pulsesPerFrame: Double?
         var cycle: Cycle?
+        var gap: Gap?
     }
 
     private struct Voice {
@@ -87,7 +105,10 @@ final class Sequencer: @unchecked Sendable {
     private var baseFrame: Int64 = 0
     private var basePulse = 0.0
     private var pulsesPerFrame = 0.0
-    private var barStart = 0.0
+    /// Where the cycle playing began, in pulses, and its first bar, counted from Play.
+    private var cycleStart = 0.0
+    private var cycleFirstBar = 0
+    private var gap = Gap()
     private var nextIndex = 0
     private let voices: UnsafeMutablePointer<Voice>
     private var voiceCount = 0
@@ -118,8 +139,12 @@ final class Sequencer: @unchecked Sendable {
         nextGeneration += 1
         snapshots[generation] = snapshot
         let cycle = Cycle(events: UnsafeBufferPointer(start: snapshot.buffer.baseAddress, count: snapshot.count),
-                          length: pattern.length, generation: generation)
+                          length: pattern.length, barLength: pattern.barLength, generation: generation)
         pending.withLock { $0.cycle = cycle }
+    }
+
+    func setGap(_ gap: Gap) {
+        pending.withLock { $0.gap = gap }
     }
 
     /// Back to the start of the bar, silent, for the next buffer.
@@ -134,15 +159,18 @@ final class Sequencer: @unchecked Sendable {
         takePending()
         out.update(repeating: 0, count: n)
         let startPulse = pulse(at: frame)
-        let startBar = barStart
+        let startCycle = cycleStart
+        let startBar = cycleFirstBar
         if active != nil, pulsesPerFrame > 0 { schedule(until: frame + Int64(n)) }
         mix(n, into: out)
         let length = active?.length ?? 1
+        let bar = active?.barLength ?? 1
         let running = active != nil
         let pps = pulsesPerFrame * sampleRate
+        let gap = gap
         _ = playhead.withLockIfAvailable {
-            $0 = Playhead(hostTime: hostTime, pulse: startPulse, barStart: startBar, barLength: length,
-                          pulsesPerSecond: pps, running: running)
+            $0 = Playhead(hostTime: hostTime, pulse: startPulse, cycleStart: startCycle, cycleFirstBar: startBar,
+                          cycleLength: length, barLength: bar, gap: gap, pulsesPerSecond: pps, running: running)
         }
         frame += Int64(n)
     }
@@ -157,7 +185,8 @@ final class Sequencer: @unchecked Sendable {
             frame = 0
             baseFrame = 0
             basePulse = 0
-            barStart = 0
+            cycleStart = 0
+            cycleFirstBar = 0
             nextIndex = 0
             voiceCount = 0
             if let q = queued {
@@ -170,6 +199,7 @@ final class Sequencer: @unchecked Sendable {
             baseFrame = frame
             pulsesPerFrame = ppf
         }
+        if let g = p.gap { gap = g }
         if let c = p.cycle {
             if let a = active, !p.reset, queued != nil || a.length != c.length {
                 queued = c
@@ -185,7 +215,7 @@ final class Sequencer: @unchecked Sendable {
         queued = nil
         // Pick up at the first hit not yet played. One that was played sits at least a frame
         // behind, so half a frame of slack can't replay it.
-        let now = pulse(at: frame) - barStart - pulsesPerFrame / 2
+        let now = pulse(at: frame) - cycleStart - pulsesPerFrame / 2
         var i = 0
         while i < c.events.count && c.events[i].offset < now { i += 1 }
         nextIndex = i
@@ -210,17 +240,21 @@ final class Sequencer: @unchecked Sendable {
     private func schedule(until end: Int64) {
         while let cycle = active {
             let isHit = nextIndex < cycle.events.count
-            let target = barStart + (isHit ? cycle.events[nextIndex].offset : cycle.length)
+            let target = cycleStart + (isHit ? cycle.events[nextIndex].offset : cycle.length)
             let f = frame(of: target)
             if f >= end { break }
             if isHit {
                 let e = cycle.events[nextIndex]
+                nextIndex += 1
+                let barsPerCycle = Int((cycle.length / cycle.barLength).rounded())
+                let bar = cycleFirstBar + min(Int(e.offset / cycle.barLength), barsPerCycle - 1)
+                if gap.isSilent(bar: bar) { continue }
                 let at = max(f, frame)
                 start(e, delay: Int(at - frame))
                 onHit?(at, e)
-                nextIndex += 1
             } else {
-                barStart += cycle.length
+                cycleStart += cycle.length
+                cycleFirstBar += Int((cycle.length / cycle.barLength).rounded())
                 nextIndex = 0
                 if let q = queued {
                     active = q

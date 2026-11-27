@@ -30,6 +30,7 @@ struct BasicClickView: View {
             TempoControl()
             BeatRow()
             SubdivisionControl()
+            GapControl()
             Spacer(minLength: 0)
             HStack(spacing: 16) {
                 Button { model.tap() } label: {
@@ -147,7 +148,8 @@ struct BeatRow: View {
     var body: some View {
         let click = model.click
         TimelineView(.animation(paused: !model.isPlaying)) { _ in
-            let now = model.isPlaying ? model.currentPulse().map { Int($0) } : nil
+            // Nothing lights during a gap click's silent bars.
+            let now = model.isPlaying ? model.currentPosition().flatMap { $0.silent ? nil : Int($0.pulse) } : nil
             HStack(spacing: 0) {
                 ForEach(0..<click.meter.beats, id: \.self) { pulse in
                     if pulse > 0 && click.meter.isGrouped && click.groupStarts.contains(pulse) {

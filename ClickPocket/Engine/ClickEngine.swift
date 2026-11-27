@@ -14,6 +14,7 @@ final class ClickEngine {
     private var sequencer: Sequencer?
     private var tempo = 100.0
     private var pattern: Pattern?
+    private var gap = Gap()
     private var outputLatency: TimeInterval = 0
     private var observers: [NSObjectProtocol] = []
 
@@ -65,6 +66,11 @@ final class ClickEngine {
         sequencer?.setPattern(new)
     }
 
+    func setGap(_ new: Gap) {
+        gap = new
+        sequencer?.setGap(new)
+    }
+
     /// Starts from the top of the bar.
     func start() throws {
         let session = AVAudioSession.sharedInstance()
@@ -75,6 +81,7 @@ final class ClickEngine {
         let sequencer = try prepare()
         sequencer.reset()
         sequencer.setTempo(tempo)
+        sequencer.setGap(gap)
         if let pattern { sequencer.setPattern(pattern) }
         try engine.start()
         isRunning = true
@@ -86,9 +93,10 @@ final class ClickEngine {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
-    /// The pulse being heard now, counted from the start of its bar (2.5 is halfway through
-    /// the third pulse), or nil when stopped or before the first one is heard.
-    func currentPulse() -> Double? {
+    /// What's being heard now: the pulse counted from the start of its bar (2.5 is halfway
+    /// through the third pulse) and whether the gap click silences the bar. Nil when stopped or
+    /// before the first pulse is heard.
+    func currentPosition() -> (pulse: Double, silent: Bool)? {
         guard isRunning, let sequencer else { return nil }
         let head = sequencer.playhead.withLock { $0 }
         guard head.running, head.hostTime != 0 else { return nil }
@@ -96,8 +104,8 @@ final class ClickEngine {
         let heard = AVAudioTime.seconds(forHostTime: head.hostTime) + outputLatency
         let pulse = head.pulse + (now - heard) * head.pulsesPerSecond
         guard pulse >= 0 else { return nil }
-        let inBar = (pulse - head.barStart).truncatingRemainder(dividingBy: head.barLength)
-        return inBar < 0 ? inBar + head.barLength : inBar
+        let at = head.position(at: pulse)
+        return (at.pulseInBar, at.silent)
     }
 
     /// The sequencer for the output's current sample rate, rebuilt when the rate changes.

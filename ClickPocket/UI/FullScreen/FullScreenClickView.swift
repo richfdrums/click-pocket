@@ -8,10 +8,11 @@ struct CountFrame: Equatable {
     var intensity: Double
     var downbeat: Bool
 
-    /// `pulse` is the position in the bar (`ClickEngine.currentPulse()`), nil when nothing is
-    /// sounding. Every pulse is counted, so 7/8 counts 1 to 7.
-    static func at(_ pulse: Double?) -> CountFrame? {
-        guard let pulse, pulse >= 0 else { return nil }
+    /// `position` is `ClickEngine.currentPosition()`: nil when stopped, and nothing shows in a
+    /// gap click's silent bars. Every pulse is counted, so 7/8 counts 1 to 7.
+    static func at(_ position: (pulse: Double, silent: Bool)?) -> CountFrame? {
+        guard let position, !position.silent, position.pulse >= 0 else { return nil }
+        let pulse = position.pulse
         let beat = Int(pulse)
         let p = pulse - Double(beat)
         return CountFrame(label: "\(beat + 1)", intensity: (1 - p) * (1 - p), downbeat: beat == 0)
@@ -20,7 +21,7 @@ struct CountFrame: Equatable {
 
 /// The count, full screen, in Stem Studio's click visualizer style (its ClickView): the beat
 /// as a huge numeral on black, brass on the downbeat, bright on each beat and fading until the
-/// next. Tap anywhere to play or stop; × or a swipe down closes it. The screen stays awake.
+/// next, and dark through a gap click's silent bars. Tap anywhere to play or stop; × or a swipe down closes it. The screen stays awake.
 struct FullScreenClickView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -31,7 +32,7 @@ struct FullScreenClickView: View {
     var body: some View {
         GeometryReader { geo in
             TimelineView(.animation(paused: !model.isPlaying)) { _ in
-                numeral(CountFrame.at(model.isPlaying ? model.currentPulse() : nil), in: geo.size)
+                numeral(CountFrame.at(model.isPlaying ? model.currentPosition() : nil), in: geo.size)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }

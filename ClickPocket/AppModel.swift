@@ -11,6 +11,7 @@ final class AppModel {
 
     private(set) var bpm = 100
     private(set) var click = BasicClick()
+    private(set) var gap = Gap()
     private(set) var isPlaying = false
     private(set) var errorMessage: String?
 
@@ -50,6 +51,12 @@ final class AppModel {
         updateNowPlaying()
     }
 
+    func setGap(_ new: Gap) {
+        guard new != gap else { return }
+        gap = new
+        engine.setGap(new)
+    }
+
     func togglePlaying() { isPlaying ? stop() : play() }
 
     func play() {
@@ -71,8 +78,8 @@ final class AppModel {
 
     func dismissError() { errorMessage = nil }
 
-    /// See `ClickEngine.currentPulse()`.
-    func currentPulse() -> Double? { engine.currentPulse() }
+    /// See `ClickEngine.currentPosition()`.
+    func currentPosition() -> (pulse: Double, silent: Bool)? { engine.currentPosition() }
 
     // MARK: Lock screen
 
