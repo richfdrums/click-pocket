@@ -1,65 +1,144 @@
 import Foundation
 
-/// Every sound, all synthesized (`Synth`): click sounds for the basic click, and a drum kit for
-/// the groove pad. Any pad or click voice can use any of them.
-enum SoundID: String, Codable, CaseIterable, Identifiable {
-    // Click sounds.
-    case woodblockHigh, woodblock, beepHigh, beep, rim, cowbell, hihat, click
-    // Drums.
-    case kick, snare, clap, hatClosed, hatOpen, tomHigh, tomLow, ride, crash, shaker
-
+/// A sound, by a name that stays the same from build to build, so it can be saved:
+/// - the synthesized click sounds: "woodblockHigh", "beep", …
+/// - the synthesized electronic kit: "elec.kick", …
+/// - the sampled kit and percussion: "kit.snare", "perc.cabasa", … (Samples/samples.json)
+/// - the user's own samples: "user:" and the file's path in Documents/Samples
+///
+/// Any pad or click voice can use any of them.
+struct SoundID: RawRepresentable, Codable, Hashable, Identifiable, Sendable {
+    let rawValue: String
+    init(rawValue: String) { self.rawValue = rawValue }
+    init(_ rawValue: String) { self.rawValue = rawValue }
     var id: String { rawValue }
 
-    static var clickSounds: [SoundID] { [.woodblockHigh, .woodblock, .beepHigh, .beep, .rim, .cowbell, .hihat, .click] }
-    static var drums: [SoundID] { [.kick, .snare, .clap, .hatClosed, .hatOpen, .tomHigh, .tomLow, .ride, .crash, .shaker] }
+    // Click sounds.
+    static let woodblockHigh = SoundID(Synth.Kind.woodblockHigh)
+    static let woodblock = SoundID(Synth.Kind.woodblock)
+    static let beepHigh = SoundID(Synth.Kind.beepHigh)
+    static let beep = SoundID(Synth.Kind.beep)
+    static let rim = SoundID(Synth.Kind.rim)
+    static let cowbell = SoundID(Synth.Kind.cowbell)
+    static let hihat = SoundID(Synth.Kind.hihat)
+    static let click = SoundID(Synth.Kind.click)
 
-    var name: String {
-        switch self {
-        case .woodblockHigh: return "Woodblock (high)"
-        case .woodblock: return "Woodblock"
-        case .beepHigh: return "Beep (high)"
-        case .beep: return "Beep"
-        case .rim: return "Rim"
-        case .cowbell: return "Cowbell"
-        case .hihat: return "Hi-hat tick"
-        case .click: return "Click"
-        case .kick: return "Kick"
-        case .snare: return "Snare"
-        case .clap: return "Clap"
-        case .hatClosed: return "Closed hi-hat"
-        case .hatOpen: return "Open hi-hat"
-        case .tomHigh: return "High tom"
-        case .tomLow: return "Low tom"
-        case .ride: return "Ride"
-        case .crash: return "Crash"
-        case .shaker: return "Shaker"
-        }
+    // The sampled kit.
+    static let kick = SoundID("kit.kick")
+    static let snare = SoundID("kit.snare")
+    static let crossStick = SoundID("kit.crossStick")
+    static let hatClosed = SoundID("kit.hatClosed")
+    static let hatOpen = SoundID("kit.hatOpen")
+    static let tomHigh = SoundID("kit.tomHigh")
+    static let tomMid = SoundID("kit.tomMid")
+    static let tomFloor = SoundID("kit.tomFloor")
+    static let ride = SoundID("kit.ride")
+    static let crash = SoundID("kit.crash")
+
+    init(_ kind: Synth.Kind) {
+        rawValue = Synth.Kind.clickSounds.contains(kind) ? kind.rawValue : "elec." + kind.rawValue
     }
 
+    static let userPrefix = "user:"
+
+    /// A sample of the user's, by its path in Documents/Samples ("Pack/Snare 1.wav").
+    static func user(_ path: String) -> SoundID { SoundID(userPrefix + path) }
+
+    /// The path in Documents/Samples, for the user's own samples.
+    var userPath: String? {
+        rawValue.hasPrefix(Self.userPrefix) ? String(rawValue.dropFirst(Self.userPrefix.count)) : nil
+    }
+
+    var info: SoundInfo? { SoundCatalog.info(self) }
+    var name: String { info?.name ?? "Missing sound" }
     /// For the groove grid's row labels.
-    var shortName: String {
-        switch self {
-        case .woodblockHigh: return "Blk Hi"
-        case .woodblock: return "Block"
-        case .beepHigh: return "Beep Hi"
-        case .beep: return "Beep"
-        case .rim: return "Rim"
-        case .cowbell: return "Bell"
-        case .hihat: return "Tick"
-        case .click: return "Click"
-        case .kick: return "Kick"
-        case .snare: return "Snare"
-        case .clap: return "Clap"
-        case .hatClosed: return "HH"
-        case .hatOpen: return "OH"
-        case .tomHigh: return "Tom Hi"
-        case .tomLow: return "Tom Lo"
-        case .ride: return "Ride"
-        case .crash: return "Crash"
-        case .shaker: return "Shkr"
+    var shortName: String { info?.shortName ?? "Missing" }
+}
+
+struct SoundInfo: Identifiable, Sendable {
+    enum Section: String, CaseIterable, Sendable {
+        case kit, percussion, electronic, click, mine
+
+        var title: String {
+            switch self {
+            case .kit: return "Drum kit"
+            case .percussion: return "Percussion"
+            case .electronic: return "Electronic"
+            case .click: return "Click sounds"
+            case .mine: return "My samples"
+            }
         }
     }
 
-    /// Its slot in a SoundBank.
-    var index: Int32 { Int32(Self.allCases.firstIndex(of: self)!) }
+    enum Source: Sendable {
+        case synth(Synth.Kind)
+        /// Velocity layers, soft to hard, each with takes the engine plays in turn.
+        case files([[URL]])
+    }
+
+    let id: SoundID
+    let name: String
+    let shortName: String
+    let section: Section
+    /// For the user's samples: the folder they're in, under Documents/Samples ("" at the top).
+    var folder = ""
+    let source: Source
+}
+
+/// Every sound the app has, and the user's samples by their path.
+enum SoundCatalog {
+    /// The click sounds, then the sampled kit and percussion, then the electronic kit.
+    static let builtIn: [SoundInfo] = {
+        let clicks = Synth.Kind.clickSounds.map { k in
+            SoundInfo(id: SoundID(k), name: k.name, shortName: k.shortName, section: .click, source: .synth(k))
+        }
+        let electronic = Synth.Kind.allCases.filter { !Synth.Kind.clickSounds.contains($0) }.map { k in
+            SoundInfo(id: SoundID(k), name: k.name, shortName: k.shortName, section: .electronic, source: .synth(k))
+        }
+        return clicks + sampled() + electronic
+    }()
+
+    private static let byID = Dictionary(uniqueKeysWithValues: builtIn.map { ($0.id, $0) })
+
+    static func info(_ id: SoundID) -> SoundInfo? {
+        if let path = id.userPath { return userInfo(path) }
+        return byID[id]
+    }
+
+    static func sounds(in section: SoundInfo.Section) -> [SoundInfo] { builtIn.filter { $0.section == section } }
+
+    /// Documents/Samples: the user's own samples, imported or copied in with the Files app.
+    static var samplesFolder: URL {
+        URL.documentsDirectory.appending(path: "Samples", directoryHint: .isDirectory)
+    }
+
+    static func userInfo(_ path: String) -> SoundInfo {
+        let url = samplesFolder.appending(path: path)
+        let name = url.deletingPathExtension().lastPathComponent
+        let folder = (path as NSString).deletingLastPathComponent
+        return SoundInfo(id: .user(path), name: name, shortName: String(name.prefix(8)), section: .mine,
+                         folder: folder, source: .files([[url]]))
+    }
+
+    /// samples.json, written by tools/make_samples.py with the sample files.
+    private static func sampled() -> [SoundInfo] {
+        struct Manifest: Decodable {
+            struct Sound: Decodable {
+                let id, name, short, section: String
+                let layers: [[String]]
+            }
+            let sounds: [Sound]
+        }
+        guard let url = Bundle.main.url(forResource: "samples", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let manifest = try? JSONDecoder().decode(Manifest.self, from: data) else { return [] }
+        return manifest.sounds.compactMap { s in
+            let layers = s.layers.map { takes in
+                takes.compactMap { Bundle.main.url(forResource: $0, withExtension: nil) }
+            }
+            guard !layers.isEmpty, layers.allSatisfy({ !$0.isEmpty }) else { return nil }
+            return SoundInfo(id: SoundID(s.id), name: s.name, shortName: s.short,
+                             section: SoundInfo.Section(rawValue: s.section) ?? .percussion, source: .files(layers))
+        }
+    }
 }

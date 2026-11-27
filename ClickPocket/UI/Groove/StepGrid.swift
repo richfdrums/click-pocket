@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The pattern as a grid: a row per pad, a column per step, one bar at a time. Tap a step to
 /// go empty → hard → medium → soft → empty; tap a pad's name for its sound and volume. The
@@ -133,14 +134,77 @@ struct PadSheet: View {
     }
 }
 
-/// Every sound, drums first, then the click sounds.
+/// The sound in use, opening the list of every sound to choose another.
 struct SoundPicker: View {
     @Binding var selection: SoundID
 
     var body: some View {
-        Picker("Sound", selection: $selection) {
-            Section("Drums") { ForEach(SoundID.drums) { Text($0.name).tag($0) } }
-            Section("Click sounds") { ForEach(SoundID.clickSounds) { Text($0.name).tag($0) } }
+        NavigationLink {
+            SoundList(selection: $selection)
+        } label: {
+            LabeledContent("Sound", value: selection.name)
         }
+    }
+}
+
+/// Every sound: the kit, percussion, the electronic kit, the click sounds, then the user's own
+/// samples by folder. Tapping one chooses it and plays it.
+struct SoundList: View {
+    @Environment(AppModel.self) private var model
+    @Binding var selection: SoundID
+    @State private var importing = false
+    @State private var imported: String?
+
+    var body: some View {
+        let mine = Dictionary(grouping: model.samples.sounds, by: \.folder)
+        List {
+            Section {
+                Button("Import samples…", systemImage: "square.and.arrow.down") { importing = true }
+            } footer: {
+                Text("Tap a sound to hear it. Import audio files or whole folders (a pack). You can also copy them into ClickPocket › Samples in the Files app, under On My iPhone.")
+            }
+            ForEach(mine.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }, id: \.self) { folder in
+                Section(folder.isEmpty ? "My samples" : "My samples · \(folder)") {
+                    ForEach(mine[folder] ?? []) { row($0) }
+                        .onDelete { offsets in
+                            for i in offsets { if let s = mine[folder]?[i] { model.samples.delete(s.id) } }
+                        }
+                }
+            }
+            ForEach([SoundInfo.Section.kit, .percussion, .electronic, .click], id: \.self) { section in
+                Section(section.title) {
+                    ForEach(SoundCatalog.sounds(in: section)) { row($0) }
+                }
+            }
+        }
+        .navigationTitle("Sound")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { model.samples.refresh() }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.audio, .folder], allowsMultipleSelection: true) { result in
+            guard case .success(let urls) = result else { return }
+            let r = model.samples.importItems(urls)
+            var text = r.added == 1 ? "Added 1 sample." : "Added \(r.added) samples."
+            if !r.skipped.isEmpty { text += " Skipped (not audio, or unreadable): " + r.skipped.prefix(5).joined(separator: ", ") + (r.skipped.count > 5 ? "…" : "") }
+            imported = text
+        }
+        .alert("Import", isPresented: Binding(get: { imported != nil }, set: { if !$0 { imported = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(imported ?? "")
+        }
+    }
+
+    private func row(_ info: SoundInfo) -> some View {
+        Button {
+            selection = info.id
+            model.preview(info.id)
+        } label: {
+            HStack {
+                Text(info.name).foregroundStyle(Color.primary)
+                Spacer()
+                if info.id == selection { Image(systemName: "checkmark").foregroundStyle(.tint) }
+            }
+        }
+        .accessibilityAddTraits(info.id == selection ? .isSelected : [])
     }
 }

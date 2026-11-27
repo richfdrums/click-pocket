@@ -11,6 +11,7 @@ struct Groove: Codable, Equatable {
     enum Velocity: Int, Codable, CaseIterable {
         case soft = 1, medium, hard
 
+        /// For a sound with one layer, how loud each velocity plays it.
         var gain: Float {
             switch self {
             case .soft: return 0.4
@@ -39,9 +40,9 @@ struct Groove: Codable, Equatable {
     private(set) var stepsPerPulse = 2
     var swing = 0.5
     var pads: [Pad] = [
-        Pad(sound: .kick, volume: 1), Pad(sound: .snare, volume: 0.9), Pad(sound: .hatClosed, volume: 0.6),
-        Pad(sound: .hatOpen, volume: 0.6), Pad(sound: .rim, volume: 0.8), Pad(sound: .cowbell, volume: 0.6),
-        Pad(sound: .shaker, volume: 0.6), Pad(sound: .woodblockHigh, volume: 0.8),
+        Pad(sound: .kick, volume: 1), Pad(sound: .snare, volume: 0.9), Pad(sound: .hatClosed, volume: 0.7),
+        Pad(sound: .hatOpen, volume: 0.6), Pad(sound: .crossStick, volume: 0.8), Pad(sound: SoundID("perc.cowbell"), volume: 0.6),
+        Pad(sound: SoundID("perc.shaker"), volume: 0.6), Pad(sound: SoundID("perc.woodblock"), volume: 0.8),
     ]
     /// [pad][step], every step of every bar.
     private(set) var hits: [[Velocity?]]
@@ -168,7 +169,7 @@ struct Groove: Codable, Equatable {
             for (step, v) in row.enumerated() {
                 guard let v else { continue }
                 events.append(.init(offset: offset(ofStep: step), sound: pads[pad].sound,
-                                    gain: v.gain * Float(pads[pad].volume)))
+                                    gain: Float(pads[pad].volume), velocity: v))
             }
         }
         let beats = Double(meter.beats)

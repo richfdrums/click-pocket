@@ -1,0 +1,868 @@
+{
+ "sources": [
+  {
+   "name": "Big Rusty Drums by Karoryfer",
+   "license": "CC0-1.0",
+   "url": "https://github.com/sfzinstruments/karoryfer.big-rusty-drums/tree/f07ce00df34a46b6b08375be56fe116cf15782bc"
+  },
+  {
+   "name": "VCSL (Versilian Community Sample Library)",
+   "license": "CC0-1.0",
+   "url": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e"
+  }
+ ],
+ "sounds": [
+  {
+   "id": "kit.kick",
+   "name": "Kick",
+   "short": "Kick",
+   "section": "kit",
+   "layers": [
+    [
+     "kit.kick-v1-1.caf",
+     "kit.kick-v1-2.caf",
+     "kit.kick-v1-3.caf",
+     "kit.kick-v1-4.caf"
+    ],
+    [
+     "kit.kick-v2-1.caf",
+     "kit.kick-v2-2.caf",
+     "kit.kick-v2-3.caf",
+     "kit.kick-v2-4.caf"
+    ],
+    [
+     "kit.kick-v3-1.caf",
+     "kit.kick-v3-2.caf",
+     "kit.kick-v3-3.caf",
+     "kit.kick-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "kit.snare",
+   "name": "Snare",
+   "short": "Snare",
+   "section": "kit",
+   "layers": [
+    [
+     "kit.snare-v1-1.caf",
+     "kit.snare-v1-2.caf",
+     "kit.snare-v1-3.caf",
+     "kit.snare-v1-4.caf"
+    ],
+    [
+     "kit.snare-v2-1.caf",
+     "kit.snare-v2-2.caf",
+     "kit.snare-v2-3.caf",
+     "kit.snare-v2-4.caf"
+    ],
+    [
+     "kit.snare-v3-1.caf",
+     "kit.snare-v3-2.caf",
+     "kit.snare-v3-3.caf",
+     "kit.snare-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "kit.rimshot",
+   "name": "Rimshot",
+   "short": "Rim",
+   "section": "kit",
+   "layers": [
+    [
+     "kit.rimshot-v1-1.caf",
+     "kit.rimshot-v1-2.caf",
+     "kit.rimshot-v1-3.caf",
+     "kit.rimshot-v1-4.caf"
+    ],
+    [
+     "kit.rimshot-v2-1.caf",
+     "kit.rimshot-v2-2.caf",
+     "kit.rimshot-v2-3.caf",
+     "kit.rimshot-v2-4.caf"
+    ],
+    [
+     "kit.rimshot-v3-1.caf",
+     "kit.rimshot-v3-2.caf",
+     "kit.rimshot-v3-3.caf",
+     "kit.rimshot-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "kit.crossStick",
+   "name": "Cross-stick",
+   "short": "X-stick",
+   "section": "kit",
+   "layers": [
+    [
+     "kit.crossStick-v1-1.caf",
+     "kit.crossStick-v1-2.caf",
+     "kit.crossStick-v1-3.caf",
+     "kit.crossStick-v1-4.caf"
+    ],
+    [
+     "kit.crossStick-v2-1.caf",
+     "kit.crossStick-v2-2.caf",
+     "kit.crossStick-v2-3.caf",
+     "kit.crossStick-v2-4.caf"
+    ],
+    [
+     "kit.crossStick-v3-1.caf",
+     "kit.crossStick-v3-2.caf",
+     "kit.crossStick-v3-3.caf",
+     "kit.crossStick-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "kit.hatClosed",
+   "name": "Closed hi-hat",
+   "short": "HH",
+   "section": "kit",
+   "layers": [
+    [
+     "kit.hatClosed-v1-1.caf",
+     "kit.hatClosed-v1-2.caf",
+     "kit.hatClosed-v1-3.caf",
+     "kit.hatClosed-v1-4.caf"
+    ],
+    [
+     "kit.hatClosed-v2-1.caf",
+     "kit.hatClosed-v2-2.caf",
+     "kit.hatClosed-v2-3.caf",
+     "kit.hatClosed-v2-4.caf"
+    ],
+    [
+     "kit.hatClosed-v3-1.caf",
+     "kit.hatClosed-v3-2.caf",
+     "kit.hatClosed-v3-3.caf",
+     "kit.hatClosed-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "kit.hatTight",
+   "name": "Tight hi-hat",
+   "short": "HH tight",
+   "section": "kit",
+   "layers": [
+    [
+     "kit.hatTight-v1-1.caf",
+     "kit.hatTight-v1-2.caf",
+     "kit.hatTight-v1-3.caf",
+     "kit.hatTight-v1-4.caf"
+    ],
+    [
+     "kit.hatTight-v2-1.caf",
+     "kit.hatTight-v2-2.caf",
+     "kit.hatTight-v2-3.caf",
+     "kit.hatTight-v2-4.caf"
+    ],
+    [
+     "kit.hatTight-v3-1.caf",
+     "kit.hatTight-v3-2.caf",
+     "kit.hatTight-v3-3.caf",
+     "kit.hatTight-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "kit.hatHalf",
+   "name": "Half-open hi-hat",
+   "short": "HH half",
+   "section": "kit",
+   "layers": [
+    [
+     "kit.hatHalf-v1-1.caf",
+     "kit.hatHalf-v1-2.caf",
+     "kit.hatHalf-v1-3.caf",
+     "kit.hatHalf-v1-4.caf"
+    ],
+    [
+     "kit.hatHalf-v2-1.caf",
+     "kit.hatHalf-v2-2.caf",
+     "kit.hatHalf-v2-3.caf",
+     "kit.hatHalf-v2-4.caf"
+    ],
+    [
+     "kit.hatHalf-v3-1.caf",
+     "kit.hatHalf-v3-2.caf",
+     "kit.hatHalf-v3-3.caf",
+     "kit.hatHalf-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "kit.hatOpen",
+   "name": "Open hi-hat",
+   "short": "OH",
+   "section": "kit",
+   "layers": [
+    [
+     "kit.hatOpen-v1-1.caf",
+     "kit.hatOpen-v1-2.caf",
+     "kit.hatOpen-v1-3.caf",
+     "kit.hatOpen-v1-4.caf"
+    ],
+    [
+     "kit.hatOpen-v2-1.caf",
+     "kit.hatOpen-v2-2.caf",
+     "kit.hatOpen-v2-3.caf",
+     "kit.hatOpen-v2-4.caf"
+    ],
+    [
+     "kit.hatOpen-v3-1.caf",
+     "kit.hatOpen-v3-2.caf",
+     "kit.hatOpen-v3-3.caf",
+     "kit.hatOpen-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "kit.hatPedal",
+   "name": "Pedal hi-hat",
+   "short": "HH foot",
+   "section": "kit",
+   "layers": [
+    [
+     "kit.hatPedal-v1-1.caf",
+     "kit.hatPedal-v1-2.caf",
+     "kit.hatPedal-v1-3.caf",
+     "kit.hatPedal-v1-4.caf"
+    ],
+    [
+     "kit.hatPedal-v2-1.caf",
+     "kit.hatPedal-v2-2.caf",
+     "kit.hatPedal-v2-3.caf",
+     "kit.hatPedal-v2-4.caf"
+    ],
+    [
+     "kit.hatPedal-v3-1.caf",
+     "kit.hatPedal-v3-2.caf",
+     "kit.hatPedal-v3-3.caf",
+     "kit.hatPedal-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "kit.tomHigh",
+   "name": "High tom",
+   "short": "Tom 1",
+   "section": "kit",
+   "layers": [
+    [
+     "kit.tomHigh-v1-1.caf",
+     "kit.tomHigh-v1-2.caf",
+     "kit.tomHigh-v1-3.caf",
+     "kit.tomHigh-v1-4.caf"
+    ],
+    [
+     "kit.tomHigh-v2-1.caf",
+     "kit.tomHigh-v2-2.caf",
+     "kit.tomHigh-v2-3.caf",
+     "kit.tomHigh-v2-4.caf"
+    ],
+    [
+     "kit.tomHigh-v3-1.caf",
+     "kit.tomHigh-v3-2.caf",
+     "kit.tomHigh-v3-3.caf",
+     "kit.tomHigh-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "kit.tomMid",
+   "name": "Mid tom",
+   "short": "Tom 2",
+   "section": "kit",
+   "layers": [
+    [
+     "kit.tomMid-v1-1.caf",
+     "kit.tomMid-v1-2.caf",
+     "kit.tomMid-v1-3.caf",
+     "kit.tomMid-v1-4.caf"
+    ],
+    [
+     "kit.tomMid-v2-1.caf",
+     "kit.tomMid-v2-2.caf",
+     "kit.tomMid-v2-3.caf",
+     "kit.tomMid-v2-4.caf"
+    ],
+    [
+     "kit.tomMid-v3-1.caf",
+     "kit.tomMid-v3-2.caf",
+     "kit.tomMid-v3-3.caf",
+     "kit.tomMid-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "kit.tomFloor",
+   "name": "Floor tom",
+   "short": "Floor",
+   "section": "kit",
+   "layers": [
+    [
+     "kit.tomFloor-v1-1.caf",
+     "kit.tomFloor-v1-2.caf",
+     "kit.tomFloor-v1-3.caf",
+     "kit.tomFloor-v1-4.caf"
+    ],
+    [
+     "kit.tomFloor-v2-1.caf",
+     "kit.tomFloor-v2-2.caf",
+     "kit.tomFloor-v2-3.caf",
+     "kit.tomFloor-v2-4.caf"
+    ],
+    [
+     "kit.tomFloor-v3-1.caf",
+     "kit.tomFloor-v3-2.caf",
+     "kit.tomFloor-v3-3.caf",
+     "kit.tomFloor-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "kit.ride",
+   "name": "Ride",
+   "short": "Ride",
+   "section": "kit",
+   "layers": [
+    [
+     "kit.ride-v1-1.caf",
+     "kit.ride-v1-2.caf",
+     "kit.ride-v1-3.caf"
+    ],
+    [
+     "kit.ride-v2-1.caf",
+     "kit.ride-v2-2.caf",
+     "kit.ride-v2-3.caf"
+    ],
+    [
+     "kit.ride-v3-1.caf",
+     "kit.ride-v3-2.caf",
+     "kit.ride-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "kit.rideBell",
+   "name": "Ride bell",
+   "short": "Bell",
+   "section": "kit",
+   "layers": [
+    [
+     "kit.rideBell-v1-1.caf",
+     "kit.rideBell-v1-2.caf",
+     "kit.rideBell-v1-3.caf",
+     "kit.rideBell-v1-4.caf"
+    ],
+    [
+     "kit.rideBell-v2-1.caf",
+     "kit.rideBell-v2-2.caf",
+     "kit.rideBell-v2-3.caf",
+     "kit.rideBell-v2-4.caf"
+    ],
+    [
+     "kit.rideBell-v3-1.caf",
+     "kit.rideBell-v3-2.caf",
+     "kit.rideBell-v3-3.caf",
+     "kit.rideBell-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "kit.crash",
+   "name": "Crash",
+   "short": "Crash",
+   "section": "kit",
+   "layers": [
+    [
+     "kit.crash-v1-1.caf",
+     "kit.crash-v1-2.caf",
+     "kit.crash-v1-3.caf",
+     "kit.crash-v1-4.caf"
+    ],
+    [
+     "kit.crash-v2-1.caf",
+     "kit.crash-v2-2.caf",
+     "kit.crash-v2-3.caf",
+     "kit.crash-v2-4.caf"
+    ],
+    [
+     "kit.crash-v3-1.caf",
+     "kit.crash-v3-2.caf",
+     "kit.crash-v3-3.caf",
+     "kit.crash-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.shaker",
+   "name": "Shaker",
+   "short": "Shaker",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.shaker-v1-1.caf",
+     "perc.shaker-v1-2.caf",
+     "perc.shaker-v1-3.caf",
+     "perc.shaker-v1-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.shakerLow",
+   "name": "Low shaker",
+   "short": "Shkr lo",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.shakerLow-v1-1.caf",
+     "perc.shakerLow-v1-2.caf",
+     "perc.shakerLow-v1-3.caf",
+     "perc.shakerLow-v1-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.shakerLarge",
+   "name": "Large shaker",
+   "short": "Shkr lg",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.shakerLarge-v1-1.caf",
+     "perc.shakerLarge-v1-2.caf",
+     "perc.shakerLarge-v1-3.caf",
+     "perc.shakerLarge-v1-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.cabasa",
+   "name": "Cabasa",
+   "short": "Cabasa",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.cabasa-v1-1.caf",
+     "perc.cabasa-v1-2.caf"
+    ],
+    [
+     "perc.cabasa-v2-1.caf",
+     "perc.cabasa-v2-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.cabasaHit",
+   "name": "Cabasa hit",
+   "short": "Cab hit",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.cabasaHit-v1-1.caf",
+     "perc.cabasaHit-v1-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.tambourine",
+   "name": "Tambourine",
+   "short": "Tamb",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.tambourine-v1-1.caf"
+    ],
+    [
+     "perc.tambourine-v2-1.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.tambourineShake",
+   "name": "Tambourine shake",
+   "short": "Tamb shk",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.tambourineShake-v1-1.caf",
+     "perc.tambourineShake-v1-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.congaHigh",
+   "name": "Quinto (high conga)",
+   "short": "Quinto",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.congaHigh-v1-1.caf",
+     "perc.congaHigh-v1-2.caf"
+    ],
+    [
+     "perc.congaHigh-v2-1.caf",
+     "perc.congaHigh-v2-2.caf"
+    ],
+    [
+     "perc.congaHigh-v3-1.caf",
+     "perc.congaHigh-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.conga",
+   "name": "Conga",
+   "short": "Conga",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.conga-v1-1.caf",
+     "perc.conga-v1-2.caf"
+    ],
+    [
+     "perc.conga-v2-1.caf",
+     "perc.conga-v2-2.caf"
+    ],
+    [
+     "perc.conga-v3-1.caf",
+     "perc.conga-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.congaMuted",
+   "name": "Conga, muffled",
+   "short": "Cga mute",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.congaMuted-v1-1.caf",
+     "perc.congaMuted-v1-2.caf"
+    ],
+    [
+     "perc.congaMuted-v2-1.caf",
+     "perc.congaMuted-v2-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.tumba",
+   "name": "Tumba (low conga)",
+   "short": "Tumba",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.tumba-v1-1.caf",
+     "perc.tumba-v1-2.caf"
+    ],
+    [
+     "perc.tumba-v2-1.caf",
+     "perc.tumba-v2-2.caf"
+    ],
+    [
+     "perc.tumba-v3-1.caf",
+     "perc.tumba-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.bongoHigh",
+   "name": "Bongo, high",
+   "short": "Bongo hi",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.bongoHigh-v1-1.caf",
+     "perc.bongoHigh-v1-2.caf"
+    ],
+    [
+     "perc.bongoHigh-v2-1.caf",
+     "perc.bongoHigh-v2-2.caf"
+    ],
+    [
+     "perc.bongoHigh-v3-1.caf",
+     "perc.bongoHigh-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.bongoLow",
+   "name": "Bongo, low",
+   "short": "Bongo lo",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.bongoLow-v1-1.caf",
+     "perc.bongoLow-v1-2.caf"
+    ],
+    [
+     "perc.bongoLow-v2-1.caf",
+     "perc.bongoLow-v2-2.caf"
+    ],
+    [
+     "perc.bongoLow-v3-1.caf",
+     "perc.bongoLow-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.cajonBass",
+   "name": "Cajón, bass",
+   "short": "Cajón lo",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.cajonBass-v1-1.caf",
+     "perc.cajonBass-v1-2.caf"
+    ],
+    [
+     "perc.cajonBass-v2-1.caf",
+     "perc.cajonBass-v2-2.caf"
+    ],
+    [
+     "perc.cajonBass-v3-1.caf",
+     "perc.cajonBass-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.cajonSlap",
+   "name": "Cajón, slap",
+   "short": "Cajón hi",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.cajonSlap-v1-1.caf",
+     "perc.cajonSlap-v1-2.caf"
+    ],
+    [
+     "perc.cajonSlap-v2-1.caf",
+     "perc.cajonSlap-v2-2.caf"
+    ],
+    [
+     "perc.cajonSlap-v3-1.caf",
+     "perc.cajonSlap-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.claves",
+   "name": "Claves",
+   "short": "Claves",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.claves-v1-1.caf"
+    ],
+    [
+     "perc.claves-v2-1.caf"
+    ],
+    [
+     "perc.claves-v3-1.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.woodblock",
+   "name": "Woodblock",
+   "short": "Wood",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.woodblock-v1-1.caf",
+     "perc.woodblock-v1-2.caf"
+    ],
+    [
+     "perc.woodblock-v2-1.caf"
+    ],
+    [
+     "perc.woodblock-v3-1.caf",
+     "perc.woodblock-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.cowbell",
+   "name": "Cowbell",
+   "short": "Cowbell",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.cowbell-v1-1.caf"
+    ],
+    [
+     "perc.cowbell-v2-1.caf"
+    ],
+    [
+     "perc.cowbell-v3-1.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.cowbellMuted",
+   "name": "Cowbell, muted",
+   "short": "Bell mute",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.cowbellMuted-v1-1.caf"
+    ],
+    [
+     "perc.cowbellMuted-v2-1.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.agogoHigh",
+   "name": "Agogô, high",
+   "short": "Agogô hi",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.agogoHigh-v1-1.caf"
+    ],
+    [
+     "perc.agogoHigh-v2-1.caf"
+    ],
+    [
+     "perc.agogoHigh-v3-1.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.agogoLow",
+   "name": "Agogô, low",
+   "short": "Agogô lo",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.agogoLow-v1-1.caf"
+    ],
+    [
+     "perc.agogoLow-v2-1.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.guiro",
+   "name": "Güiro",
+   "short": "Güiro",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.guiro-v1-1.caf",
+     "perc.guiro-v1-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.guiroScrape",
+   "name": "Güiro scrape",
+   "short": "Güiro lg",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.guiroScrape-v1-1.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.triangle",
+   "name": "Triangle",
+   "short": "Triangle",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.triangle-v1-1.caf",
+     "perc.triangle-v1-2.caf"
+    ],
+    [
+     "perc.triangle-v2-1.caf",
+     "perc.triangle-v2-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.triangleMuted",
+   "name": "Triangle, muted",
+   "short": "Tri mute",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.triangleMuted-v1-1.caf",
+     "perc.triangleMuted-v1-2.caf"
+    ],
+    [
+     "perc.triangleMuted-v2-1.caf",
+     "perc.triangleMuted-v2-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.sleighBells",
+   "name": "Sleigh bells",
+   "short": "Sleigh",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.sleighBells-v1-1.caf",
+     "perc.sleighBells-v1-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.clap",
+   "name": "Hand claps",
+   "short": "Claps",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.clap-v1-1.caf",
+     "perc.clap-v1-2.caf",
+     "perc.clap-v1-3.caf",
+     "perc.clap-v1-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.logHigh",
+   "name": "Log drum, high",
+   "short": "Log hi",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.logHigh-v1-1.caf"
+    ],
+    [
+     "perc.logHigh-v2-1.caf"
+    ],
+    [
+     "perc.logHigh-v3-1.caf"
+    ]
+   ]
+  },
+  {
+   "id": "perc.logLow",
+   "name": "Log drum, low",
+   "short": "Log lo",
+   "section": "percussion",
+   "layers": [
+    [
+     "perc.logLow-v1-1.caf"
+    ],
+    [
+     "perc.logLow-v2-1.caf"
+    ],
+    [
+     "perc.logLow-v3-1.caf"
+    ]
+   ]
+  }
+ ]
+}

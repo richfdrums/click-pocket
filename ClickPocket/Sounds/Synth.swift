@@ -1,36 +1,64 @@
 import Foundation
 
-/// Every SoundID rendered once at the output's sample rate, in memory the render thread can
-/// read without touching Swift arrays.
-final class SoundBank: @unchecked Sendable {
-    let sampleRate: Double
-    /// One buffer per SoundID, by `SoundID.index`.
-    let table: UnsafeMutablePointer<UnsafeBufferPointer<Float>>
-    let count: Int
-
-    init(sampleRate: Double) {
-        self.sampleRate = sampleRate
-        count = SoundID.allCases.count
-        table = .allocate(capacity: count)
-        for (i, sound) in SoundID.allCases.enumerated() {
-            let samples = Synth.render(sound, sampleRate: sampleRate)
-            let buffer = UnsafeMutableBufferPointer<Float>.allocate(capacity: samples.count)
-            _ = buffer.initialize(from: samples)
-            (table + i).initialize(to: UnsafeBufferPointer(buffer))
-        }
-    }
-
-    deinit {
-        for i in 0..<count { UnsafeMutableBufferPointer(mutating: table[i]).deallocate() }
-        table.deallocate()
-    }
-}
-
-/// The click sounds, made from sines, filtered noise and decaying envelopes.
+/// The synthesized sounds: the click sounds, made from sines, filtered noise and decaying
+/// envelopes, and an electronic kit after analog drum machine recipes.
 enum Synth {
     static let peak: Float = 0.9
 
-    static func render(_ sound: SoundID, sampleRate sr: Double) -> [Float] {
+    enum Kind: String, CaseIterable, Sendable {
+        case woodblockHigh, woodblock, beepHigh, beep, rim, cowbell, hihat, click
+        case kick, snare, clap, hatClosed, hatOpen, tomHigh, tomLow, ride, crash, shaker
+
+        static let clickSounds: [Kind] = [.woodblockHigh, .woodblock, .beepHigh, .beep, .rim, .cowbell, .hihat, .click]
+
+        var name: String {
+            switch self {
+            case .woodblockHigh: return "Woodblock (high)"
+            case .woodblock: return "Woodblock"
+            case .beepHigh: return "Beep (high)"
+            case .beep: return "Beep"
+            case .rim: return "Rim"
+            case .cowbell: return "Cowbell"
+            case .hihat: return "Hi-hat tick"
+            case .click: return "Click"
+            case .kick: return "Electronic kick"
+            case .snare: return "Electronic snare"
+            case .clap: return "Electronic clap"
+            case .hatClosed: return "Electronic closed hi-hat"
+            case .hatOpen: return "Electronic open hi-hat"
+            case .tomHigh: return "Electronic high tom"
+            case .tomLow: return "Electronic low tom"
+            case .ride: return "Electronic ride"
+            case .crash: return "Electronic crash"
+            case .shaker: return "Electronic shaker"
+            }
+        }
+
+        var shortName: String {
+            switch self {
+            case .woodblockHigh: return "Blk Hi"
+            case .woodblock: return "Block"
+            case .beepHigh: return "Beep Hi"
+            case .beep: return "Beep"
+            case .rim: return "Rim"
+            case .cowbell: return "Bell"
+            case .hihat: return "Tick"
+            case .click: return "Click"
+            case .kick: return "E kick"
+            case .snare: return "E snare"
+            case .clap: return "E clap"
+            case .hatClosed: return "E HH"
+            case .hatOpen: return "E OH"
+            case .tomHigh: return "E tom hi"
+            case .tomLow: return "E tom lo"
+            case .ride: return "E ride"
+            case .crash: return "E crash"
+            case .shaker: return "E shkr"
+            }
+        }
+    }
+
+    static func render(_ sound: Kind, sampleRate sr: Double) -> [Float] {
         switch sound {
         case .woodblockHigh: return woodblock(1150, sr)
         case .woodblock: return woodblock(800, sr)

@@ -25,6 +25,9 @@ final class AppModel {
     private(set) var isRecording = false
     private(set) var errorMessage: String?
 
+    /// The user's own samples, in Documents/Samples.
+    let samples = UserSamples()
+
     @ObservationIgnored private let engine = ClickEngine()
     @ObservationIgnored private var taps = TapTempo()
 
@@ -115,9 +118,18 @@ final class AppModel {
             if secondsAhead > engine.renderLead { return }
         }
         do {
-            try engine.trigger(p.sound, gain: velocity.gain * Float(p.volume))
+            try engine.trigger(p.sound, velocity: velocity, gain: Float(p.volume))
         } catch {
             errorMessage = "The pad couldn't play: \(error.localizedDescription)"
+        }
+    }
+
+    /// Plays a sound once, as when choosing one.
+    func preview(_ sound: SoundID, volume: Double = 1) {
+        do {
+            try engine.trigger(sound, velocity: .hard, gain: Float(volume))
+        } catch {
+            errorMessage = "The sound couldn't play: \(error.localizedDescription)"
         }
     }
 

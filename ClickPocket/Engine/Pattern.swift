@@ -9,6 +9,9 @@ struct Pattern: Equatable {
         var sound: SoundID
         /// Linear, 0...1, with the voice's volume already applied.
         var gain: Float
+        /// A groove hit's velocity: it picks the sample's layer (SoundBank.resolve). A click
+        /// voice has none.
+        var velocity: Groove.Velocity? = nil
     }
 
     var length: Double

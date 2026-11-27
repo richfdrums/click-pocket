@@ -22,7 +22,8 @@ meant for live use.
 | Full screen | Beat number only, in the Stem Studio click visualizer's style. It flashes or changes color on the downbeat. In /8 meters it counts every 8th (1–7 in 7/8). No count-in. |
 | Groove pad | 8 pads with swappable sounds. Step grid and live pad recording with quantize, as iMaschine does. One resolution per pattern. Patterns are 1 or 2 bars. No variations, fills or "chance". The groove *is* the click: there is no separate guide click on top of it. |
 | Velocity | 3 levels on the grid (soft, medium, hard). Live recording records velocity and stores it as one of the 3 levels. |
-| Sounds | 4–6 synthesized click sounds made in code (beep, woodblock, rim, cowbell, hi-hat tick), plus free sample packs for the groove pad kit. |
+| Sounds | Synthesized click sounds made in code (beep, woodblock, rim, cowbell, hi-hat tick). For the groove pad, a sampled kit (Big Rusty Drums, CC0) and plenty of percussion (VCSL, CC0), with soft, medium and hard layers and takes that play in turn. An electronic kit is synthesized. The user can import their own samples, paid packs included; they stay on the phone, not in the repo. |
+| Look | Stem Studio's design language and themes: Rosewood (the default), Synthwave, Midnight, TG12345 and Portastudio 244, each with its own controls, fonts and effects, not only its colors. |
 | Library | A simple library of saved presets (name, tempo, time signature, pattern, sounds). Imports go into it. |
 | .stemstudio import | (a) a preset from the song's BPM and time signature, and (b) a groove pattern when the song has a drum transcription. Imports come from Stem Studio servers found on the network, or from a file picked in Files. |
 | Tempo detection | One-shot from the microphone. No detection from a URL. |
@@ -94,7 +95,8 @@ case it also holds the basic settings the pattern is generated from).
 
 - `Engine/`: Pattern model, generating the basic pattern, the render-callback sequencer, swing,
   gap logic, the sound bank
-- `Sounds/`: click synthesis and loading the sample kit
+- `Sounds/`: click synthesis, the sound catalog, the sound bank (decoding samples for the
+  render thread) and the user's own samples
 - `UI/Basic/`, `UI/Groove/`, `UI/FullScreen/`, `UI/Library/`, `UI/Import/`
 - `Import/`: .stemstudio reader, Stem Studio network client, turning drum hits into a Pattern
 - `Detect/`: tempo detection from the microphone
@@ -148,10 +150,17 @@ Each milestone ends with something you can install and use.
 3. **Gap click.** X on / Y off. Full screen goes dark during the gap.
 4. **Groove pad.** Grid editor, 8 pads, velocity, 1–2 bars, resolution, sound per pad, a sample
    kit, live recording with quantize.
-5. **Library.** Save, load, rename, delete presets. The last state is restored on launch.
-6. **Import.** Files picker, Bonjour browser, bar picker.
-7. **Tempo detection** from the microphone.
-8. **iPad pass.** Layouts that use the bigger screen. The groove pad benefits most.
+   *Added after:* sampled sounds. The kit and the percussion from CC0 libraries
+   (`tools/make_samples.py`), velocity layers and takes, a sound list that plays what you tap,
+   and the user's own samples, imported or copied in with the Files app.
+5. **Look and feel.** Stem Studio's design language, with theming. Themes: Rosewood (the new
+   default), Synthwave, Midnight, TG12345 and Portastudio 244, ported from Stem Studio's
+   `appleshared/Theme.swift`: each theme's colors, backgrounds, controls (Synthwave's glow, the
+   hardware keys that press in), fonts and readouts, adapted for touch. A theme picker.
+6. **Library.** Save, load, rename, delete presets. The last state is restored on launch.
+7. **Import.** Files picker, Bonjour browser, bar picker.
+8. **Tempo detection** from the microphone.
+9. **iPad pass.** Layouts that use the bigger screen. The groove pad benefits most.
 
 ## Risks
 
@@ -159,7 +168,8 @@ Each milestone ends with something you can install and use.
   on a device at once (which affects you if Stem Studio's iPad app is on the same iPad). We should
   confirm the background audio capability works with free signing during milestone 0.
 - **Free samples:** licenses vary even for a private repo. We keep `Sounds/LICENSES.md`
-  listing each pack's source and license, and prefer CC0 packs.
+  listing each pack's source and license, and use only CC0 ones in the repo. Paid or other
+  packs come in as the user's own samples, on the phone only.
 - **Timing in the render callback:** this is the hardest part to get right. Milestone 1 gets
   soak testing before anything is built on top of it.
 

@@ -4,7 +4,9 @@ import Synchronization
 /// A hit as the render thread sees it.
 struct RenderEvent {
     var offset: Double
+    /// The sound's first slot in the SoundBank, and how many takes follow it.
     var sound: Int32
+    var takes: Int32 = 1
     var gain: Float
 }
 
@@ -79,11 +81,12 @@ final class Sequencer: @unchecked Sendable {
     private final class Snapshot {
         let buffer: UnsafeMutableBufferPointer<RenderEvent>
         let count: Int
-        init(_ events: [Pattern.Event]) {
+        init(_ events: [Pattern.Event], bank: SoundBank) {
             count = events.count
             buffer = .allocate(capacity: max(count, 1))
             for (i, e) in events.enumerated() {
-                (buffer.baseAddress! + i).initialize(to: RenderEvent(offset: e.offset, sound: e.sound.index, gain: e.gain))
+                let r = bank.resolve(e.sound, velocity: e.velocity)
+                (buffer.baseAddress! + i).initialize(to: RenderEvent(offset: e.offset, sound: r.slot, takes: r.takes, gain: e.gain * r.gain))
             }
         }
         deinit { buffer.deallocate() }
@@ -101,6 +104,7 @@ final class Sequencer: @unchecked Sendable {
 
     // Render thread.
     private let sounds: UnsafeMutablePointer<UnsafeBufferPointer<Float>>
+    private let turns: UnsafeMutablePointer<Int32>
     private var active: Cycle?
     /// A pattern of another length waits here for the bar to end.
     private var queued: Cycle?
@@ -125,6 +129,7 @@ final class Sequencer: @unchecked Sendable {
         self.sampleRate = sampleRate
         self.bank = bank
         sounds = bank.table
+        turns = bank.turns
         voices = .allocate(capacity: Self.maxVoices)
         shots = .allocate(capacity: Self.maxShots)
         shotsTaken = .allocate(capacity: Self.maxShots)
@@ -148,7 +153,7 @@ final class Sequencer: @unchecked Sendable {
         precondition(pattern.length > 0)
         let oldest = oldestInUse.load(ordering: .acquiring)
         snapshots = snapshots.filter { $0.key >= oldest }
-        let snapshot = Snapshot(pattern.events)
+        let snapshot = Snapshot(pattern.events, bank: bank)
         let generation = nextGeneration
         nextGeneration += 1
         snapshots[generation] = snapshot
@@ -175,8 +180,9 @@ final class Sequencer: @unchecked Sendable {
     }
 
     /// Plays a sound at once, apart from the pattern: a pad being hit.
-    func trigger(_ sound: SoundID, gain: Float) {
-        let event = RenderEvent(offset: 0, sound: sound.index, gain: gain)
+    func trigger(_ sound: SoundID, velocity: Groove.Velocity?, gain: Float) {
+        let r = bank.resolve(sound, velocity: velocity)
+        let event = RenderEvent(offset: 0, sound: r.slot, takes: r.takes, gain: gain * r.gain)
         pending.withLock { p in
             guard p.shotCount < Self.maxShots else { return }
             shots[p.shotCount] = event
@@ -304,7 +310,12 @@ final class Sequencer: @unchecked Sendable {
 
     private func start(_ e: RenderEvent, delay: Int) {
         guard e.gain > 0 else { return }
-        let voice = Voice(sound: e.sound, position: 0, gain: e.gain, delay: delay)
+        var slot = e.sound
+        if e.takes > 1 {
+            slot += turns[Int(e.sound)] % e.takes
+            turns[Int(e.sound)] &+= 1
+        }
+        let voice = Voice(sound: slot, position: 0, gain: e.gain, delay: delay)
         if voiceCount < Self.maxVoices {
             voices[voiceCount] = voice
             voiceCount += 1

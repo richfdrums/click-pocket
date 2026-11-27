@@ -112,9 +112,9 @@ final class ClickEngine {
     }
 
     /// Sounds a pad now, starting the audio if the click is stopped.
-    func trigger(_ sound: SoundID, gain: Float) throws {
+    func trigger(_ sound: SoundID, velocity: Groove.Velocity?, gain: Float) throws {
         try run()
-        sequencer?.trigger(sound, gain: gain)
+        sequencer?.trigger(sound, velocity: velocity, gain: gain)
         guard !isPlaying else { return }
         idleShutdown?.cancel()
         idleShutdown = Task { [weak self] in

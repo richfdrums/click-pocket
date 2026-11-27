@@ -25,6 +25,24 @@ See [docs/plan.md](docs/plan.md) for the plan and the decisions behind it.
 
    Run `./install` again every 7 days on a free account.
 
+## Sounds
+
+The groove pad's kit and percussion are real recordings from two free CC0 libraries: the drum
+kit from Karoryfer's Big Rusty Drums, and the percussion (shakers, cabasa, congas, bongos,
+cajón, claves, tambourine, cowbell and more) from VCSL. See
+[ClickPocket/Sounds/LICENSES.md](ClickPocket/Sounds/LICENSES.md). The click sounds and an
+electronic kit are synthesized.
+
+**Your own samples.** Any pad or click voice can play your own audio files (WAV, AIFF, CAF,
+MP3, M4A or FLAC), paid packs included. In a sound list, tap **Import samples…** and pick files
+or whole folders. Or copy them into **ClickPocket › Samples** in the Files app (under **On My
+iPhone**), or with Finder when the phone is connected. Each folder shows as its own group. They
+stay on the phone and are never part of the repo.
+
+**Rebuilding the built-in samples.** `python3 -I tools/make_samples.py` downloads the source
+files (pinned to a commit) and writes `ClickPocket/Sounds/Samples`. It needs ffmpeg. Change the
+`SOUNDS` list there to add a sound or pick other layers.
+
 ## Building without a device
 
 ```bash
