@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// The groove pad: the pattern as a step grid, or 8 pads to play and record live. Meter,
+/// The groove pad: the pattern as a step grid, or 6 pads to play and record live. Meter,
 /// resolution, bars and full screen along the top; swing and the gap click under the pattern;
 /// tempo, Tap, Record and Play along the bottom.
 struct GrooveView: View {
     @Environment(AppModel.self) private var model
-    @State private var view = Surface.steps
+    // A `-surface pads` launch argument opens on the pads (for screenshots).
+    @State private var view = Surface(rawValue: UserDefaults.standard.string(forKey: "surface")?.capitalized ?? "") ?? .steps
     @State private var showMeter = false
     @State private var showFullScreen = false
 
@@ -67,7 +68,8 @@ struct GrooveView: View {
                     }
                     .accessibilityLabel("Swing")
                     Text(groove.swing < 0.505 ? "Straight" : "\(Int((groove.swing * 100).rounded()))%")
-                        .monospacedDigit().frame(width: 72, alignment: .trailing)
+                        .monospacedDigit().lineLimit(1).fixedSize()
+                        .frame(minWidth: 72, alignment: .trailing)
                 }
             }
             GapControl()

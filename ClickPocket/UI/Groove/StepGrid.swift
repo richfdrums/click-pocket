@@ -40,7 +40,7 @@ struct StepGrid: View {
                                 ForEach(0..<perBar, id: \.self) { s in
                                     let step = shownBar * perBar + s
                                     StepCell(velocity: groove.hit(pad: pad, step: step),
-                                             beatStart: s % groove.stepsPerPulse == 0)
+                                             beatStart: s % groove.stepsPerPulse == 0, color: Theme.pad(pad))
                                         .frame(width: cell, height: Self.rowHeight)
                                         .contentShape(Rectangle())
                                         .onTapGesture { model.updateGroove { $0.cycle(pad: pad, step: step) } }
@@ -91,18 +91,20 @@ private struct Playhead: View {
 private struct StepCell: View {
     let velocity: Groove.Velocity?
     let beatStart: Bool
+    /// The pad's colour, which a hit fills with.
+    let color: Color
 
     var body: some View {
         Group {
             if Theme.look == .keys {
                 // A small key, lit in the accent by how hard the hit is.
                 KeyFace(face: velocity == nil ? Theme.current.keyFace.mixed(with: .black, beatStart ? 0 : 0.06)
-                                              : Theme.current.keyFace.mixed(with: Theme.brass, opacity),
+                                              : Theme.current.keyFace.mixed(with: color, opacity),
                         pressed: velocity != nil, corner: 3)
             } else {
                 RoundedRectangle(cornerRadius: 4)
-                    .fill(velocity == nil ? Theme.ivory.opacity(beatStart ? 0.14 : 0.07) : Theme.brass.opacity(opacity))
-                    .shadow(color: Theme.look == .glow && velocity != nil ? Theme.brass.opacity(0.8 * opacity) : .clear, radius: 5)
+                    .fill(velocity == nil ? Theme.ivory.opacity(beatStart ? 0.14 : 0.07) : color.opacity(opacity))
+                    .shadow(color: Theme.look == .glow && velocity != nil ? color.opacity(0.8 * opacity) : .clear, radius: 5)
             }
         }
         .padding(Theme.look == .keys ? 2 : 1.5)

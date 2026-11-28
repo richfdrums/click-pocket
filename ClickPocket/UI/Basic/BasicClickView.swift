@@ -233,7 +233,8 @@ struct SubdivisionControl: View {
                         model.update { $0.swing = v }
                     }
                     .accessibilityLabel("Swing")
-                    Text(swingLabel(click.swing)).monospacedDigit().frame(width: 72, alignment: .trailing)
+                    Text(swingLabel(click.swing)).monospacedDigit().lineLimit(1).fixedSize()
+                        .frame(minWidth: 72, alignment: .trailing)
                 }
             }
         }

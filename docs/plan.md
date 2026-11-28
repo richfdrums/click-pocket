@@ -20,7 +20,7 @@ meant for live use.
 | Accents | Each beat is accent, normal, ghost or mute. The default is an accent on beat 1. |
 | Gap click | Play X bars, then mute everything for Y bars. The unit is one bar of the current time signature. Full screen goes dark during the gap. |
 | Full screen | Beat number only, in the Stem Studio click visualizer's style. It flashes or changes color on the downbeat. In /8 meters it counts every 8th (1–7 in 7/8). No count-in. |
-| Groove pad | 8 pads with swappable sounds. Step grid and live pad recording with quantize, as iMaschine does. One resolution per pattern. Patterns are 1 or 2 bars. No variations, fills or "chance". The groove *is* the click: there is no separate guide click on top of it. |
+| Groove pad | 6 pads with swappable sounds, as big squares in the theme's colors (enough for a musical click; it isn't meant to rival a drum machine). Step grid and live pad recording with quantize, as iMaschine does. One resolution per pattern. Patterns are 1 or 2 bars. No variations, fills or "chance". The groove *is* the click: there is no separate guide click on top of it. |
 | Velocity | 3 levels on the grid (soft, medium, hard). Live recording records velocity and stores it as one of the 3 levels. |
 | Sounds | Synthesized click sounds made in code (beep, woodblock, rim, cowbell, hi-hat tick). For the groove pad, a sampled kit (Big Rusty Drums, CC0) and plenty of percussion (VCSL, CC0), with soft, medium and hard layers and takes that play in turn. An electronic kit is synthesized. The user can import their own samples, paid packs included; they stay on the phone, not in the repo. |
 | Look | Stem Studio's design language and themes: Rosewood (the default), Synthwave, Midnight, TG12345 and Portastudio 244, each with its own controls, fonts and effects, not only its colors. |
@@ -148,7 +148,7 @@ Each milestone ends with something you can install and use.
    *Done when:* it stays tight against a reference metronome for 10 minutes with the screen locked.
 2. **Full screen.** The visualizer look copied from Stem Studio. Downbeat flash.
 3. **Gap click.** X on / Y off. Full screen goes dark during the gap.
-4. **Groove pad.** Grid editor, 8 pads, velocity, 1–2 bars, resolution, sound per pad, a sample
+4. **Groove pad.** Grid editor, 6 pads, velocity, 1–2 bars, resolution, sound per pad, a sample
    kit, live recording with quantize.
    *Added after:* sampled sounds. The kit and the percussion from CC0 libraries
    (`tools/make_samples.py`), velocity layers and takes, a sound list that plays what you tap,

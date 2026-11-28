@@ -42,6 +42,10 @@ struct Palette {
     var wood, wood2, wood3, grain, ivory, dim: Color
     var brass, brassHi, brassLo, brassSh, danger: Color
     var onAccent, onDanger: Color
+    /// The groove's pads, one colour each (Stem Studio's stem colours: drums, vocals, bass,
+    /// guitar, piano, other), and the text on them (its --on-color).
+    var pads: [Color]
+    var onPad: Color
     var look: Look = .plain
     var light = false
     /// The playhead's colour, else the accent.
@@ -50,6 +54,8 @@ struct Palette {
 }
 
 extension Palette {
+    private static func hexes(_ values: UInt32...) -> [Color] { values.map { Color(hex: $0) } }
+
     static func of(_ id: ThemeID) -> Palette {
         switch id {
         case .rosewood: rosewood
@@ -65,14 +71,16 @@ extension Palette {
         grain: Color(hex: 0x4B382D), ivory: Color(hex: 0xF0E6D4), dim: Color(hex: 0xAB9A88),
         brass: Color(hex: 0xD9A441), brassHi: Color(hex: 0xF0C46A), brassLo: Color(hex: 0xA97A25),
         brassSh: Color(hex: 0x7A5418), danger: Color(hex: 0xE2735C),
-        onAccent: Color(hex: 0x2A1C0E), onDanger: Color(hex: 0x2A1208))
+        onAccent: Color(hex: 0x2A1C0E), onDanger: Color(hex: 0x2A1208),
+        pads: hexes(0xE9C85A, 0xF08A6C, 0x7FB2D9, 0x9CCF83, 0xC9A5E6, 0x84D1C4), onPad: Color(hex: 0x231915))
 
     static let midnight = Palette(
         wood: Color(hex: 0x0B0B0D), wood2: Color(hex: 0x141416), wood3: Color(hex: 0x1F1F23),
         grain: Color(hex: 0x2E2E34), ivory: Color(hex: 0xECECF0), dim: Color(hex: 0x8F8F98),
         brass: Color(hex: 0x112A63), brassHi: Color(hex: 0x3A62C0), brassLo: Color(hex: 0x0A1B42),
         brassSh: Color(hex: 0x050E24), danger: Color(hex: 0xFF5F57),
-        onAccent: Color(hex: 0x9FB4E0), onDanger: Color(hex: 0x2A0503))
+        onAccent: Color(hex: 0x9FB4E0), onDanger: Color(hex: 0x2A0503),
+        pads: hexes(0xFFCC4D, 0xFF7A66, 0x64A8FF, 0x6FD36F, 0xBF8CFF, 0x5AD8C8), onPad: Color(hex: 0x0B0B0D))
 
     static let synthwave = Palette(
         wood: Color(hex: 0x14062B), wood2: Color(hex: 0x1D0A3B), wood3: Color(hex: 0x2B1253),
@@ -80,6 +88,7 @@ extension Palette {
         brass: Color(hex: 0xFF2EA6), brassHi: Color(hex: 0xFF7DCF), brassLo: Color(hex: 0xB0137A),
         brassSh: Color(hex: 0x6A0A4A), danger: Color(hex: 0xFF8C2A),
         onAccent: Color(hex: 0x1A0420), onDanger: Color(hex: 0x2A0E00),
+        pads: hexes(0xFFD319, 0xFF3FA4, 0x2DE2E6, 0xFF901F, 0xA66BFF, 0x00F5D4), onPad: Color(hex: 0x14062B),
         look: .glow, playhead: Color(hex: 0x2DE2E6))
 
     static let porta244 = Palette(
@@ -88,6 +97,7 @@ extension Palette {
         brass: Color(hex: 0xE0701C), brassHi: Color(hex: 0xB85508), brassLo: Color(hex: 0xA94F0C),
         brassSh: Color(hex: 0x6B3006), danger: Color(hex: 0xC8281E),
         onAccent: Color(hex: 0x1B0D02), onDanger: .white,
+        pads: hexes(0xC98A00, 0xD8402C, 0x1F6FC4, 0x2F9A3A, 0x7B4FCF, 0x138F86), onPad: .white,
         look: .keys, light: true,
         keyFace: Color(hex: 0xECEEEF), keyHi: .white.opacity(0.95), keyLo: Color(hex: 0x7D8186),
         keyEdge: Color(hex: 0x7A7E83))
@@ -99,6 +109,7 @@ extension Palette {
         brass: Color(hex: 0xE04F4A), brassHi: Color(hex: 0xF47C74), brassLo: Color(hex: 0xA8332F),
         brassSh: Color(hex: 0x5A1614), danger: Color(hex: 0xF0A830),
         onAccent: .white, onDanger: Color(hex: 0x2A1800),
+        pads: hexes(0xE8C75C, 0xFF8A7A, 0x7CB6E4, 0x93D184, 0xC6A6E8, 0x80D4C6), onPad: Color(hex: 0x1C2226),
         look: .keys,
         // The keys are the desk's black knobs.
         keyFace: Color(hex: 0x2A2C2E), keyHi: .white.opacity(0.18), keyLo: Color(hex: 0x101214),
@@ -124,6 +135,8 @@ enum Theme {
     static var onAccent: Color { current.onAccent }
     static var look: Look { current.look }
     static var playhead: Color { current.playhead ?? current.brassHi }
+    /// Pad `i`'s colour.
+    static func pad(_ i: Int) -> Color { current.pads[i % current.pads.count] }
     /// The accent on black, for the full-screen count: the 244's text accent is too dark there.
     static var accentOnBlack: Color { current.light ? current.brass : current.brassHi }
 

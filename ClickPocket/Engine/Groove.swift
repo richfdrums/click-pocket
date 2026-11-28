@@ -1,6 +1,6 @@
 import Foundation
 
-/// A groove pad pattern: 8 pads, a grid of 1 or 2 bars at one resolution, a velocity per hit.
+/// A groove pad pattern: 6 pads, a grid of 1 or 2 bars at one resolution, a velocity per hit.
 /// Like the basic click, it compiles to a Pattern for the engine.
 struct Groove: Codable, Equatable {
     struct Pad: Codable, Equatable {
@@ -31,7 +31,7 @@ struct Groove: Codable, Equatable {
         }
     }
 
-    static let padCount = 8
+    static let padCount = 6
     static let barChoices = [1, 2]
 
     private(set) var meter = Meter(4, 4)
@@ -41,8 +41,8 @@ struct Groove: Codable, Equatable {
     var swing = 0.5
     var pads: [Pad] = [
         Pad(sound: .kick, volume: 1), Pad(sound: .snare, volume: 0.9), Pad(sound: .hatClosed, volume: 0.7),
-        Pad(sound: .hatOpen, volume: 0.6), Pad(sound: .crossStick, volume: 0.8), Pad(sound: SoundID("perc.cowbell"), volume: 0.6),
-        Pad(sound: SoundID("perc.shaker"), volume: 0.6), Pad(sound: SoundID("perc.woodblock"), volume: 0.8),
+        Pad(sound: SoundID("perc.shaker"), volume: 0.6), Pad(sound: SoundID("perc.cowbell"), volume: 0.6),
+        Pad(sound: SoundID("perc.conga"), volume: 0.8),
     ]
     /// [pad][step], every step of every bar.
     private(set) var hits: [[Velocity?]]
