@@ -37,6 +37,22 @@ changes to it. Swipe a preset, or touch and hold it, to rename, duplicate or del
 The app always opens as you left it. Presets are kept in **ClickPocket › Library** in the Files
 app (`presets.json`), so you can back them up or copy them to another device.
 
+## Importing from Stem Studio
+
+In the library, **Import a song** brings a song in from Stem Studio as a new preset, in its
+tempo and time signature:
+
+- **From Stem Studio on the network:** with Stem Studio running on a computer on the same Wi-Fi,
+  it shows up by name (or type its address, which Stem Studio's Settings show). The first time,
+  iOS asks to allow ClickPocket on the local network. Pick a song.
+- **From a .stemstudio file:** a song exported from Stem Studio, picked in the Files app. Only
+  its tempo, beats, sections and drums are read, never its audio.
+
+When the song's drums were transcribed in Stem Studio (♫ in the list), the preset is a groove
+made from one of its bars: the bar most like the rest of the song is picked, and the list of
+bars, by section, lets you choose another, or two in a row. The pads get the kit pieces that bar
+plays, and a swung song sets the swing. Without a transcription, the preset is a click.
+
 ## Themes
 
 Tap the palette at the top right to pick a theme. They come from Stem Studio: **Rosewood**

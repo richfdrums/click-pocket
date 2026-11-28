@@ -147,6 +147,11 @@ final class AppModel {
         changed()
     }
 
+    /// A preset made by an import, saved under a free name and switched to.
+    func addImported(named name: String, setup: Setup) {
+        load(library.add(library.freeName(name), setup: setup))
+    }
+
     func deletePreset(_ id: UUID) {
         library.delete(id)
         if id == presetID { presetID = nil }

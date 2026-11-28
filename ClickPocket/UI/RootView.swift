@@ -49,7 +49,7 @@ struct RootView: View {
             }
         }
         .background(ThemedBackground())
-        .sheet(isPresented: $showLibrary) { LibrarySheet().presentationDetents([.medium, .large]) }
+        .sheet(isPresented: $showLibrary) { LibrarySheet() }
         .sheet(isPresented: $showTheme) { ThemeSheet().presentationDetents([.medium, .large]) }
     }
 }

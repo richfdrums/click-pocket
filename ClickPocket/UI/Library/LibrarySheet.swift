@@ -1,13 +1,22 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The saved presets: tap one to switch to it, swipe or hold one to rename, duplicate or
 /// delete it. At the top, the preset in use: save changes to it, or save the setup as a new one.
+/// At the bottom, imports from Stem Studio: a song from a Stem Studio on the network, or a
+/// .stemstudio file.
 struct LibrarySheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var naming: Naming?
     @State private var name = ""
     @State private var deleting: Preset?
+    @State private var pickingFile = false
+    @State private var reading = false
+    @State private var fileImport: PendingImport?
+    @State private var importError: String?
+
+    static let stemStudioFile = UTType(importedAs: "local.stemstudio.song", conformingTo: .data)
 
     private enum Naming: Equatable {
         case new
@@ -60,6 +69,28 @@ struct LibrarySheet: View {
                     Text("Presets").foregroundStyle(Theme.dim)
                 }
                 .themedRows()
+
+                Section {
+                    NavigationLink {
+                        StemStudioBrowser(onDone: { dismiss() })
+                    } label: {
+                        Label("From Stem Studio on the network", systemImage: "desktopcomputer").foregroundStyle(Theme.ivory)
+                    }
+                    Button { pickingFile = true } label: {
+                        HStack {
+                            Label("From a .stemstudio file", systemImage: "doc").foregroundStyle(Theme.ivory)
+                            Spacer()
+                            if reading { ProgressView() }
+                        }
+                    }
+                    .disabled(reading)
+                } header: {
+                    Text("Import a song").foregroundStyle(Theme.dim)
+                } footer: {
+                    Text("A song becomes a preset in its tempo and time signature, and with its drums transcribed, a groove from one of its bars.")
+                        .foregroundStyle(Theme.dim)
+                }
+                .themedRows()
             }
             .themedList()
             .navigationTitle("Library")
@@ -78,6 +109,28 @@ struct LibrarySheet: View {
                     case nil: break
                     }
                 }
+            }
+            .navigationDestination(item: $fileImport) { ImportGrooveView(drums: $0.drums, onDone: { dismiss() }) }
+            #if DEBUG
+            // For screenshots: `-sheet library -importServer localhost:8765 -importSong <id>`
+            // opens that song's import.
+            .task {
+                let d = UserDefaults.standard
+                guard let server = d.string(forKey: "importServer").flatMap(StemStudioServer.init(address:)),
+                      let id = d.string(forKey: "importSong"),
+                      let summary = try? await server.songs().first(where: { $0.id == id }),
+                      let song = try? await server.song(summary) else { return }
+                fileImport = PendingImport(drums: DrumImport(song))
+            }
+            #endif
+            .fileImporter(isPresented: $pickingFile, allowedContentTypes: [Self.stemStudioFile]) { result in
+                guard case .success(let url) = result else { return }
+                readFile(url)
+            }
+            .alert("Couldn't import", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(importError ?? "")
             }
             .confirmationDialog("Delete \(deleting?.name ?? "")?",
                                 isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
@@ -116,6 +169,25 @@ struct LibrarySheet: View {
             Button("Rename", systemImage: "pencil") { rename(preset) }
             Button("Duplicate", systemImage: "plus.square.on.square") { model.library.duplicate(preset.id) }
             Button("Delete", systemImage: "trash", role: .destructive) { deleting = preset }
+        }
+    }
+
+    /// Reads the file away from the main thread: a .stemstudio file holds the song's audio too,
+    /// though only its manifest and drums are read.
+    private func readFile(_ url: URL) {
+        reading = true
+        Task {
+            defer { reading = false }
+            do {
+                let song = try await Task.detached {
+                    let scoped = url.startAccessingSecurityScopedResource()
+                    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                    return try StemStudioSong(file: url)
+                }.value
+                fileImport = PendingImport(drums: DrumImport(song))
+            } catch {
+                importError = error.localizedDescription
+            }
         }
     }
 

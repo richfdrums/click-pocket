@@ -126,8 +126,9 @@ What we read, from `../stem-studio/docs/stemstudio-file-format.md` and Stem Stud
 - **Making the groove (b):** cut the song into bars with its beat map. In each bar, snap every
   hit to the grid, using 16ths or triplets, whichever gives the smaller snapping error over the
   whole song. Map DrumSep's pieces (kick, snare, toms, hh, ride, crash) onto pads and their
-  sounds, and each hit's `db` onto one of the 3 velocity levels. Bars that come out identical are
-  grouped, and the most common one is picked automatically. A bar picker then shows the song's
+  sounds, and each hit's `db` onto one of the 3 velocity levels. Transcribed bars rarely repeat
+  exactly, so bars are compared by the hits they share, and the one most like the rest of the
+  song is picked automatically. A bar picker then shows the song's
   bars by section ("Verse", "Chorus") so you can choose another one or a 2-bar pair.
 
 ## Tempo detection from the microphone
