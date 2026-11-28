@@ -4,6 +4,7 @@ import SwiftUI
 struct ClickPocketApp: App {
     @State private var model = AppModel()
     @State private var themes = ThemeStore()
+    @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
@@ -16,6 +17,9 @@ struct ClickPocketApp: App {
                 .foregroundStyle(Theme.ivory)
                 .font(.ui(.body))
                 .preferredColorScheme(Theme.current.light ? .light : .dark)
+        }
+        .onChange(of: phase) { _, now in
+            if now != .active { model.saveNow() }
         }
     }
 }

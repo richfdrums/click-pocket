@@ -25,6 +25,18 @@ See [docs/plan.md](docs/plan.md) for the plan and the decisions behind it.
 
    Run `./install` again every 7 days on a free account.
 
+## Library
+
+The books button at the top opens the library. **Save as a new preset** saves everything about
+the click in use: the mode, tempo, time signature, accents, subdivision and swing, the groove
+and its pads' sounds, and the gap click. Tap a preset to switch to it; if the click is playing
+it carries on, with the new pattern from the next bar. Under the buttons at the top, the name of
+the preset in use shows, with **edited** when it has changed; **Save** in the library writes the
+changes to it. Swipe a preset, or touch and hold it, to rename, duplicate or delete it.
+
+The app always opens as you left it. Presets are kept in **ClickPocket › Library** in the Files
+app (`presets.json`), so you can back them up or copy them to another device.
+
 ## Themes
 
 Tap the palette at the top right to pick a theme. They come from Stem Studio: **Rosewood**

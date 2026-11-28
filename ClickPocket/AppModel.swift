@@ -7,7 +7,7 @@ import Observation
 @MainActor
 @Observable
 final class AppModel {
-    enum Mode: String, CaseIterable, Identifiable {
+    enum Mode: String, Codable, CaseIterable, Identifiable {
         case click, groove
         var id: String { rawValue }
         var title: String { self == .click ? "Click" : "Groove" }
@@ -27,11 +27,26 @@ final class AppModel {
 
     /// The user's own samples, in Documents/Samples.
     let samples = UserSamples()
+    /// Saved presets, and the setup in use (saved as it changes).
+    let library = Library()
+    /// The preset the setup in use was loaded from or saved as.
+    private(set) var presetID: UUID?
 
     @ObservationIgnored private let engine = ClickEngine()
     @ObservationIgnored private var taps = TapTempo()
+    @ObservationIgnored private var saveTask: Task<Void, Never>?
 
     init() {
+        if let current = library.loadCurrent() {
+            let s = current.setup
+            mode = s.mode
+            bpm = s.bpm
+            click = s.click
+            groove = s.groove
+            gap = s.gap
+            presetID = current.presetID
+            engine.setGap(gap)
+        }
         engine.setTempo(Double(bpm))
         engine.setPattern(activePattern)
         engine.onStopped = { [weak self] in
@@ -55,7 +70,7 @@ final class AppModel {
         mode = new
         if new == .click { isRecording = false }
         engine.setPattern(activePattern)
-        updateNowPlaying()
+        changed()
     }
 
     func setTempo(_ value: Int) {
@@ -63,7 +78,7 @@ final class AppModel {
         guard clamped != bpm else { return }
         bpm = clamped
         engine.setTempo(Double(clamped))
-        updateNowPlaying()
+        changed()
     }
 
     func nudgeTempo(by delta: Int) { setTempo(bpm + delta) }
@@ -78,7 +93,7 @@ final class AppModel {
         guard new != click else { return }
         click = new
         if mode == .click { engine.setPattern(new.pattern()) }
-        updateNowPlaying()
+        changed()
     }
 
     func updateGroove(_ change: (inout Groove) -> Void) {
@@ -87,7 +102,7 @@ final class AppModel {
         guard new != groove else { return }
         groove = new
         if mode == .groove { engine.setPattern(new.pattern()) }
-        updateNowPlaying()
+        changed()
     }
 
     /// Sets the meter of whichever mode is showing.
@@ -99,6 +114,77 @@ final class AppModel {
         guard new != gap else { return }
         gap = new
         engine.setGap(new)
+        changed()
+    }
+
+    // MARK: Presets
+
+    /// Everything a preset saves, as it is now.
+    var setup: Setup { Setup(mode: mode, bpm: bpm, click: click, groove: groove, gap: gap) }
+
+    var currentPreset: Preset? { library.preset(presetID) }
+
+    /// Whether the setup differs from the preset it came from.
+    var isEdited: Bool { currentPreset.map { $0.setup != setup } ?? false }
+
+    /// Switches to a preset. If the click is playing it carries on, in the new pattern from the
+    /// next bar.
+    func load(_ preset: Preset) {
+        apply(preset.setup)
+        presetID = preset.id
+        changed()
+    }
+
+    func saveAsNew(named name: String) {
+        presetID = library.add(name, setup: setup).id
+        changed()
+    }
+
+    /// Saves the setup over the preset it came from.
+    func saveChanges() {
+        guard let id = presetID else { return }
+        library.update(id, setup: setup)
+        changed()
+    }
+
+    func deletePreset(_ id: UUID) {
+        library.delete(id)
+        if id == presetID { presetID = nil }
+        changed()
+    }
+
+    /// Saves the setup in use now rather than after the usual pause (the app is going to the
+    /// background).
+    func saveNow() {
+        saveTask?.cancel()
+        saveTask = nil
+        library.saveCurrent(.init(setup: setup, presetID: presetID))
+    }
+
+    private func apply(_ s: Setup) {
+        if s.mode != mode, s.mode == .click { isRecording = false }
+        mode = s.mode
+        click = s.click
+        groove = s.groove
+        engine.setPattern(activePattern)
+        if s.bpm != bpm {
+            bpm = s.bpm
+            engine.setTempo(Double(bpm))
+        }
+        gap = s.gap
+        engine.setGap(gap)
+    }
+
+    /// After any change: the lock screen's info, and saving the setup a moment later (so a
+    /// drag doesn't write a file per step).
+    private func changed() {
+        updateNowPlaying()
+        saveTask?.cancel()
+        saveTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+            self?.saveNow()
+        }
     }
 
     func toggleRecording() { isRecording.toggle() }

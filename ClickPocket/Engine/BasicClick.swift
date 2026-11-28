@@ -34,6 +34,17 @@ struct BasicClick: Codable, Equatable {
     var subdivisionVoice = ClickVoice(sound: .hihat, volume: 0.6)
 
     static let swingRange = 0.5...0.75
+
+    /// Whether its parts agree (as read from a file): a valid meter, a beat level per pulse, a
+    /// grouping the meter has, a subdivision it offers, and swing in range.
+    var isConsistent: Bool {
+        Meter.beatRange.contains(meter.beats) && Meter.units.contains(meter.unit)
+            && levels.count == meter.beats
+            && (grouping == meter.defaultGrouping || meter.groupings.contains(grouping))
+            && Subdivision.options(for: meter).contains(subdivision)
+            && Self.swingRange.contains(swing)
+            && [accent, beat, subdivisionVoice].allSatisfy { (0...1).contains($0.volume) }
+    }
     static let ghostGain = 0.35
 
     /// A new meter resets the grouping and accents to its defaults, and turns off a subdivision

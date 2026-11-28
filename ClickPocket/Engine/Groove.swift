@@ -58,6 +58,16 @@ struct Groove: Codable, Equatable {
     }
 
     var stepsPerBar: Int { meter.beats * stepsPerPulse }
+
+    /// Whether its parts agree (as read from a file): a valid meter, bars and resolution, a
+    /// pad and a row of hits per pad, a hit slot per step, and swing in range.
+    var isConsistent: Bool {
+        Meter.beatRange.contains(meter.beats) && Meter.units.contains(meter.unit)
+            && Self.barChoices.contains(bars) && Self.resolutions(for: meter).contains(stepsPerPulse)
+            && pads.count == Self.padCount && pads.allSatisfy { (0...1).contains($0.volume) }
+            && hits.count == Self.padCount && hits.allSatisfy { $0.count == stepCount }
+            && BasicClick.swingRange.contains(swing)
+    }
     var stepCount: Int { stepsPerBar * bars }
     var swings: Bool { Steps.swings(stepsPerPulse) }
 
