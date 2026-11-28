@@ -15,11 +15,11 @@ struct ThemeSheet: View {
                             HStack(spacing: 14) {
                                 Swatch(palette: Palette.of(id))
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(id.name).font(.headline).foregroundStyle(Theme.ivory)
-                                    Text(id.blurb).font(.caption).foregroundStyle(Theme.dim)
+                                    Text(id.name).font(.ui(.headline)).foregroundStyle(Theme.ivory)
+                                    Text(id.blurb).font(.ui(.caption)).foregroundStyle(Theme.dim)
                                 }
                                 Spacer()
-                                if id == themes.id { Image(systemName: "checkmark").font(.headline).foregroundStyle(Theme.brassHi) }
+                                if id == themes.id { Image(systemName: "checkmark").font(.ui(.headline)).foregroundStyle(Theme.brassHi) }
                             }
                             .contentShape(Rectangle())
                         }

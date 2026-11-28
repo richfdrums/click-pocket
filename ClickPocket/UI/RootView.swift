@@ -12,7 +12,7 @@ struct RootView: View {
                 KeySegmented(selection: Binding(get: { model.mode }, set: { model.setMode($0) }),
                              options: AppModel.Mode.allCases, label: \.title)
                 Button { showTheme = true } label: {
-                    Image(systemName: "paintpalette").font(.body.weight(.semibold)).frame(width: 40, height: 40)
+                    Image(systemName: "paintpalette").font(.ui(.body, .semibold)).frame(width: 40, height: 40)
                 }
                 .buttonStyle(KeyButtonStyle(round: true))
                 .accessibilityLabel("Theme")

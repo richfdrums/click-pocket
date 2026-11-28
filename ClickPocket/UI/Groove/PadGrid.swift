@@ -33,7 +33,7 @@ private struct PadButton: View {
         GeometryReader { geo in
             face
                 .overlay(alignment: .bottomLeading) {
-                    Text(name).font(Theme.legendCaps ? .caption.weight(.heavy) : .subheadline.bold())
+                    Text(name).font(Theme.legendCaps ? .ui(.caption, .heavy) : .ui(.subheadline, .bold))
                         .textCase(Theme.legendCaps ? .uppercase : nil)
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .foregroundStyle(Theme.current.onPad)
@@ -41,7 +41,7 @@ private struct PadButton: View {
                 }
                 .overlay(alignment: .topTrailing) {
                     VStack(alignment: .trailing) { Text("hard"); Spacer(); Text("soft") }
-                        .font(.caption2.weight(.semibold))
+                        .font(.ui(.caption2, .semibold))
                         .foregroundStyle(Theme.current.onPad.opacity(0.55))
                         .padding(.horizontal, 8).padding(.vertical, 6)
                 }

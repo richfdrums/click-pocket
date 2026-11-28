@@ -15,7 +15,7 @@ struct MeterSheet: View {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 64))], spacing: 8) {
                         ForEach(Meter.common, id: \.self) { m in
                             Button { model.setMeter(m) } label: {
-                                Text(m.description).font(.headline).monospacedDigit().frame(maxWidth: .infinity, minHeight: 30)
+                                Text(m.description).font(.ui(.headline)).monospacedDigit().frame(maxWidth: .infinity, minHeight: 30)
                             }
                             .buttonStyle(KeyButtonStyle(primary: m == meter, latched: m == meter))
                             .accessibilityAddTraits(m == meter ? .isSelected : [])

@@ -33,7 +33,7 @@ struct GrooveView: View {
                     }
                 } label: {
                     Text(Groove.resolutionLabel(groove.stepsPerPulse, in: groove.meter))
-                        .font(.subheadline.weight(.semibold)).textCase(Theme.legendCaps ? .uppercase : nil)
+                        .font(.ui(.subheadline, .semibold)).textCase(Theme.legendCaps ? .uppercase : nil)
                         .frame(minHeight: 36)
                         .padding(.horizontal, 12)
                         .foregroundStyle(KeyBackground.text())
@@ -95,7 +95,7 @@ struct TransportBar: View {
             RepeatButton(systemName: "minus", label: "Slower", size: 36) { model.nudgeTempo(by: -1) }
             VStack(spacing: 2) {
                 Readout(text: "\(model.bpm)", size: 26)
-                Legend("BPM").font(.caption2)
+                Legend("BPM").font(.ui(.caption2))
             }
             .frame(minWidth: 48)
             .accessibilityElement(children: .combine)
@@ -106,12 +106,12 @@ struct TransportBar: View {
             }
             .buttonStyle(.key)
             Button { model.toggleRecording() } label: {
-                Image(systemName: "record.circle").font(.title2).frame(minHeight: 48)
+                Image(systemName: "record.circle").font(.ui(.title2)).frame(minHeight: 48)
             }
             .buttonStyle(KeyButtonStyle(latched: model.isRecording, lit: model.isRecording ? Theme.danger : nil))
             .accessibilityLabel(model.isRecording ? "Recording on" : "Recording off")
             Button { model.togglePlaying() } label: {
-                Image(systemName: model.isPlaying ? "stop.fill" : "play.fill").font(.title2).frame(minWidth: 48, minHeight: 48)
+                Image(systemName: model.isPlaying ? "stop.fill" : "play.fill").font(.ui(.title2)).frame(minWidth: 48, minHeight: 48)
             }
             .buttonStyle(KeyButtonStyle(primary: true, latched: model.isPlaying))
             .accessibilityLabel(model.isPlaying ? "Stop" : "Play")

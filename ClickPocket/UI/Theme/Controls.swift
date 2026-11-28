@@ -56,7 +56,7 @@ struct KeySegmented<Value: Hashable>: View {
                 let on = option == selection
                 Button { selection = option } label: {
                     Text(label(option))
-                        .font(Theme.legendCaps ? .footnote.weight(.bold) : .subheadline.weight(.semibold))
+                        .font(Theme.legendCaps ? .ui(.footnote, .bold) : .ui(.subheadline, .semibold))
                         .textCase(Theme.legendCaps ? .uppercase : nil)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -233,7 +233,7 @@ struct KeyToggleStyle: ToggleStyle {
             Button { configuration.isOn.toggle() } label: {
                 switch p.look {
                 case .keys:
-                    Text(on ? "On" : "Off").font(.caption.weight(.heavy)).textCase(.uppercase)
+                    Text(on ? "On" : "Off").font(.ui(.caption, .heavy)).textCase(.uppercase)
                         .foregroundStyle(p.ivory)
                         .frame(width: 58, height: 34)
                         .background(KeyFace(face: p.keyFace, pressed: on))
@@ -270,7 +270,7 @@ struct Legend: View {
 
     var body: some View {
         Text(text)
-            .font(Theme.legendCaps ? .footnote.weight(.bold) : .body)
+            .font(Theme.legendCaps ? .ui(.footnote, .bold) : .ui(.body))
             .textCase(Theme.legendCaps ? .uppercase : nil)
             .tracking(Theme.legendCaps ? 1.2 : 0)
             .foregroundStyle(Theme.legendCaps ? Theme.dim : Theme.ivory)

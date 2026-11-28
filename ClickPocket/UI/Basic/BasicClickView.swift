@@ -16,12 +16,12 @@ struct BasicClickView: View {
                     .accessibilityLabel("Time signature \(model.click.meter)")
                 Spacer()
                 Button { showFullScreen = true } label: {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right").font(.title3).frame(width: 32, height: 44)
+                    Image(systemName: "arrow.up.left.and.arrow.down.right").font(.ui(.title3)).frame(width: 32, height: 44)
                 }
                 .buttonStyle(.key)
                 .accessibilityLabel("Full screen")
                 Button { showSounds = true } label: {
-                    Image(systemName: "speaker.wave.2.fill").font(.title3).frame(width: 32, height: 44)
+                    Image(systemName: "speaker.wave.2.fill").font(.ui(.title3)).frame(width: 32, height: 44)
                 }
                 .buttonStyle(.key)
                 .accessibilityLabel("Sounds")
@@ -40,7 +40,7 @@ struct BasicClickView: View {
                 .buttonStyle(.key)
                 Button { model.togglePlaying() } label: {
                     Image(systemName: model.isPlaying ? "stop.fill" : "play.fill")
-                        .font(.largeTitle).frame(maxWidth: .infinity, minHeight: 64)
+                        .font(.ui(.largeTitle)).frame(maxWidth: .infinity, minHeight: 64)
                 }
                 .buttonStyle(KeyButtonStyle(primary: true, latched: model.isPlaying))
                 .accessibilityLabel(model.isPlaying ? "Stop" : "Play")
@@ -65,7 +65,7 @@ private struct MeterLabel: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(click.meter.description).font(Theme.title(28)).monospacedDigit()
             if click.meter.isGrouped && click.meter.groupings.count > 1 {
-                Text(click.grouping.map(String.init).joined(separator: "+")).font(.caption).opacity(0.7)
+                Text(click.grouping.map(String.init).joined(separator: "+")).font(.ui(.caption)).opacity(0.7)
             }
         }
         .frame(minHeight: 44)
@@ -85,7 +85,7 @@ struct TempoControl: View {
                         .contentTransition(.numericText(value: Double(model.bpm)))
                         .frame(minWidth: 180)
                         .padding(.bottom, 4)
-                    Legend(unitLabel).font(.caption)
+                    Legend(unitLabel).font(.ui(.caption))
                 }
                 RepeatButton(systemName: "plus", label: "Faster") { model.nudgeTempo(by: 1) }
             }
@@ -119,7 +119,7 @@ struct RepeatButton: View {
 
     var body: some View {
         Image(systemName: systemName)
-            .font(size < 50 ? .body.bold() : .title2.bold())
+            .font(size < 50 ? .ui(.body, .bold) : .ui(.title2, .bold))
             .foregroundStyle(KeyBackground.text(pressed: pressed))
             .frame(width: size, height: size)
             .background(KeyBackground(pressed: pressed, round: true))

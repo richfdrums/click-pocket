@@ -41,7 +41,7 @@ struct FullScreenClickView: View {
         .gesture(DragGesture(minimumDistance: 40).onEnded { if $0.translation.height > 80 { dismiss() } })
         .overlay(alignment: .topTrailing) {
             Button { dismiss() } label: {
-                Image(systemName: "xmark").font(.title2.bold()).foregroundStyle(.white.opacity(0.6))
+                Image(systemName: "xmark").font(.ui(.title2, .bold)).foregroundStyle(.white.opacity(0.6))
                     .frame(width: 56, height: 56)
             }
             .accessibilityLabel("Close full screen")
@@ -49,7 +49,7 @@ struct FullScreenClickView: View {
         }
         .overlay(alignment: .bottom) {
             if !model.isPlaying {
-                Text("Tap to play").font(.headline).foregroundStyle(.white.opacity(0.45)).padding(.bottom, 48)
+                Text("Tap to play").font(.ui(.headline)).foregroundStyle(.white.opacity(0.45)).padding(.bottom, 48)
             }
         }
         .statusBarHidden()

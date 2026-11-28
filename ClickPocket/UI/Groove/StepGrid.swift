@@ -29,7 +29,7 @@ struct StepGrid: View {
                             HStack(spacing: 0) {
                                 Button { editingPad = pad } label: {
                                     Text(groove.pads[pad].sound.shortName)
-                                        .font(Theme.legendCaps ? .caption2.weight(.heavy) : .caption.bold())
+                                        .font(Theme.legendCaps ? .ui(.caption2, .heavy) : .ui(.caption, .bold))
                                         .textCase(Theme.legendCaps ? .uppercase : nil)
                                         .lineLimit(1).minimumScaleFactor(0.75)
                                         .frame(width: Self.labelWidth - 4, height: Self.rowHeight, alignment: .leading)

@@ -143,14 +143,43 @@ enum Theme {
     /// Corners: the hardware keys are nearly square.
     static var radius: CGFloat { look == .keys ? 6 : 12 }
 
-    /// A title or big number: Orbitron for Synthwave (a size down, it's wide), the
-    /// Portastudio's condensed silkscreen, the TG12345's Gill Sans, else the system's.
+    /// A title or big number (the web's --font-title): Orbitron for Synthwave (a size down,
+    /// it's wide), the Portastudio's condensed silkscreen, the TG12345's Gill Sans, else Avenir
+    /// Next Condensed.
     static func title(_ size: CGFloat) -> Font {
         switch id {
         case .synthwave: .custom("Orbitron-ExtraBold", size: size * 0.8)
         case .porta244: .custom("HelveticaNeue-CondensedBold", size: size)
         case .tg12345: .custom("GillSans-SemiBold", size: size)
-        default: .system(size: size, weight: .bold, design: .rounded)
+        default: .custom("AvenirNextCondensed-Bold", size: size)
+        }
+    }
+
+    /// The typeface for text (the web's --font): Avenir Next, the TG12345's Gill Sans, or the
+    /// Portastudio's Helvetica Neue.
+    static var family: String {
+        switch id {
+        case .tg12345: "Gill Sans"
+        case .porta244: "Helvetica Neue"
+        default: "Avenir Next"
+        }
+    }
+
+    /// The navigation bars' titles and buttons in the theme's typeface (UIKit draws them).
+    @MainActor
+    static func styleBars() {
+        let (regular, bold) = switch id {
+        case .tg12345: ("GillSans", "GillSans-SemiBold")
+        case .porta244: ("HelveticaNeue", "HelveticaNeue-Medium")
+        default: ("AvenirNext-Regular", "AvenirNext-DemiBold")
+        }
+        let bar = UINavigationBar.appearance()
+        if let title = UIFont(name: bold, size: 17) { bar.titleTextAttributes = [.font: title] }
+        if let large = UIFont(name: bold, size: 34) { bar.largeTitleTextAttributes = [.font: large] }
+        for state: UIControl.State in [.normal, .highlighted] {
+            if let font = UIFont(name: regular, size: 17) {
+                UIBarButtonItem.appearance().setTitleTextAttributes([.font: font], for: state)
+            }
         }
     }
 
@@ -179,6 +208,28 @@ final class ThemeStore {
     private static func apply(_ id: ThemeID) {
         Theme.current = Palette.of(id)
         Theme.id = id
+        Theme.styleBars()
+    }
+}
+
+extension Font {
+    /// A text style in the theme's typeface, scaling with Dynamic Type as the system's does.
+    static func ui(_ style: Font.TextStyle, _ weight: Font.Weight? = nil) -> Font {
+        let size: CGFloat = switch style {
+        case .largeTitle: 34
+        case .title: 28
+        case .title2: 22
+        case .title3: 20
+        case .headline, .body: 17
+        case .callout: 16
+        case .subheadline: 15
+        case .footnote: 13
+        case .caption: 12
+        case .caption2: 11
+        default: 17
+        }
+        let font = Font.custom(Theme.family, size: size, relativeTo: style)
+        return font.weight(weight ?? (style == .headline ? .semibold : .regular))
     }
 }
 
