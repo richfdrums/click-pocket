@@ -46,6 +46,7 @@ meant for live use.
 - Setlists, built as ordered lists of library items, with a "next song" button
 - Random-dropout trainer: how often it drops out, and an option to keep beat 1 as an anchor
 - Apple Watch haptic pulse
+- iPad pass (backlogged milestone 8, below)
 - Syncing between iPhone and iPad. This needs a paid account for iCloud, or something else.
 
 **Not planned:** tempo detection (from the microphone or a URL), count-in, tempo ramps or a speed trainer, Ableton
@@ -151,7 +152,8 @@ Each milestone ends with something you can install and use.
    hardware keys that press in), fonts and readouts, adapted for touch. A theme picker.
 6. **Library.** Save, load, rename, delete presets. The last state is restored on launch.
 7. **Import.** Files picker, Bonjour browser, bar picker.
-8. **iPad pass.** Layouts that use the bigger screen. The groove pad benefits most.
+8. **iPad pass** *(backlog: not in the first PR)*. Layouts that use the bigger screen. The groove
+   pad benefits most. The app already installs and runs on an iPad, with the iPhone layout.
 
 ## Risks
 
