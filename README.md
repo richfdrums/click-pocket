@@ -1,0 +1,104 @@
+# ClickPocket
+
+A click app for drummers, for iPhone and iPad. Its main feature is a groove pad: a small drum
+machine whose job is to be a more musical click to practice with. It can also be a plain click.
+See [docs/plan.md](docs/plan.md) for the plan and the decisions behind it.
+
+## What you need
+
+- A Mac with Xcode, and an Apple ID signed in to it (**Xcode → Settings → Accounts**). A free
+  account works, but the app then stops opening after 7 days and must be installed again.
+- iOS 18 or later.
+
+## Install it on your iPhone
+
+1. **Signing, once.** Copy `Local.xcconfig.example` to `Local.xcconfig` and fill it in: your
+   Team ID and your own bundle id prefix, such as `com.yourname.clickpocket`. Set the team
+   there, not in Xcode's Signing pane, which would change the shared project file.
+2. **Connect the iPhone** to the Mac with a cable, or pair it over Wi-Fi in
+   **Window → Devices and Simulators**. On the iPhone, turn on
+   **Settings → Privacy & Security → Developer Mode** when Xcode asks.
+3. **Install.** Run `./iphone-install`. It builds the app, installs it and opens it. The iPhone
+   must be unlocked. With no argument it picks the one paired iPhone; with several, name one:
+   `./iphone-install "My iPhone"`. The first time on a free account, trust the developer on the
+   iPhone: **Settings → General → VPN & Device Management**.
+
+   Run `./iphone-install` again every 7 days on a free account.
+
+The app also runs on an iPad, in the iPhone's layout (a proper iPad layout is in the backlog):
+install it from Xcode, choosing the iPad as the run destination.
+
+## Library
+
+The books button at the top opens the library. **Save as a new preset** saves everything about
+the click in use: the mode, tempo, time signature, accents, subdivision and swing, the groove
+and its pads' sounds, and the gap click. Tap a preset to switch to it; if the click is playing
+it carries on, with the new pattern from the next bar. Under the buttons at the top, the name of
+the preset in use shows, with **edited** when it has changed; **Save** in the library writes the
+changes to it. Swipe a preset, or touch and hold it, to rename, duplicate or delete it.
+
+The app always opens as you left it. Presets are kept in **ClickPocket › Library** in the Files
+app (`presets.json`), so you can back them up or copy them to another device.
+
+## Importing from Stem Studio
+
+In the library, **Import a song** brings a song in from Stem Studio as a new preset, in its
+tempo and time signature:
+
+- **From Stem Studio on the network:** with Stem Studio running on a computer on the same Wi-Fi,
+  it shows up by name (or type its address, which Stem Studio's Settings show). The first time,
+  iOS asks to allow ClickPocket on the local network. Pick a song.
+- **From a .stemstudio file:** a song exported from Stem Studio, picked in the Files app. Only
+  its tempo, beats, sections and drums are read, never its audio.
+
+When the song's drums were transcribed in Stem Studio (♫ in the list), the preset is a groove
+made from one of its bars: the bar most like the rest of the song is picked, and the list of
+bars, by section, lets you choose another, or two in a row. The pads get the kit pieces that bar
+plays, and a swung song sets the swing. Without a transcription, the preset is a click.
+
+## Themes
+
+Tap the palette at the top right to pick a theme. They come from Stem Studio: **Rosewood**
+(the default), **Synthwave**, **Midnight**, **TG12345** and **Portastudio 244**. Each has its own
+controls, not only its colors: Synthwave glows, and the TG12345 and the Portastudio have
+hardware keys that press in, and faders. The theme is saved on each device.
+
+## Sounds
+
+The groove pad's kit and percussion are real recordings from two free CC0 libraries: the drum
+kit from Karoryfer's Big Rusty Drums, and the percussion (shakers, cabasa, congas, bongos,
+cajón, claves, tambourine, cowbell and more) from VCSL. See
+[ClickPocket/Sounds/LICENSES.md](ClickPocket/Sounds/LICENSES.md). The click sounds and an
+electronic kit are synthesized.
+
+**Your own samples.** Any pad or click voice can play your own audio files (WAV, AIFF, CAF,
+MP3, M4A or FLAC), paid packs included. In a sound list, tap **Import samples…** and pick files
+or whole folders. Or copy them into **ClickPocket › Samples** in the Files app (under **On My
+iPhone**), or with Finder when the phone is connected. Each folder shows as its own group. They
+stay on the phone and are never part of the repo.
+
+**Rebuilding the built-in samples.** `python3 -I tools/make_samples.py` downloads the source
+files (pinned to a commit) and writes `ClickPocket/Sounds/Samples`. It needs ffmpeg. Change the
+`SOUNDS` list there to add a sound or pick other layers.
+
+## Building without a device
+
+```bash
+xcodebuild -project ClickPocket.xcodeproj -scheme ClickPocket -sdk iphonesimulator \
+  -destination 'generic/platform=iOS Simulator' build
+```
+
+## The project file
+
+`ClickPocket.xcodeproj` is generated from `project.yml` by [XcodeGen](https://github.com/yonaskolb/XcodeGen)
+(`brew install xcodegen`), and both are committed. Source folders are synced, so adding or
+removing a Swift file needs no project change. Run `xcodegen` only after changing targets or
+settings in `project.yml`. Build settings live in `Base.xcconfig`.
+
+## Credits
+
+- The drum kit and percussion samples: see [ClickPocket/Sounds/LICENSES.md](ClickPocket/Sounds/LICENSES.md) (CC0).
+- The library button's icon is [Material Icons](https://fonts.google.com/icons)' `library_music`,
+  under the Apache License 2.0.
+- Synthwave's Orbitron font is under the SIL Open Font License (`ClickPocket/Fonts`).
+- The app icon is drawn by `tools/make_icon.py` (`python3 -I tools/make_icon.py`, needs Pillow).

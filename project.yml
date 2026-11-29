@@ -1,0 +1,47 @@
+# The source of ClickPocket.xcodeproj. Run `xcodegen` after changing targets or settings here.
+# Source folders are synced, so adding or removing a file needs no project change.
+name: ClickPocket
+options:
+  deploymentTarget:
+    iOS: "18.0"
+fileGroups:
+  - Base.xcconfig
+  - Local.xcconfig.example
+  - Info.plist
+  - project.yml
+configFiles:
+  Debug: Base.xcconfig
+  Release: Base.xcconfig
+targets:
+  ClickPocket:
+    type: application
+    platform: iOS
+    sources:
+      - path: ClickPocket
+        type: syncedFolder
+  ClickPocketTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: ClickPocketTests
+        type: syncedFolder
+    dependencies:
+      - target: ClickPocket
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).tests
+        INFOPLIST_FILE: ""
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  ClickPocket:
+    build:
+      targets:
+        ClickPocket: all
+    test:
+      config: Debug
+      targets:
+        - ClickPocketTests
+    run:
+      config: Debug
+    archive:
+      config: Release

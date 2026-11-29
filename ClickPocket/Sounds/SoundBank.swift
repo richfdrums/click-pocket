@@ -1,0 +1,144 @@
+import AVFoundation
+
+/// Sounds decoded at the output's sample rate, in memory the render thread can read without
+/// touching Swift arrays. A sound is loaded the first time a pattern or a pad needs it, on the
+/// main thread, into slots of a table made up front; the render thread only reads slots it was
+/// handed through the sequencer's lock, so it never sees one being filled. Loaded sounds stay
+/// until the bank goes (when the sample rate changes).
+///
+/// Each velocity layer of a sound takes a slot per take, side by side; the render thread plays
+/// the takes in turn (`turns`), so a repeated hit isn't the same sample every time.
+final class SoundBank: @unchecked Sendable {
+    /// Slots, each one take. The built-in sounds use about 300.
+    static let capacity = 4096
+    /// Longer samples are cut off here.
+    static let longestSample = 12.0
+
+    let sampleRate: Double
+    /// Slot 0 is silence, for a sound that can't be loaded.
+    let table: UnsafeMutablePointer<UnsafeBufferPointer<Float>>
+    /// Render thread only: how many times each sound's first slot has been played.
+    let turns: UnsafeMutablePointer<Int32>
+
+    /// A hit, ready for the render thread: its first slot, how many takes follow it, and a gain
+    /// to apply on top of the voice's.
+    struct Resolved: Equatable {
+        var slot: Int32
+        var takes: Int32
+        var gain: Float
+    }
+
+    private struct Layer {
+        var slot: Int32
+        var takes: Int32
+    }
+
+    // Main thread.
+    private var used = 1
+    private var loaded: [SoundID: [Layer]] = [:]
+    private let source: (SoundID) -> SoundInfo.Source?
+
+    init(sampleRate: Double, source: @escaping (SoundID) -> SoundInfo.Source? = { SoundCatalog.info($0)?.source }) {
+        self.sampleRate = sampleRate
+        self.source = source
+        table = .allocate(capacity: Self.capacity)
+        table.initialize(repeating: UnsafeBufferPointer(start: nil, count: 0), count: Self.capacity)
+        turns = .allocate(capacity: Self.capacity)
+        turns.initialize(repeating: 0, count: Self.capacity)
+    }
+
+    deinit {
+        for i in 1..<used { UnsafeMutableBufferPointer(mutating: table[i]).deallocate() }
+        table.deallocate()
+        turns.deallocate()
+    }
+
+    /// The slot and gain for `sound` at `velocity`, loading the sound if it isn't yet. With no
+    /// velocity (a click voice) it's the hardest layer. A sound with three layers (or more) has
+    /// its dynamics in the recordings, so it plays them as they are; one with two uses the hard
+    /// layer, quieter, for medium; one with one layer goes by gain alone.
+    func resolve(_ sound: SoundID, velocity: Groove.Velocity?) -> Resolved {
+        let layers = load(sound)
+        guard !layers.isEmpty else { return Resolved(slot: 0, takes: 1, gain: 0) }
+        let (index, gain): (Int, Float)
+        switch (layers.count, velocity) {
+        case (_, nil): (index, gain) = (layers.count - 1, 1)
+        case (1, let v?): (index, gain) = (0, v.gain)
+        case (2, .soft?): (index, gain) = (0, 1)
+        case (2, .medium?): (index, gain) = (1, 0.7)
+        case (2, .hard?): (index, gain) = (1, 1)
+        case (let n, let v?): (index, gain) = ((v.rawValue - 1) * (n - 1) / 2, 1)
+        }
+        let layer = layers[index]
+        return Resolved(slot: layer.slot, takes: layer.takes, gain: gain)
+    }
+
+    /// Whether `sound` loaded (it's in the bank and not silent).
+    func isLoaded(_ sound: SoundID) -> Bool { !(loaded[sound]?.isEmpty ?? true) }
+
+    private func load(_ sound: SoundID) -> [Layer] {
+        if let layers = loaded[sound] { return layers }
+        var decoded: [[[Float]]] = []
+        switch source(sound) {
+        case .synth(let kind)?:
+            decoded = [[Synth.render(kind, sampleRate: sampleRate)]]
+        case .files(let layers)?:
+            decoded = layers.map { takes in takes.compactMap { Self.decode($0, sampleRate: sampleRate) } }
+            if decoded.contains(where: \.isEmpty) { decoded = [] }
+        case nil:
+            break
+        }
+        var layers: [Layer] = []
+        let needed = decoded.reduce(0) { $0 + $1.count }
+        if needed > 0, used + needed <= Self.capacity {
+            for takes in decoded {
+                layers.append(Layer(slot: Int32(used), takes: Int32(takes.count)))
+                for samples in takes {
+                    let buffer = UnsafeMutableBufferPointer<Float>.allocate(capacity: samples.count)
+                    _ = buffer.initialize(from: samples)
+                    table[used] = UnsafeBufferPointer(buffer)
+                    used += 1
+                }
+            }
+        }
+        loaded[sound] = layers
+        return layers
+    }
+
+    /// A file as mono samples at `sampleRate` (channels mixed down), at most `longestSample`
+    /// long. Nil if it can't be read as audio.
+    static func decode(_ url: URL, sampleRate: Double) -> [Float]? {
+        guard let file = try? AVAudioFile(forReading: url) else { return nil }
+        let inFormat = file.processingFormat
+        let frames = min(file.length, AVAudioFramePosition(longestSample * inFormat.sampleRate))
+        guard frames > 0, inFormat.channelCount > 0,
+              let input = AVAudioPCMBuffer(pcmFormat: inFormat, frameCapacity: AVAudioFrameCount(frames)),
+              (try? file.read(into: input, frameCount: AVAudioFrameCount(frames))) != nil,
+              let outFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: sampleRate, channels: 1, interleaved: false)
+        else { return nil }
+        let output: AVAudioPCMBuffer
+        if inFormat.sampleRate == sampleRate && inFormat.channelCount == 1 && inFormat.commonFormat == .pcmFormatFloat32 {
+            output = input
+        } else {
+            guard let converter = AVAudioConverter(from: inFormat, to: outFormat) else { return nil }
+            converter.downmix = true
+            let capacity = AVAudioFrameCount(Double(input.frameLength) * sampleRate / inFormat.sampleRate) + 4096
+            guard let converted = AVAudioPCMBuffer(pcmFormat: outFormat, frameCapacity: capacity) else { return nil }
+            var fed = false
+            var error: NSError?
+            let status = converter.convert(to: converted, error: &error) { _, inputStatus in
+                if fed {
+                    inputStatus.pointee = .endOfStream
+                    return nil
+                }
+                fed = true
+                inputStatus.pointee = .haveData
+                return input
+            }
+            guard status != .error else { return nil }
+            output = converted
+        }
+        guard let data = output.floatChannelData, output.frameLength > 0 else { return nil }
+        return Array(UnsafeBufferPointer(start: data[0], count: Int(output.frameLength)))
+    }
+}
