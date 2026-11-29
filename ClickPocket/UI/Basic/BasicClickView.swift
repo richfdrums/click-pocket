@@ -2,6 +2,10 @@ import SwiftUI
 
 /// The plain click: meter and sounds along the top, the tempo, the beats (tap one to change its
 /// accent), the subdivision and swing, and Tap and Play at the bottom within thumb reach.
+///
+/// It must fit the screen: a stack taller than its space is centred on it, which would push
+/// the top bar up into the status bar. The spacers share out any room left, and where it
+/// still doesn't fit (a small iPhone, large text) it scrolls.
 struct BasicClickView: View {
     @Environment(AppModel.self) private var model
     @State private var showMeter = false
@@ -9,7 +13,22 @@ struct BasicClickView: View {
     @State private var showFullScreen = false
 
     var body: some View {
-        VStack(spacing: 28) {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .sheet(isPresented: $showMeter) { MeterSheet().presentationDetents([.medium, .large]) }
+        .sheet(isPresented: $showSounds) { SoundsSheet().presentationDetents([.medium, .large]) }
+        .fullScreenCover(isPresented: $showFullScreen) { FullScreenClickView() }
+        .alert("Couldn't play", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.dismissError() } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.errorMessage ?? "")
+        }
+    }
+
+    private var content: some View {
+        VStack(spacing: 18) {
             HStack {
                 Button { showMeter = true } label: { MeterLabel(click: model.click) }
                     .buttonStyle(.key)
@@ -47,14 +66,6 @@ struct BasicClickView: View {
             }
         }
         .padding()
-        .sheet(isPresented: $showMeter) { MeterSheet().presentationDetents([.medium, .large]) }
-        .sheet(isPresented: $showSounds) { SoundsSheet().presentationDetents([.medium, .large]) }
-        .fullScreenCover(isPresented: $showFullScreen) { FullScreenClickView() }
-        .alert("Couldn't play", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.dismissError() } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(model.errorMessage ?? "")
-        }
     }
 }
 
