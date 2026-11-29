@@ -29,7 +29,7 @@ meant for live use.
 | Tempo detection | None. Tap tempo covers it: tapping along to the music is as quick as letting the microphone listen. |
 | Audio session | Plays alone: it doesn't mix with other apps' audio. It keeps playing with the screen locked or in the background. |
 | Visualizer code | Copy the look (fonts, colors, the numeral and pulse) from Stem Studio's `appleshared/ClickView.swift` and `Theme.swift`. Don't share the code: Stem Studio's view is tied to its `Song` and `StemPlayer` types. |
-| Signing | A free Apple developer account. Builds expire after 7 days, so there's an install script like Stem Studio's `ipad-install`. |
+| Signing | A free Apple developer account. Builds expire after 7 days, so there's an `iphone-install` script like Launch Control's and Spotimine's. |
 
 ## Priorities
 
@@ -135,7 +135,7 @@ What we read, from `../stem-studio/docs/stemstudio-file-format.md` and Stem Stud
 Each milestone ends with something you can install and use.
 
 0. **Skeleton.** Xcode project (iOS 18+, universal), `Base.xcconfig` + `Local.xcconfig` for the
-   team ID as in Stem Studio, an `install` script for a free account, an empty app on the phone.
+   team ID as in Stem Studio, an `iphone-install` script for a free account, an empty app on the phone.
 1. **Click engine + basic screen.** Tempo, tap tempo, time signature with groupings, accents,
    subdivisions with their own sounds and volumes, swing, synthesized sounds, background playback.
    *Done when:* it stays tight against a reference metronome for 10 minutes with the screen locked.

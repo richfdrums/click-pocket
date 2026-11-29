@@ -10,20 +10,23 @@ See [docs/plan.md](docs/plan.md) for the plan and the decisions behind it.
   account works, but the app then stops opening after 7 days and must be installed again.
 - iOS 18 or later.
 
-## Install it on your iPhone or iPad
+## Install it on your iPhone
 
 1. **Signing, once.** Copy `Local.xcconfig.example` to `Local.xcconfig` and fill it in: your
    Team ID and your own bundle id prefix, such as `com.yourname.clickpocket`. Set the team
    there, not in Xcode's Signing pane, which would change the shared project file.
-2. **Connect the device** to the Mac with a cable, or pair it over Wi-Fi in
-   **Window → Devices and Simulators**. On the device, turn on
+2. **Connect the iPhone** to the Mac with a cable, or pair it over Wi-Fi in
+   **Window → Devices and Simulators**. On the iPhone, turn on
    **Settings → Privacy & Security → Developer Mode** when Xcode asks.
-3. **Install.** Run `./install`. It builds the app, installs it and opens it. The device must be
-   unlocked. With no argument it picks the one paired iPhone, or else the one paired iPad. To
-   pick a device, name it: `./install "My iPad"`. The first time on a free account, trust the
-   developer on the device: **Settings → General → VPN & Device Management**.
+3. **Install.** Run `./iphone-install`. It builds the app, installs it and opens it. The iPhone
+   must be unlocked. With no argument it picks the one paired iPhone; with several, name one:
+   `./iphone-install "My iPhone"`. The first time on a free account, trust the developer on the
+   iPhone: **Settings → General → VPN & Device Management**.
 
-   Run `./install` again every 7 days on a free account.
+   Run `./iphone-install` again every 7 days on a free account.
+
+The app also runs on an iPad, in the iPhone's layout (a proper iPad layout is in the backlog):
+install it from Xcode, choosing the iPad as the run destination.
 
 ## Library
 
@@ -91,3 +94,11 @@ xcodebuild -project ClickPocket.xcodeproj -scheme ClickPocket -sdk iphonesimulat
 (`brew install xcodegen`), and both are committed. Source folders are synced, so adding or
 removing a Swift file needs no project change. Run `xcodegen` only after changing targets or
 settings in `project.yml`. Build settings live in `Base.xcconfig`.
+
+## Credits
+
+- The drum kit and percussion samples: see [ClickPocket/Sounds/LICENSES.md](ClickPocket/Sounds/LICENSES.md) (CC0).
+- The library button's icon is [Material Icons](https://fonts.google.com/icons)' `library_music`,
+  under the Apache License 2.0.
+- Synthwave's Orbitron font is under the SIL Open Font License (`ClickPocket/Fonts`).
+- The app icon is drawn by `tools/make_icon.py` (`python3 -I tools/make_icon.py`, needs Pillow).

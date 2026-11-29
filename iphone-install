@@ -1,11 +1,11 @@
 #!/bin/sh
-# Builds ClickPocket for a physical iPhone or iPad, installs it there and opens it. Run it again
-# every 7 days while the app is signed with a free Personal Team.
+# Builds ClickPocket for a physical iPhone, installs it there and opens it. Run it again every
+# 7 days while the app is signed with a free Personal Team.
 #
-# Usage: ./install [device name or identifier]
-#   With no argument, uses the one paired physical iPhone; with none, the one paired iPad
-#   (errors if that still leaves zero or several). The device must be unlocked and reachable
-#   (same Wi-Fi once paired with Xcode, or plugged in). Signing comes from Local.xcconfig.
+# Usage: ./iphone-install [device name or identifier]
+#   With no argument, uses the one paired physical iPhone (errors if there are zero or several).
+#   The iPhone must be unlocked and reachable (same Wi-Fi once paired with Xcode, or plugged in).
+#   Signing comes from Local.xcconfig (see README.md).
 set -e
 cd "$(dirname "$0")"
 
@@ -26,21 +26,19 @@ xcrun devicectl list devices --json-output "$DEVICES_JSON" >/dev/null
 DEVICE="$(python3 -I - "$DEVICES_JSON" "$1" <<'PY'
 import json, sys
 path, want = sys.argv[1], sys.argv[2]
-found = {"iPhone": [], "iPad": []}
+found = []
 for d in json.load(open(path))["result"]["devices"]:
     hw, props = d.get("hardwareProperties", {}), d.get("deviceProperties", {})
-    kind = hw.get("deviceType")
-    if hw.get("reality") != "physical" or kind not in found:
+    if hw.get("reality") != "physical" or hw.get("deviceType") != "iPhone":
         continue
     if not want or want in (d["identifier"], props.get("name", ""), hw.get("udid")):
-        found[kind].append((d["identifier"], props.get("name", "")))
-pick = found["iPhone"] + found["iPad"] if want else (found["iPhone"] or found["iPad"])
-if len(pick) != 1:
-    sys.exit("Expected exactly one matching physical device, found %d: %s" % (len(pick), pick))
-print(pick[0][0])
+        found.append((d["identifier"], props.get("name", "")))
+if len(found) != 1:
+    sys.exit("Expected exactly one matching physical iPhone, found %d: %s" % (len(found), found))
+print(found[0][0])
 PY
 )"
-echo "Target device: $DEVICE"
+echo "Target iPhone: $DEVICE"
 
 xcodebuild \
   -project "$PROJECT" \

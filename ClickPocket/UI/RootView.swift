@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Click or Groove, switched at the top, the library and the theme, and the preset in use under
-/// them. Both modes play through the same engine, tempo and gap.
+/// Click or Groove, switched at the top, the library, and a menu (the theme, for now), with the
+/// preset in use under them. Both modes play through the same engine, tempo and gap.
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var showTheme = false
@@ -14,15 +14,21 @@ struct RootView: View {
                 KeySegmented(selection: Binding(get: { model.mode }, set: { model.setMode($0) }),
                              options: AppModel.Mode.allCases, label: \.title)
                 Button { showLibrary = true } label: {
-                    Image(systemName: "books.vertical").font(.ui(.body, .semibold)).frame(width: 40, height: 40)
+                    // Material Icons' library_music (Apache 2.0): a stack of records.
+                    Image("LibraryMusic").resizable().scaledToFit().frame(width: 20, height: 20)
+                        .frame(width: 40, height: 40)
                 }
                 .buttonStyle(KeyButtonStyle(round: true))
                 .accessibilityLabel("Library")
-                Button { showTheme = true } label: {
-                    Image(systemName: "paintpalette").font(.ui(.body, .semibold)).frame(width: 40, height: 40)
+                Menu {
+                    Button("Theme", systemImage: "circle.lefthalf.filled") { showTheme = true }
+                } label: {
+                    Image(systemName: "ellipsis").font(.ui(.body, .bold))
+                        .frame(width: 40, height: 40)
+                        .foregroundStyle(KeyBackground.text())
+                        .background(KeyBackground(round: true))
                 }
-                .buttonStyle(KeyButtonStyle(round: true))
-                .accessibilityLabel("Theme")
+                .accessibilityLabel("More")
             }
             .padding(.horizontal)
             .padding(.top, 8)
