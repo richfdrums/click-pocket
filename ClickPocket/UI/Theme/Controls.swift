@@ -291,7 +291,7 @@ struct SwingAmount: View {
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
-            .frame(minWidth: 72, alignment: .trailing)
+            .frame(minWidth: 52, alignment: .trailing)
     }
 }
 

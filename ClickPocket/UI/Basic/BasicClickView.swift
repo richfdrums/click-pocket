@@ -240,6 +240,7 @@ struct SubdivisionControl: View {
             if click.subdivision.swings {
                 HStack {
                     Legend("Swing")
+                        .padding(.trailing, 12)
                     Fader(value: click.swing, range: BasicClick.swingRange, home: BasicClick.swingRange.lowerBound) { v in
                         model.update { $0.swing = v }
                     }
