@@ -26,7 +26,7 @@ meant for live use.
 | Look | Stem Studio's design language and themes: Rosewood (the default), Synthwave, Midnight, TG12345 and Portastudio 244, each with its own controls, fonts and effects, not only its colors. |
 | Library | A simple library of saved presets (name, tempo, time signature, pattern, sounds). Imports go into it. |
 | .stemstudio import | (a) a preset from the song's BPM and time signature, and (b) a groove pattern when the song has a drum transcription. Imports come from Stem Studio servers found on the network, or from a file picked in Files. |
-| Tempo detection | One-shot from the microphone. No detection from a URL. |
+| Tempo detection | None. Tap tempo covers it: tapping along to the music is as quick as letting the microphone listen. |
 | Audio session | Plays alone: it doesn't mix with other apps' audio. It keeps playing with the screen locked or in the background. |
 | Visualizer code | Copy the look (fonts, colors, the numeral and pulse) from Stem Studio's `appleshared/ClickView.swift` and `Theme.swift`. Don't share the code: Stem Studio's view is tied to its `Song` and `StemPlayer` types. |
 | Signing | A free Apple developer account. Builds expire after 7 days, so there's an install script like Stem Studio's `ipad-install`. |
@@ -41,7 +41,6 @@ meant for live use.
 - Groove pad: grid, live recording, velocity, 1–2 bars, sample kit
 - Library of saved presets
 - .stemstudio import, from the network and from Files
-- One-shot tempo detection from the microphone
 
 **P2: later**
 - Setlists, built as ordered lists of library items, with a "next song" button
@@ -49,7 +48,7 @@ meant for live use.
 - Apple Watch haptic pulse
 - Syncing between iPhone and iPad. This needs a paid account for iCloud, or something else.
 
-**Not planned:** tempo detection from a URL, count-in, tempo ramps or a speed trainer, Ableton
+**Not planned:** tempo detection (from the microphone or a URL), count-in, tempo ramps or a speed trainer, Ableton
 Link and MIDI clock, MIDI out, pattern variations and fills, "chance" per step.
 
 ## Architecture
@@ -99,7 +98,6 @@ case it also holds the basic settings the pattern is generated from).
   render thread) and the user's own samples
 - `UI/Basic/`, `UI/Groove/`, `UI/FullScreen/`, `UI/Library/`, `UI/Import/`
 - `Import/`: .stemstudio reader, Stem Studio network client, turning drum hits into a Pattern
-- `Detect/`: tempo detection from the microphone
 - `Store/`: library persistence (JSON files in the app's Documents folder)
 
 ## Stem Studio import
@@ -131,13 +129,6 @@ What we read, from `../stem-studio/docs/stemstudio-file-format.md` and Stem Stud
   song is picked automatically. A bar picker then shows the song's
   bars by section ("Verse", "Chorus") so you can choose another one or a 2-bar pair.
 
-## Tempo detection from the microphone
-
-One-shot: tap Listen, the app records about 10 s, and it proposes a BPM with half and double
-choices you can tap. It uses an onset envelope (spectral flux, computed with Accelerate/vDSP),
-then autocorrelation or a tempogram to pick the BPM. No machine learning. It's implemented and
-tuned last, against real recordings in the room.
-
 ## Milestones
 
 Each milestone ends with something you can install and use.
@@ -160,8 +151,7 @@ Each milestone ends with something you can install and use.
    hardware keys that press in), fonts and readouts, adapted for touch. A theme picker.
 6. **Library.** Save, load, rename, delete presets. The last state is restored on launch.
 7. **Import.** Files picker, Bonjour browser, bar picker.
-8. **Tempo detection** from the microphone.
-9. **iPad pass.** Layouts that use the bigger screen. The groove pad benefits most.
+8. **iPad pass.** Layouts that use the bigger screen. The groove pad benefits most.
 
 ## Risks
 
