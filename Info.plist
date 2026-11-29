@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Merged with the keys Base.xcconfig generates; these can't be written there. -->
+	<!-- Keeps the click playing with the screen locked or another app in front. -->
+	<!-- Importing from Stem Studio on the local network: it announces itself with Bonjour and
+	     speaks plain http. -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>ClickPocket looks for Stem Studio on your network to import songs from it.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_stemstudio._tcp</string>
+	</array>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<!-- Stem Studio's song files (its stemstudio-file-format.md), to pick them in Files. -->
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>local.stemstudio.song</string>
+			<key>UTTypeDescription</key>
+			<string>Stem Studio Song</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>stemstudio</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/x-stemstudio-song</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+	<!-- Synthwave's font (OFL, Fonts/ORBITRON-OFL.txt). -->
+	<key>UIAppFonts</key>
+	<array>
+		<string>Orbitron.ttf</string>
+	</array>
+	<!-- Shows Documents (the user's samples) in the Files app, to copy sample packs in. -->
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
+</dict>
+</plist>
