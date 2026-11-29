@@ -277,6 +277,23 @@ struct Legend: View {
     }
 }
 
+/// The swing amount beside its fader: "Straight", or how far toward triplets ("62%"), set like
+/// the Swing legend (silkscreened capitals on the hardware themes).
+struct SwingAmount: View {
+    let swing: Double
+
+    var body: some View {
+        Text(swing < 0.505 ? "Straight" : "\(Int((swing * 100).rounded()))%")
+            .font(Theme.legendCaps ? .ui(.footnote, .bold) : .ui(.body))
+            .textCase(Theme.legendCaps ? .uppercase : nil)
+            .tracking(Theme.legendCaps ? 1.2 : 0)
+            .monospacedDigit()
+            .lineLimit(1)
+            .fixedSize()
+            .frame(minWidth: 72, alignment: .trailing)
+    }
+}
+
 /// A number readout: Synthwave's glowing cyan Orbitron, the TG12345's white VU-meter face,
 /// else the theme's title face.
 struct Readout: View {
