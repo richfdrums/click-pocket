@@ -195,3 +195,80 @@ struct TransportTests {
         #expect(hits == 0)
     }
 }
+
+/// Hi-hats choke: closing the hats stops an open one ringing.
+struct ChokeTests {
+    let rate = 48_000.0
+    let open = SoundID(Synth.Kind.hatOpen)  // 0.6 s: 28,800 frames
+    let closed = SoundID(Synth.Kind.hatClosed)  // 0.12 s: 5,760 frames
+
+    /// Plays `events` (a 2-pulse cycle) at 120 BPM, 24,000 frames a pulse, and returns the mix.
+    private func output(_ events: [Pattern.Event], frames: Int) -> [Float] {
+        let sequencer = Sequencer(sampleRate: rate, bank: SoundBank(sampleRate: rate))
+        sequencer.reset()
+        sequencer.setTempo(120)
+        sequencer.setPattern(Pattern(length: 2, events: events))
+        return render(sequencer, frames: frames)
+    }
+
+    private func render(_ sequencer: Sequencer, frames: Int) -> [Float] {
+        var out: [Float] = []
+        let buffer = UnsafeMutablePointer<Float>.allocate(capacity: 512)
+        defer { buffer.deallocate() }
+        while out.count < frames {
+            let n = min(512, frames - out.count)
+            sequencer.render(frameCount: n, hostTime: 1, into: buffer)
+            out += UnsafeBufferPointer(start: buffer, count: n)
+        }
+        return out
+    }
+
+    private func hit(_ sound: SoundID, at offset: Double, choke: Int32) -> Pattern.Event {
+        .init(offset: offset, sound: sound, gain: 1, velocity: .hard, choke: choke)
+    }
+
+    @Test func theHatsAreOneGroupAndOtherSoundsNone() {
+        #expect(SoundID.hatOpen.chokeGroup == 1)
+        #expect(SoundID.hatClosed.chokeGroup == 1)
+        #expect(SoundID("kit.hatPedal").chokeGroup == 1)
+        #expect(open.chokeGroup == 1)
+        #expect(SoundID.snare.chokeGroup == 0)
+        #expect(SoundID.hihat.chokeGroup == 0)  // the click's hi-hat tick
+    }
+
+    @Test func aGrooveHitTakesItsSoundsChokeGroup() {
+        // The default beat: kick, snare and 8th-note closed hats.
+        let events = Groove().pattern().events
+        #expect(events.filter { $0.sound == .hatClosed }.count == 8)
+        #expect(events.allSatisfy { $0.choke == ($0.sound == .hatClosed ? 1 : 0) })
+    }
+
+    @Test func aClosedHatStopsAnOpenOneRinging() {
+        // Closed at 6,000 frames, over by 11,760; the open hat fades out as it starts.
+        let out = output([hit(open, at: 0, choke: 1), hit(closed, at: 0.25, choke: 1)], frames: 30_000)
+        #expect(out[1000..<5000].contains { $0 != 0 })
+        #expect(out[12_000..<30_000].allSatisfy { $0 == 0 })
+    }
+
+    @Test func withoutAChokeGroupTheOpenHatRingsOn() {
+        let out = output([hit(open, at: 0, choke: 0), hit(closed, at: 0.25, choke: 0)], frames: 30_000)
+        #expect(out[12_000..<28_000].contains { $0 != 0 })
+    }
+
+    @Test func aNewOpenHatCutsOffTheLastOne() {
+        // Once the first has faded (by 6,384 frames), the mix is the second open hat alone.
+        let both = output([hit(open, at: 0, choke: 1), hit(open, at: 0.25, choke: 1)], frames: 30_000)
+        let second = output([hit(open, at: 0.25, choke: 1)], frames: 30_000)
+        #expect(both[1000..<5000].contains { $0 != 0 })
+        #expect(both[7000..<30_000].elementsEqual(second[7000..<30_000]))
+    }
+
+    @Test func padHitsChokeToo() {
+        let sequencer = Sequencer(sampleRate: rate, bank: SoundBank(sampleRate: rate))
+        sequencer.trigger(open, velocity: .hard, gain: 1, choke: 1)
+        _ = render(sequencer, frames: 2048)
+        sequencer.trigger(closed, velocity: .hard, gain: 1, choke: 1)
+        let out = render(sequencer, frames: 20_000)
+        #expect(out[6000..<20_000].allSatisfy { $0 == 0 })
+    }
+}
