@@ -277,20 +277,21 @@ struct Legend: View {
     }
 }
 
-/// The swing amount beside its fader: "Straight", or how far toward triplets ("62%"), set like
-/// the Swing legend (silkscreened capitals on the hardware themes).
+/// The swing amount beside its fader: blank when straight, else how far toward triplets
+/// ("62%"), set like the Swing legend (silkscreened capitals on the hardware themes). It keeps
+/// its width when blank, so the fader doesn't change length as the amount appears.
 struct SwingAmount: View {
     let swing: Double
 
     var body: some View {
-        Text(swing < 0.505 ? "Straight" : "\(Int((swing * 100).rounded()))%")
+        Text(swing < 0.505 ? "" : "\(Int((swing * 100).rounded()))%")
             .font(Theme.legendCaps ? .ui(.footnote, .bold) : .ui(.body))
             .textCase(Theme.legendCaps ? .uppercase : nil)
             .tracking(Theme.legendCaps ? 1.2 : 0)
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
-            .frame(minWidth: 72, alignment: .trailing)
+            .frame(minWidth: 52, alignment: .trailing)
     }
 }
 

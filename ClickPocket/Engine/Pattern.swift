@@ -12,6 +12,8 @@ struct Pattern: Equatable {
         /// A groove hit's velocity: it picks the sample's layer (SoundBank.resolve). A click
         /// voice has none.
         var velocity: Groove.Velocity? = nil
+        /// The sound's choke group (`SoundID.chokeGroup`) for a groove hit; 0 for the click.
+        var choke: Int32 = 0
     }
 
     var length: Double

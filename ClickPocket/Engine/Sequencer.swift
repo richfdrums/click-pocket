@@ -8,6 +8,8 @@ struct RenderEvent {
     var sound: Int32
     var takes: Int32 = 1
     var gain: Float
+    /// Its choke group: it cuts off the voices of the group still sounding. 0 is none.
+    var choke: Int32 = 0
 }
 
 /// The click's timing and mixing, kept apart from the audio hardware so tests can drive it.
@@ -53,6 +55,8 @@ final class Sequencer: @unchecked Sendable {
 
     static let maxVoices = 64
     static let maxShots = 16
+    /// How long a choked voice takes to fade out: quick, but not so quick it clicks.
+    static let chokeFade = 0.008
 
     private struct Cycle: @unchecked Sendable {
         var events: UnsafeBufferPointer<RenderEvent>
@@ -75,6 +79,12 @@ final class Sequencer: @unchecked Sendable {
         var position: Int
         var gain: Float
         var delay: Int
+        var choke: Int32
+        /// Frames from the start of the next buffer until a choke starts fading it; Int.max if
+        /// it isn't choked.
+        var chokeIn = Int.max
+        /// Frames of the fade left.
+        var fadeLeft: Int
     }
 
     /// Owns a pattern's events while the render thread may read them.
@@ -86,7 +96,8 @@ final class Sequencer: @unchecked Sendable {
             buffer = .allocate(capacity: max(count, 1))
             for (i, e) in events.enumerated() {
                 let r = bank.resolve(e.sound, velocity: e.velocity)
-                (buffer.baseAddress! + i).initialize(to: RenderEvent(offset: e.offset, sound: r.slot, takes: r.takes, gain: e.gain * r.gain))
+                (buffer.baseAddress! + i).initialize(to: RenderEvent(offset: e.offset, sound: r.slot, takes: r.takes,
+                                                                    gain: e.gain * r.gain, choke: e.choke))
             }
         }
         deinit { buffer.deallocate() }
@@ -124,10 +135,12 @@ final class Sequencer: @unchecked Sendable {
     /// Pad hits waiting for the render thread (written under the `pending` lock), and its copy.
     private let shots: UnsafeMutablePointer<RenderEvent>
     private let shotsTaken: UnsafeMutablePointer<RenderEvent>
+    private let fadeFrames: Int
 
     init(sampleRate: Double, bank: SoundBank) {
         self.sampleRate = sampleRate
         self.bank = bank
+        fadeFrames = max(1, Int(sampleRate * Self.chokeFade))
         sounds = bank.table
         turns = bank.turns
         voices = .allocate(capacity: Self.maxVoices)
@@ -179,10 +192,11 @@ final class Sequencer: @unchecked Sendable {
         }
     }
 
-    /// Plays a sound at once, apart from the pattern: a pad being hit.
-    func trigger(_ sound: SoundID, velocity: Groove.Velocity?, gain: Float) {
+    /// Plays a sound at once, apart from the pattern: a pad being hit. `choke` is its choke
+    /// group (0 for a sound being previewed).
+    func trigger(_ sound: SoundID, velocity: Groove.Velocity?, gain: Float, choke: Int32 = 0) {
         let r = bank.resolve(sound, velocity: velocity)
-        let event = RenderEvent(offset: 0, sound: r.slot, takes: r.takes, gain: gain * r.gain)
+        let event = RenderEvent(offset: 0, sound: r.slot, takes: r.takes, gain: gain * r.gain, choke: choke)
         pending.withLock { p in
             guard p.shotCount < Self.maxShots else { return }
             shots[p.shotCount] = event
@@ -315,7 +329,12 @@ final class Sequencer: @unchecked Sendable {
             slot += turns[Int(e.sound)] % e.takes
             turns[Int(e.sound)] &+= 1
         }
-        let voice = Voice(sound: slot, position: 0, gain: e.gain, delay: delay)
+        if e.choke != 0 {
+            for i in 0..<voiceCount where voices[i].choke == e.choke {
+                voices[i].chokeIn = min(voices[i].chokeIn, delay)
+            }
+        }
+        let voice = Voice(sound: slot, position: 0, gain: e.gain, delay: delay, choke: e.choke, fadeLeft: fadeFrames)
         if voiceCount < Self.maxVoices {
             voices[voiceCount] = voice
             voiceCount += 1
@@ -325,18 +344,28 @@ final class Sequencer: @unchecked Sendable {
     }
 
     private func mix(_ n: Int, into out: UnsafeMutablePointer<Float>) {
+        let fadeStep = 1 / Float(fadeFrames)
         var i = 0
         while i < voiceCount {
             var v = voices[i]
             let samples = sounds[Int(v.sound)]
             var o = v.delay
             var p = v.position
-            while o < n && p < samples.count {
+            let plainEnd = min(n, v.chokeIn)
+            while o < plainEnd && p < samples.count {
                 out[o] += samples[p] * v.gain
                 o += 1
                 p += 1
             }
-            if p >= samples.count {
+            // Choked: fade out from where the choke falls (or the voice starts, if later).
+            while o < n && p < samples.count && v.fadeLeft > 0 {
+                out[o] += samples[p] * v.gain * Float(v.fadeLeft) * fadeStep
+                v.fadeLeft -= 1
+                o += 1
+                p += 1
+            }
+            if v.chokeIn != .max { v.chokeIn = max(0, v.chokeIn - n) }
+            if p >= samples.count || v.fadeLeft == 0 {
                 voiceCount -= 1
                 voices[i] = voices[voiceCount]
                 continue

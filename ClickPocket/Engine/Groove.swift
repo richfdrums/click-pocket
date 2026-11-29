@@ -179,7 +179,7 @@ struct Groove: Codable, Equatable {
             for (step, v) in row.enumerated() {
                 guard let v else { continue }
                 events.append(.init(offset: offset(ofStep: step), sound: pads[pad].sound,
-                                    gain: Float(pads[pad].volume), velocity: v))
+                                    gain: Float(pads[pad].volume), velocity: v, choke: pads[pad].sound.chokeGroup))
             }
         }
         let beats = Double(meter.beats)

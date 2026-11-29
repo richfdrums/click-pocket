@@ -63,6 +63,7 @@ struct GrooveView: View {
             if groove.swings {
                 HStack {
                     Legend("Swing")
+                        .padding(.trailing, 12)
                     Fader(value: groove.swing, range: BasicClick.swingRange, home: BasicClick.swingRange.lowerBound) { v in
                         model.updateGroove { $0.swing = v }
                     }
