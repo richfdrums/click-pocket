@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Click or Groove, switched at the top, the library, and a menu (the theme, for now), with the
-/// preset in use under them. Both modes play through the same engine, tempo and gap.
+/// Click or Groove, switched at the top, the library and the theme, and the preset in use under
+/// them. Both modes play through the same engine, tempo and gap.
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var showTheme = false
@@ -20,15 +20,11 @@ struct RootView: View {
                 }
                 .buttonStyle(KeyButtonStyle(round: true))
                 .accessibilityLabel("Library")
-                Menu {
-                    Button("Theme", systemImage: "circle.lefthalf.filled") { showTheme = true }
-                } label: {
-                    Image(systemName: "ellipsis").font(.ui(.body, .bold))
-                        .frame(width: 40, height: 40)
-                        .foregroundStyle(KeyBackground.text())
-                        .background(KeyBackground(round: true))
+                Button { showTheme = true } label: {
+                    Image(systemName: "circle.lefthalf.filled").font(.ui(.body, .semibold)).frame(width: 40, height: 40)
                 }
-                .accessibilityLabel("More")
+                .buttonStyle(KeyButtonStyle(round: true))
+                .accessibilityLabel("Theme")
             }
             .padding(.horizontal)
             .padding(.top, 8)
