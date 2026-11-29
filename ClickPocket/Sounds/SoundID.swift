@@ -49,6 +49,16 @@ struct SoundID: RawRepresentable, Codable, Hashable, Identifiable, Sendable {
         rawValue.hasPrefix(Self.userPrefix) ? String(rawValue.dropFirst(Self.userPrefix.count)) : nil
     }
 
+    /// Hits in the same group cut each other off, as hi-hats do: closing the hats (a closed or
+    /// pedal hit) stops an open one ringing, and a new open hit takes over from the last. 0 is
+    /// none. Only the groove uses it; the click's sounds never choke.
+    var chokeGroup: Int32 { Self.hats.contains(self) ? 1 : 0 }
+
+    private static let hats: Set<SoundID> = [
+        .hatClosed, .hatOpen, SoundID("kit.hatTight"), SoundID("kit.hatHalf"), SoundID("kit.hatPedal"),
+        SoundID(Synth.Kind.hatClosed), SoundID(Synth.Kind.hatOpen),
+    ]
+
     var info: SoundInfo? { SoundCatalog.info(self) }
     var name: String { info?.name ?? "Missing sound" }
     /// For the groove grid's row labels.
