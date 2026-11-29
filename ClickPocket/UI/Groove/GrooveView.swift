@@ -67,9 +67,7 @@ struct GrooveView: View {
                         model.updateGroove { $0.swing = v }
                     }
                     .accessibilityLabel("Swing")
-                    Text(groove.swing < 0.505 ? "Straight" : "\(Int((groove.swing * 100).rounded()))%")
-                        .monospacedDigit().lineLimit(1).fixedSize()
-                        .frame(minWidth: 72, alignment: .trailing)
+                    SwingAmount(swing: groove.swing)
                 }
             }
             GapControl()

@@ -233,14 +233,9 @@ struct SubdivisionControl: View {
                         model.update { $0.swing = v }
                     }
                     .accessibilityLabel("Swing")
-                    Text(swingLabel(click.swing)).monospacedDigit().lineLimit(1).fixedSize()
-                        .frame(minWidth: 72, alignment: .trailing)
+                    SwingAmount(swing: click.swing)
                 }
             }
         }
-    }
-
-    private func swingLabel(_ swing: Double) -> String {
-        swing < 0.505 ? "Straight" : "\(Int((swing * 100).rounded()))%"
     }
 }
