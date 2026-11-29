@@ -47,9 +47,12 @@ struct BasicClickView: View {
             }
             Spacer(minLength: 0)
             TempoControl()
-            BeatRow()
-            SubdivisionControl()
-            GapControl()
+            // The beats and the controls below them get more room than the rest.
+            VStack(spacing: Self.lowerSpacing) {
+                BeatRow()
+                SubdivisionControl()
+                GapControl()
+            }
             Spacer(minLength: 0)
             HStack(spacing: 16) {
                 Button { model.tap() } label: {
@@ -64,9 +67,12 @@ struct BasicClickView: View {
                 .buttonStyle(KeyButtonStyle(primary: true, latched: model.isPlaying))
                 .accessibilityLabel(model.isPlaying ? "Stop" : "Play")
             }
+            .padding(.top, Self.lowerSpacing - 18)
         }
         .padding()
     }
+
+    private static let lowerSpacing: CGFloat = 28
 }
 
 private struct MeterLabel: View {
@@ -231,7 +237,7 @@ struct SubdivisionControl: View {
     var body: some View {
         let click = model.click
         let options = Subdivision.options(for: click.meter)
-        VStack(spacing: 12) {
+        VStack(spacing: 28) {
             if options.count > 1 {
                 KeySegmented(selection: Binding(get: { click.subdivision }, set: { s in model.update { $0.setSubdivision(s) } }),
                              options: options, label: { $0.label(in: click.meter) })
@@ -240,6 +246,7 @@ struct SubdivisionControl: View {
             if click.subdivision.swings {
                 HStack {
                     Legend("Swing")
+                        .padding(.trailing, 12)
                     Fader(value: click.swing, range: BasicClick.swingRange, home: BasicClick.swingRange.lowerBound) { v in
                         model.update { $0.swing = v }
                     }

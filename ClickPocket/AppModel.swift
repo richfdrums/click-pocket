@@ -209,7 +209,7 @@ final class AppModel {
             if secondsAhead > engine.renderLead { return }
         }
         do {
-            try engine.trigger(p.sound, velocity: velocity, gain: Float(p.volume))
+            try engine.trigger(p.sound, velocity: velocity, gain: Float(p.volume), choke: p.sound.chokeGroup)
         } catch {
             errorMessage = "The pad couldn't play: \(error.localizedDescription)"
         }
