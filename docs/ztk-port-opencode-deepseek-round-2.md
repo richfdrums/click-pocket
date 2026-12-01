@@ -143,3 +143,44 @@ The remaining risks are now ordinary port risks — theme fidelity, fonts (iOS
 still has no system fonts; bundled TrueType only), display-frame smoothness,
 background/lock-screen integration — not "the toolkit can't play a click."
 That's a much better place to be.
+
+---
+
+## Update: the swing mapping is confirmed (2026-12-01)
+
+Point 4 above is resolved. Jeremy's agent asked whether the conversion is
+`2 × (r − 0.5)` or `r − 0.5`. The first is correct.
+
+ClickPocket's stored value is `r`, the position of the off-step within its
+pair, as a fraction of the pair: 0.5 straight, 0.667 triplet, 0.75 hard. So:
+
+```
+ztcl -swing = 2 × (r − 0.5)
+```
+
+`r − 0.5` would move the off-step only half as far.
+
+Evidence from the code:
+
+- `BasicClick.swing` defaults to `0.5`, and `BasicClick.swingRange` is
+  `0.5...0.75` (`ClickPocket/Engine/BasicClick.swift`).
+- `Steps.offset(_:of:swing:)` applies it directly as the off-step's position:
+  - **2 steps (8ths):** `[0, swing]`, so the off-8th sits at `r` of the pulse.
+  - **4 steps (16ths):** `[0, swing * 0.5, 0.5, 0.5 + swing * 0.5]`, so each
+    adjacent pair of 16ths uses the same `r` within its 8th.
+- The UI shows it as a percentage of the pair, `(swing * 100)%`: 50% straight,
+  67% triplet, 75% hard (`SwingAmount`).
+
+| ClickPocket `r` | ztcl `-swing` = `2(r − 0.5)` | off-step position = `0.5 + s/2` |
+| --- | --- | --- |
+| 0.500 | 0.000 | 0.500 (straight) |
+| 0.583 | 0.167 | 0.583 |
+| 0.667 | 0.333 | 0.667 (triplet) |
+| 0.750 | 0.500 | 0.750 (hard) |
+
+For 16ths, ztcl's steps land at `0`, `1/4 + s/4`, `1/2`, `3/4 + s/4`;
+pair-relative that is `0.5 + s/2 = r` for both the 2nd and 4th 16th, which
+matches ClickPocket's `[0, r/2, 0.5, 0.5 + r/2]`. One conversion covers both
+8ths and 16ths.
+
+If the issue's table says `r − 0.5`, it should say `2 × (r − 0.5)`.
