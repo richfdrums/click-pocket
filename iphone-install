@@ -47,6 +47,7 @@ xcodebuild \
   -destination "id=$DEVICE" \
   -derivedDataPath "$DERIVED" \
   -allowProvisioningUpdates \
+  -allowProvisioningDeviceRegistration \
   build
 
 # The bundle id comes from Local.xcconfig's prefix, so ask the build for it and for the app.
