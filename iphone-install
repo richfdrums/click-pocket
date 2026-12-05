@@ -1,6 +1,6 @@
 #!/bin/sh
-# Builds ClickPocket for a physical iPhone, installs it there and opens it. Run it again every
-# 7 days while the app is signed with a free Personal Team.
+# Builds ClickPocket for a physical iPhone, installs it there and opens it. Run it again once a
+# year while the app is signed with the paid Developer Program team (every 7 days on a free one).
 #
 # Usage: ./iphone-install [device name or identifier]
 #   With no argument, uses the one paired physical iPhone (errors if there are zero or several).
