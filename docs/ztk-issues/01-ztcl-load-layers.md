@@ -1,4 +1,6 @@
-`docs/dev/audio-engine.md` (section 4, "Sounds") gives `load` velocity layers:
+Upstream: `beetlebugorg/ztcl`, `docs/dev/audio-engine.md` section 4 ("Sounds"). Filed here so Jeremy and his agents can pick it up from the ClickPocket tracker; move it upstream if that is easier.
+
+`docs/dev/audio-engine.md` gives `load` velocity layers:
 
 ```tcl
 -layers {0.5 {soft1.wav soft2.wav} 1.0 {hard1.wav hard2.wav}}

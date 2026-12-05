@@ -1,4 +1,12 @@
-This is the ztk half of ztcl#1140 (stage 3) and ztcl#1141 (stage 4). Close it if you would rather track both there; the point is that no ztk issue covers the runtime and bundle side.
+Upstream: `beetlebugorg/ztk` for the runtime and the bundle, with `beetlebugorg/ztcl` for the engine stages. Filed here so Jeremy and his agents can pick it up from the ClickPocket tracker.
+
+References:
+
+- https://github.com/beetlebugorg/ztcl/issues/1140 (stage 3: the sound devices)
+- https://github.com/beetlebugorg/ztcl/issues/1141 (stage 4: background, bundle keys, Now Playing)
+- https://github.com/beetlebugorg/ztk/issues/660 (a callback at each display frame)
+
+Close this if the upstream issues already cover it; the point is that no ztk issue covers the runtime and bundle side.
 
 ## What works today (ztk 1.0.0-beta.10, macOS)
 
@@ -38,4 +46,4 @@ The same happens with `ztcl` on macOS. The CoreAudio device is in the ztcl engin
 
 ClickPocket is a click and metronome app (SwiftUI) that is testing a port to `ztcl::audio`. Its `BasicClick` model is now a Tcl `TRACKS` generator, and 27 offline tests assert exact beat frames, swing, gap, tempo changes, and determinism. It is a useful stress test for the engine: odd meters, swing, gap click, per-track choke, tempo changes, background audio, and a lock screen.
 
-The app is in a private repo for now. I am happy to share it, or to send the generator and the tests as a gist.
+The generator and tests are in `prototype/ztk/` of this repository.

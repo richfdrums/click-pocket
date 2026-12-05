@@ -1,4 +1,6 @@
-The design's command table (section 4) has:
+Upstream: `beetlebugorg/ztcl`, `docs/dev/audio-engine.md` section 4. Filed here so Jeremy and his agents can pick it up from the ClickPocket tracker; move it upstream if that is easier.
+
+The design's command table has:
 
 ```text
 ztcl::audio cget -device|-rate|-latency|-lead|-session|-command

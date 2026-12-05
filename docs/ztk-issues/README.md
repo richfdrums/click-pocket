@@ -1,31 +1,22 @@
-# Tickets for the ztk and ztcl repos
+# Tickets for the ztk and ztcl work
 
-These are ready to file, but this account has read-only access to
-`beetlebugorg/ztcl` and `beetlebugorg/ztk`, and the REST API answers 404 for a
-new issue. File them with an account that can, or hand them to Jeremy.
+These are filed in this repository so Jeremy and his agents can pick them up
+with the access they already have. Each issue names its upstream repo.
 
-| File | Repo | Title |
+| Issue | Upstream | What |
 | --- | --- | --- |
-| `01-ztcl-load-layers.md` | beetlebugorg/ztcl | `ztcl::audio: load -layers (velocity layers with round-robin) is in the design but not in the command` |
-| `02-ztcl-cget-lead.md` | beetlebugorg/ztcl | `ztcl::audio: cget -lead is in the design but not an option` |
-| `03-ztk-audio-runtime.md` | beetlebugorg/ztk | `ztcl::audio on ztk: fill the audio host table on iOS and macOS, and write the background key` |
+| [#7](https://github.com/richfdrums/click-pocket/issues/7) | `beetlebugorg/ztcl` | `load -layers`: velocity layers with round-robin, in the design but not the command |
+| [#8](https://github.com/richfdrums/click-pocket/issues/8) | `beetlebugorg/ztcl` | `cget -lead`: in the design's command table but not an option |
+| [#9](https://github.com/richfdrums/click-pocket/issues/9) | `beetlebugorg/ztk` | Fill the audio host table on iOS and macOS; write the background bundle key |
 
-Each file is the body only. The first line is not a title.
+The markdown files are the bodies as filed. To move one upstream:
 
 ```sh
 gh issue create --repo beetlebugorg/ztcl \
-    --title 'ztcl::audio: load -layers (velocity layers with round-robin) is in the design but not in the command' \
+    --title '[ztcl] load -layers (velocity layers with round-robin) is in the design but not the command' \
     --body-file docs/ztk-issues/01-ztcl-load-layers.md
-
-gh issue create --repo beetlebugorg/ztcl \
-    --title 'ztcl::audio: cget -lead is in the design but not an option' \
-    --body-file docs/ztk-issues/02-ztcl-cget-lead.md
-
-gh issue create --repo beetlebugorg/ztk \
-    --title 'ztcl::audio on ztk: fill the audio host table on iOS and macOS, and write the background key' \
-    --body-file docs/ztk-issues/03-ztk-audio-runtime.md
 ```
 
 The third one overlaps ztcl#1140 and ztcl#1141 by design: those track the engine
-stages, and this one tracks the ztk runtime and bundle side, which has no issue
-of its own.
+stages, and #9 tracks the ztk runtime and bundle side, which has no issue of its
+own.

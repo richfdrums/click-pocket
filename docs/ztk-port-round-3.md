@@ -141,10 +141,14 @@ STEPS pairs, as a dict" is accurate but easy to read the other way.
 
 ## Tickets
 
-Three drafts are in [`ztk-issues/`](ztk-issues/): `load -layers` and
-`cget -lead` for ztcl, and the ztk runtime and bundle side of the engine. This
-account has read-only access to both repos, so they are ready to file rather
-than filed.
+Filed in this repository, for Jeremy and his agents to pick up with the access
+they already have:
+
+- [#7](https://github.com/richfdrums/click-pocket/issues/7) — ztcl `load -layers` (velocity layers and round-robin)
+- [#8](https://github.com/richfdrums/click-pocket/issues/8) — ztcl `cget -lead`
+- [#9](https://github.com/richfdrums/click-pocket/issues/9) — the ztk audio host table and the background bundle key
+
+The bodies are also in [`ztk-issues/`](ztk-issues/).
 
 ## What this does to the plan
 
