@@ -139,6 +139,13 @@ STEPS pairs, as a dict" is accurate but easy to read the other way.
 - **The standalone macOS host is not wired.** The CoreAudio device is in the
   engine, but only Windows fills the host table today.
 
+## Tickets
+
+Three drafts are in [`ztk-issues/`](ztk-issues/): `load -layers` and
+`cget -lead` for ztcl, and the ztk runtime and bundle side of the engine. This
+account has read-only access to both repos, so they are ready to file rather
+than filed.
+
 ## What this does to the plan
 
 The port is now an ordinary port. The engine, clock, swing, gap, choke, tempo
