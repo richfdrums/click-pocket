@@ -25,6 +25,21 @@ The tests render with `-device offline`, so they need no sound card and give
 the same frames on every platform. The output is one line per assertion and
 `27 tests, 0 failed`.
 
+## Hear it
+
+The live device is not wired into the macOS host yet, so render a WAV and play
+it with `afplay`:
+
+```sh
+ztcl --allow audio,event,file,channels --tclsh prototype/ztk/demo.tcl /tmp/click.wav 4000
+afplay /tmp/click.wav
+```
+
+`demo.tcl` builds a 4/4 click at 120 BPM with 8th subdivisions and triplet
+swing. Pass a different length in milliseconds as the second argument. `--tclsh`
+is what gives the script its arguments; plain `ztcl script.tcl ...` reads every
+word as a script file.
+
 ## What it does
 
 `click.tcl` turns a `BasicClick`-shaped config into the `TRACKS` list of
