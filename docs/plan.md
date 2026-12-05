@@ -29,7 +29,7 @@ meant for live use.
 | Tempo detection | None. Tap tempo covers it: tapping along to the music is as quick as letting the microphone listen. |
 | Audio session | Plays alone: it doesn't mix with other apps' audio. It keeps playing with the screen locked or in the background. |
 | Visualizer code | Copy the look (fonts, colors, the numeral and pulse) from Stem Studio's `appleshared/ClickView.swift` and `Theme.swift`. Don't share the code: Stem Studio's view is tied to its `Song` and `StemPlayer` types. |
-| Signing | A free Apple developer account. Builds expire after 7 days, so there's an `iphone-install` script like Launch Control's and Spotimine's. |
+| Signing | A paid Apple Developer Program account (it started on a free one). Builds last a year; the `iphone-install` script, like Launch Control's and Spotimine's, reinstalls them. |
 
 ## Priorities
 
@@ -157,9 +157,9 @@ Each milestone ends with something you can install and use.
 
 ## Risks
 
-- **Free account:** builds expire every 7 days, and a free account allows only 3 apps installed
-  on a device at once (which affects you if Stem Studio's iPad app is on the same iPad). We should
-  confirm the background audio capability works with free signing during milestone 0.
+- **Free account (resolved):** builds expire every 7 days, and a free account allows only 3 apps
+  installed on a device at once (which affects you if Stem Studio's iPad app is on the same iPad).
+  The account is now a paid Apple Developer Program one, so builds last a year and that limit is gone.
 - **Free samples:** licenses vary even for a private repo. We keep `Sounds/LICENSES.md`
   listing each pack's source and license, and use only CC0 ones in the repo. Paid or other
   packs come in as the user's own samples, on the phone only.
