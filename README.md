@@ -42,6 +42,10 @@ app (`presets.json`), so you can back them up or copy them to another device.
 
 ## Importing from Stem Studio
 
+Stem Studio isn't public yet, so this feature is off unless you turn it on. Add
+`CLICKPOCKET_STEM_STUDIO = YES` to your `Local.xcconfig` and build again. Without it, the import
+isn't part of the app, and the library has no **Import a song** section.
+
 In the library, **Import a song** brings a song in from Stem Studio as a new preset, in its
 tempo and time signature:
 
@@ -94,6 +98,11 @@ xcodebuild -project ClickPocket.xcodeproj -scheme ClickPocket -sdk iphonesimulat
 (`brew install xcodegen`), and both are committed. Source folders are synced, so adding or
 removing a Swift file needs no project change. Run `xcodegen` only after changing targets or
 settings in `project.yml`. Build settings live in `Base.xcconfig`.
+
+## License
+
+ClickPocket is free software under the GNU General Public License v3.0. See [LICENSE](LICENSE).
+The bundled samples, icon and font keep their own licenses, listed under Credits.
 
 ## Credits
 

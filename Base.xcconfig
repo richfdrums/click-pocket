@@ -3,7 +3,18 @@
 // which would write it into project.pbxproj.
 BUNDLE_ID_PREFIX = local.clickpocket
 CLICKPOCKET_TEAM =
+// Importing songs from Stem Studio. Stem Studio isn't public yet, so the import is left out of
+// the build unless Local.xcconfig sets CLICKPOCKET_STEM_STUDIO = YES.
+CLICKPOCKET_STEM_STUDIO = NO
 #include? "Local.xcconfig"
+
+// With it on, Swift sees the STEM_STUDIO condition. It goes in OTHER_SWIFT_FLAGS because
+// project.pbxproj sets SWIFT_ACTIVE_COMPILATION_CONDITIONS for Debug, which would override it
+// here. With it off, the import's files and their tests aren't compiled at all.
+CLICKPOCKET_STEM_STUDIO_FLAGS_YES = -DSTEM_STUDIO
+CLICKPOCKET_STEM_STUDIO_EXCLUDED_NO = */Import/* ImportTests.swift
+OTHER_SWIFT_FLAGS = $(inherited) $(CLICKPOCKET_STEM_STUDIO_FLAGS_$(CLICKPOCKET_STEM_STUDIO))
+EXCLUDED_SOURCE_FILE_NAMES = $(inherited) $(CLICKPOCKET_STEM_STUDIO_EXCLUDED_$(CLICKPOCKET_STEM_STUDIO))
 
 PRODUCT_NAME = $(TARGET_NAME)
 PRODUCT_BUNDLE_IDENTIFIER = $(BUNDLE_ID_PREFIX).app

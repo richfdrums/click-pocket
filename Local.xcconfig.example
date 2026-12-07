@@ -4,3 +4,5 @@
 CLICKPOCKET_TEAM = ABCDE12345
 // A bundle id is unique to one Apple account, so each person needs their own prefix.
 BUNDLE_ID_PREFIX = com.yourname.clickpocket
+// Optional: turn on importing songs from Stem Studio (in the library). Off when left out.
+// CLICKPOCKET_STEM_STUDIO = YES
