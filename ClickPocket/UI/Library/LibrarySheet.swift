@@ -3,20 +3,22 @@ import UniformTypeIdentifiers
 
 /// The saved presets: tap one to switch to it, swipe or hold one to rename, duplicate or
 /// delete it. At the top, the preset in use: save changes to it, or save the setup as a new one.
-/// At the bottom, imports from Stem Studio: a song from a Stem Studio on the network, or a
-/// .stemstudio file.
+/// At the bottom, in builds with Stem Studio import on (STEM_STUDIO, see Base.xcconfig), imports
+/// from Stem Studio: a song from a Stem Studio on the network, or a .stemstudio file.
 struct LibrarySheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var naming: Naming?
     @State private var name = ""
     @State private var deleting: Preset?
+    #if STEM_STUDIO
     @State private var pickingFile = false
     @State private var reading = false
     @State private var fileImport: PendingImport?
     @State private var importError: String?
 
     static let stemStudioFile = UTType(importedAs: "local.stemstudio.song", conformingTo: .data)
+    #endif
 
     private enum Naming: Equatable {
         case new
@@ -70,6 +72,7 @@ struct LibrarySheet: View {
                 }
                 .themedRows()
 
+                #if STEM_STUDIO
                 Section {
                     NavigationLink {
                         StemStudioBrowser(onDone: { dismiss() })
@@ -91,6 +94,7 @@ struct LibrarySheet: View {
                         .foregroundStyle(Theme.dim)
                 }
                 .themedRows()
+                #endif
             }
             .themedList()
             .navigationTitle("Library")
@@ -110,6 +114,7 @@ struct LibrarySheet: View {
                     }
                 }
             }
+            #if STEM_STUDIO
             .navigationDestination(item: $fileImport) { ImportGrooveView(drums: $0.drums, onDone: { dismiss() }) }
             #if DEBUG
             // For screenshots: `-sheet library -importServer localhost:8765 -importSong <id>`
@@ -132,6 +137,7 @@ struct LibrarySheet: View {
             } message: {
                 Text(importError ?? "")
             }
+            #endif
             .confirmationDialog("Delete \(deleting?.name ?? "")?",
                                 isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                                 titleVisibility: .visible) {
@@ -172,6 +178,7 @@ struct LibrarySheet: View {
         }
     }
 
+    #if STEM_STUDIO
     /// Reads the file away from the main thread: a .stemstudio file holds the song's audio too,
     /// though only its manifest and drums are read.
     private func readFile(_ url: URL) {
@@ -190,6 +197,7 @@ struct LibrarySheet: View {
             }
         }
     }
+    #endif
 
     private func rename(_ preset: Preset) {
         name = preset.name
