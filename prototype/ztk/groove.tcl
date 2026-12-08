@@ -230,6 +230,256 @@ proc groove::tracks {cfg} {
     return [concat {*}[groove::padTracks $cfg]]
 }
 
+# ---------------------------------------------------------------- editing
+#
+# These mirror Groove.swift's `// MARK: Editing` methods. A groove config is a
+# plain dict, so each takes one and returns a new one instead of mutating it:
+#
+#   set cfg [groove::cycle $cfg $pad $step]
+#
+# A cell is `.` (empty) or a velocity (soft, medium, hard). The grid is
+# `-hits`: one row per pad, one token per step.
+
+# groove::stepsPerBar CONFIG -- the columns of one bar: meter.beats * resolution.
+proc groove::stepsPerBar {cfg} {
+    lassign [dict get $cfg -meter] beats unit
+    return [expr {$beats * [dict get $cfg -resolution]}]
+}
+
+# groove::stepCount CONFIG -- the columns of the whole cycle, all bars.
+proc groove::stepCount {cfg} {
+    return [expr {[groove::stepsPerBar $cfg] * [dict get $cfg -bars]}]
+}
+
+# groove::swings CONFIG -- whether the grid's steps can swing. Only 2 and 4
+# steps per pulse do; triplets and single pulses do not.
+proc groove::swings {cfg} {
+    set res [dict get $cfg -resolution]
+    return [expr {$res == 2 || $res == 4}]
+}
+
+# groove::resolutionLabel STEPS METER -- Groove.resolutionLabel: "8ths" etc.
+proc groove::resolutionLabel {steps meter} {
+    if {$steps == 3} { return Triplets }
+    lassign $meter beats unit
+    switch -- [expr {$unit * $steps}] {
+        4       { return Quarters }
+        8       { return 8ths }
+        16      { return 16ths }
+        default { return 32nds }
+    }
+}
+
+# groove::velocityIndex V -- Velocity.rawValue, which ranks the velocities:
+# soft 1, medium 2, hard 3, and an empty cell 0. The grid keeps the higher
+# of two hits that land together.
+proc groove::velocityIndex {v} {
+    switch -- [groove::velocity $v] {
+        soft   { return 1 }
+        medium { return 2 }
+        hard   { return 3 }
+        default { return 0 }
+    }
+}
+
+# groove::after V -- Velocity.after: tapping a step goes empty → hard →
+# medium → soft → empty.
+proc groove::after {v} {
+    switch -- [groove::velocity $v] {
+        .      { return hard }
+        hard   { return medium }
+        medium { return soft }
+        soft   { return . }
+        default { error "bad hit \"$v\": must be ., soft, medium, or hard" }
+    }
+}
+
+# groove::hit CONFIG PAD STEP -- the velocity at a cell, or "." when empty.
+proc groove::hit {cfg pad step} {
+    set rows [dict get $cfg -hits]
+    if {$pad < 0 || $pad >= [llength $rows]} { return . }
+    set row [lindex $rows $pad]
+    if {$step < 0 || $step >= [llength $row]} { return . }
+    return [lindex $row $step]
+}
+
+# groove::setHit CONFIG PAD STEP V -- the grid with one cell set to V. A
+# velocity token or "." is accepted; an unknown one is an error. A cell
+# outside the grid leaves the config unchanged.
+proc groove::setHit {cfg pad step v} {
+    set rows [dict get $cfg -hits]
+    if {$pad < 0 || $pad >= [llength $rows]} { return $cfg }
+    set row [lindex $rows $pad]
+    if {$step < 0 || $step >= [llength $row]} { return $cfg }
+    set velocity [groove::velocity $v]
+    if {$velocity eq "bad"} {
+        error "bad hit \"$v\": must be ., soft, medium, or hard"
+    }
+    lset row $step $velocity
+    lset rows $pad $row
+    return [dict set cfg -hits $rows]
+}
+
+# groove::cycle CONFIG PAD STEP -- the grid after one tap of a step.
+proc groove::cycle {cfg pad step} {
+    set v [groove::hit $cfg $pad $step]
+    return [groove::setHit $cfg $pad $step [groove::after $v]]
+}
+
+# groove::clearRow CONFIG PAD -- the pad's row emptied.
+proc groove::clearRow {cfg pad} {
+    set rows [dict get $cfg -hits]
+    if {$pad < 0 || $pad >= [llength $rows]} { return $cfg }
+    lset rows $pad [lrepeat [groove::stepCount $cfg] .]
+    return [dict set cfg -hits $rows]
+}
+
+# groove::setBars CONFIG N -- Groove.setBars: going to 2 bars repeats bar 1;
+# going back to 1 keeps bar 1.
+proc groove::setBars {cfg newBars} {
+    if {$newBars eq [dict get $cfg -bars]} { return $cfg }
+    if {$newBars ni $::groove::barChoices} { return $cfg }
+    set perBar [groove::stepsPerBar $cfg]
+    set moved {}
+    foreach row [dict get $cfg -hits] {
+        set out {}
+        for {set i 0} {$i < $perBar * $newBars} {incr i} {
+            lappend out [lindex $row [expr {$i % $perBar}]]
+        }
+        lappend moved $out
+    }
+    dict set cfg -bars $newBars
+    dict set cfg -hits $moved
+    return $cfg
+}
+
+# groove::setResolution CONFIG N -- Groove.setResolution: every hit moves to
+# the nearest step of the new grid, and two landing together keep the harder.
+proc groove::setResolution {cfg newRes} {
+    set oldRes [dict get $cfg -resolution]
+    if {$newRes eq $oldRes} { return $cfg }
+    if {$newRes ni [groove::resolutions [dict get $cfg -meter]]} { return $cfg }
+    lassign [dict get $cfg -meter] beats unit
+    set bars [dict get $cfg -bars]
+    set count [expr {$beats * $newRes * $bars}]
+    set moved {}
+    foreach row [dict get $cfg -hits] {
+        set out [lrepeat $count .]
+        set step 0
+        foreach v $row {
+            if {$v ne "."} {
+                set to [expr {int(round(double($step) / $oldRes * $newRes)) % $count}]
+                if {[groove::velocityIndex $v] > [groove::velocityIndex [lindex $out $to]]} {
+                    lset out $to $v
+                }
+            }
+            incr step
+        }
+        lappend moved $out
+    }
+    dict set cfg -resolution $newRes
+    dict set cfg -hits $moved
+    return $cfg
+}
+
+# groove::setMeter CONFIG METER -- Groove.setMeter: hits keep their bar and
+# pulse, ones past the new bar's end are dropped, and a resolution the new
+# meter does not offer becomes the nearest one it does.
+proc groove::setMeter {cfg newMeter} {
+    if {$newMeter eq [dict get $cfg -meter]} { return $cfg }
+    lassign $newMeter newBeats newUnit
+    lassign [dict get $cfg -meter] beats unit
+    set oldRes [dict get $cfg -resolution]
+    set bars [dict get $cfg -bars]
+    set oldPerBar [expr {$beats * $oldRes}]
+    set newPerBar [expr {$newBeats * $oldRes}]
+
+    set moved {}
+    foreach row [dict get $cfg -hits] {
+        set out {}
+        for {set i 0} {$i < $newPerBar * $bars} {incr i} {
+            set bar [expr {$i / $newPerBar}]
+            set s [expr {$i % $newPerBar}]
+            if {$s < $oldPerBar} {
+                lappend out [lindex $row [expr {$bar * $oldPerBar + $s}]]
+            } else {
+                lappend out .
+            }
+        }
+        lappend moved $out
+    }
+
+    # The resolution the meter offers nearest the current one, the first on a
+    # tie -- Swift's `min { abs($0 - stepsPerPulse) < abs($1 - stepsPerPulse) }`.
+    set chosen [lindex [groove::resolutions $newMeter] 0]
+    set best [expr {abs($chosen - $oldRes)}]
+    foreach opt [groove::resolutions $newMeter] {
+        set d [expr {abs($opt - $oldRes)}]
+        if {$d < $best} { set best $d; set chosen $opt }
+    }
+
+    dict set cfg -meter $newMeter
+    dict set cfg -hits $moved
+    return [groove::setResolution $cfg $chosen]
+}
+
+# groove::stepWithin STEP STEPS SWING -- Steps.offset: where a step falls
+# inside its pulse, as a fraction of the pulse. SWING is ClickPocket's ratio
+# (0.5 straight, 0.667 triplet, 0.75 hard), not ztcl's delay.
+proc groove::stepWithin {step steps swing} {
+    switch -- $steps {
+        2 { return [expr {$step == 0 ? 0.0 : $swing}] }
+        4 {
+            set table [list 0.0 [expr {$swing * 0.5}] 0.5 [expr {0.5 + $swing * 0.5}]]
+            return [lindex $table $step]
+        }
+        default { return [expr {double($step) / $steps}] }
+    }
+}
+
+# groove::stepOffset CONFIG STEP -- Groove.offset(ofStep:): where a step
+# falls, in pulses from the start of the cycle, swing included.
+proc groove::stepOffset {cfg step} {
+    set res [dict get $cfg -resolution]
+    set pulse [expr {$step / $res}]
+    set within [expr {$step % $res}]
+    set swing [expr {[groove::swings $cfg] ? [dict get $cfg -swing] : 0.5}]
+    return [expr {$pulse + [groove::stepWithin $within $res $swing]}]
+}
+
+# groove::nearestStep CONFIG PULSE -- Groove.nearestStep(to:): the step
+# nearest a pulse, and how far ahead of it that step is (negative when
+# behind). The grid wraps, so a hit just past the end lands on step 0.
+proc groove::nearestStep {cfg pulse} {
+    lassign [dict get $cfg -meter] beats unit
+    set half [expr {double($beats * [dict get $cfg -bars]) / 2.0}]
+    set count [groove::stepCount $cfg]
+    set bestStep 0
+    set bestAhead 0.0
+    for {set step 0} {$step < $count} {incr step} {
+        set d [expr {[groove::stepOffset $cfg $step] - $pulse}]
+        if {$d > $half} { set d [expr {$d - 2 * $half}] }
+        if {$d < -$half} { set d [expr {$d + 2 * $half}] }
+        if {$step == 0 || abs($d) < abs($bestAhead)} {
+            set bestStep $step
+            set bestAhead $d
+        }
+    }
+    return [list $bestStep $bestAhead]
+}
+
+# groove::stepAt CONFIG PULSE -- the step of the bar playing at PULSE (pulses
+# from the bar's start), clamped to the bar. What the step grid outlines.
+proc groove::stepAt {cfg pulse} {
+    set res [dict get $cfg -resolution]
+    lassign [dict get $cfg -meter] beats unit
+    set perBar [expr {$beats * $res}]
+    set step [expr {int($pulse * $res)}]
+    if {$step < 0} { return 0 }
+    if {$step >= $perBar} { return [expr {$perBar - 1}] }
+    return $step
+}
+
 # groove::play CONFIG ?-tempo BPM? ?-loop BARS? ?-countin BARS?
 #                      ?-in MS? ?-at FRAME? ?-command SCRIPT?
 #

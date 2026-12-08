@@ -23,13 +23,15 @@ Then, from the repository root:
 ```sh
 ztcl --allow audio,event,file,channels prototype/ztk/check.tcl
 ztcl --allow audio,event,file,channels prototype/ztk/groove-check.tcl
+ztcl --allow audio,event,file,channels prototype/ztk/groove-edit-check.tcl
 ```
 
 The tests render with `-device offline`, so they need no sound card and give
 the same frames on every platform. The output is one line per assertion:
-`27 tests, 0 failed` for the click and `79 tests, 0 failed` for the groove.
-The groove suite writes three small WAVs for its velocity-layer test and
-removes them again.
+`27 tests, 0 failed` for the click, `79 tests, 0 failed` for the groove, and
+`95 tests, 0 failed` for the editing model. The groove suite writes three small
+WAVs for its velocity-layer test and removes them again; the editing suite is
+pure and needs no device.
 
 ## Hear it
 
@@ -170,6 +172,47 @@ Three details matter:
 `-loop N` counts bars, not cycles: a two-bar track needs `-loop 2` for one
 full pass.
 
+### Editing the grid
+
+The step grid is the part of `Groove.swift` that is not `pattern()`: the
+velocity cycle and the meter, bar, and resolution conversions. `groove.tcl`
+ports them as plain functions that take a config and return a new one, so the
+screen can edit a grid with no engine running:
+
+```tcl
+set cfg [groove::cycle $cfg $pad $step]     ;# empty → hard → medium → soft → empty
+set cfg [groove::setHit $cfg $pad $step medium]
+set cfg [groove::clearRow $cfg $pad]
+set cfg [groove::setBars $cfg 2]            ;# 2 repeats bar 1; 1 keeps bar 1
+set cfg [groove::setResolution $cfg 4]      ;# nearest step; harder wins a tie
+set cfg [groove::setMeter $cfg {6 8}]       ;# keep bar and pulse; drop past the end
+```
+
+| ClickPocket (`Groove.swift`) | `groove.tcl` |
+| --- | --- |
+| `Velocity.after` | `groove::after V` |
+| `hit` / `cycle` / `set` | `groove::hit` / `groove::cycle` / `groove::setHit` |
+| `clear(pad:)` | `groove::clearRow` |
+| `setBars` | `groove::setBars` |
+| `setResolution` | `groove::setResolution` |
+| `setMeter` | `groove::setMeter` |
+| `offset(ofStep:)` / `nearestStep(to:)` | `groove::stepOffset` / `groove::nearestStep` |
+| `resolutions(for:)` / `resolutionLabel(_:in:)` | `groove::resolutions` / `groove::resolutionLabel` |
+
+Three details match the Swift exactly:
+
+- **The cycle** is empty → hard → medium → soft → empty, and a shorthand token
+  (`H`) cycles the same way.
+- **A resolution the meter does not offer becomes the nearest one it does**, and
+  two hits that land on one step keep the harder; the two-hits-to-one case is
+  tested, not just the lossless doubling.
+- **A meter change keeps each hit's bar and pulse** and drops the ones past the
+  new bar's end; going to two bars repeats bar 1, and going back keeps bar 1.
+
+`groove-edit-check.tcl` adds 95 offline tests over those functions, including
+the Swift rounding on a tie and the wrap of `nearestStep` at the end of the
+cycle.
+
 ## The TRACKS shape
 
 `TRACKS` is one flat list that alternates a sound and one steps list:
@@ -254,13 +297,26 @@ The groove suite adds:
 - Choke: a 400 ms hit is cut by a later hit in its group, and kept without it.
 - Velocity layers by step gain at a quiet pad, and byte-identical renders.
 
+The editing suite adds:
+
+- The velocity cycle in both directions, plus `setHit` and `clearRow`.
+- Every resolution label a meter can show.
+- Bars: 2 repeats bar 1, back to 1 keeps bar 1, 3 is refused.
+- Resolution: lossless doubling, the lossy collapse that keeps the harder hit,
+  triplets, and the refusals.
+- Meter: shorten (drop past the end), lengthen (new steps empty), and a meter
+  that forces the nearest resolution.
+- Step offsets for straight and swung 8ths and 16ths and for triplets, the
+  nearest step with its wrap at the end of the cycle, and `stepAt` clamping.
+
 The onset detector reads the rise of the envelope, so it lands 1 to 3 frames
 after the scheduled frame; the tests allow 8 frames (0.17 ms). The beat
 callback and the frame positions are exact.
 
 ## Verified on beta.14
 
-- The 27 click tests pass unchanged, and the 79 groove tests pass.
+- The 27 click tests pass unchanged, the 79 groove tests pass, and the 95
+  editing tests pass.
 - `load -layers` round-robins the recordings of a layer and picks the layer
   from the step's gain, independent of the track's `-gain`.
 - `-choke GROUP` cuts a sustained hit when a later hit shares the group.
@@ -287,6 +343,5 @@ callback and the frame positions are exact.
   the background session, and the route changes.
 - **Samples**: `SoundBank` decodes CAF today. ztcl's `load` reads WAV on every
   host, CAF on iOS and macOS, and MP3/AAC/Ogg through the host decoder.
-- **Editing**: the velocity cycle (empty → hard → medium → soft → empty) and
-  the meter/bar/resolution conversions are UI state in `Groove.swift`, not part
-  of `pattern()`. They stay in Swift until the screen moves.
+- **Editing**: the velocity cycle and the meter/bar/resolution conversions are
+  ported to `groove.tcl` and tested; the screen still has to draw them.
