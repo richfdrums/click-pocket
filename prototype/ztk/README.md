@@ -1,11 +1,12 @@
-# ClickPocket on ztk: the BasicClick spike
+# ClickPocket on ztk: the click and groove spike
 
-A Tcl port of ClickPocket's basic click, built on `ztcl::audio` (the offline
-engine, the sequencer, and the live CoreAudio output). It exists to answer one
-question: does ClickPocket's model fit the ztcl pattern API without a
-translation layer in Swift or Zig?
+A Tcl port of ClickPocket's two pattern types, `BasicClick` and `Groove`, built
+on `ztcl::audio` (the offline engine, the sequencer, and the live CoreAudio
+output). It exists to answer one question: does ClickPocket's model fit the
+ztcl pattern API without a translation layer in Swift or Zig?
 
-It does. `click::tracks` is the whole port of `BasicClick.pattern()`.
+It does. `click::tracks` is the whole port of `BasicClick.pattern()`, and
+`groove::tracks` is the whole port of `Groove.pattern()`.
 
 ## Run it
 
@@ -19,11 +20,14 @@ Then, from the repository root:
 
 ```sh
 ztcl --allow audio,event,file,channels prototype/ztk/check.tcl
+ztcl --allow audio,event,file,channels prototype/ztk/groove-check.tcl
 ```
 
 The tests render with `-device offline`, so they need no sound card and give
-the same frames on every platform. The output is one line per assertion and
-`27 tests, 0 failed`.
+the same frames on every platform. The output is one line per assertion:
+`27 tests, 0 failed` for the click and `79 tests, 0 failed` for the groove.
+The groove suite writes three small WAVs for its velocity-layer test and
+removes them again.
 
 ## Hear it
 
@@ -44,15 +48,17 @@ no sound card:
 
 ```sh
 ztcl --allow audio,event,file,channels --tclsh prototype/ztk/demo.tcl /tmp/click.wav 4000
-afplay /tmp/click.wav
+ztcl --allow audio,event,file,channels --tclsh prototype/ztk/groove-demo.tcl /tmp/groove.wav 4000
+afplay /tmp/groove.wav
 ```
 
 `demo.tcl` builds a 4/4 click at 120 BPM with 8th subdivisions and triplet
-swing. Pass a different length in milliseconds as the second argument. `--tclsh`
-is what gives the script its arguments; plain `ztcl script.tcl ...` reads every
-word as a script file.
+swing. `groove-demo.tcl` builds the default rock groove from synthesized
+sounds. Both take a different length in milliseconds as the second argument.
+`--tclsh` is what gives the script its arguments; plain `ztcl script.tcl ...`
+reads every word as a script file.
 
-## What it does
+## The click
 
 `click.tcl` turns a `BasicClick`-shaped config into the `TRACKS` list of
 `ztcl::audio pattern`:
@@ -76,7 +82,7 @@ set p [click::play $cfg -tempo 210 -gap {4 2}]
 `-loop`, `-countin`, `-in`, `-at`, and `-command` through to
 `ztcl::audio pattern`.
 
-## The mapping
+### The click mapping
 
 | ClickPocket (`BasicClick.swift`) | ztcl |
 | --- | --- |
@@ -100,11 +106,87 @@ Two details matter:
   steps, so `click::swingFor` returns 0 for 1 and 3. ztcl would otherwise
   delay every second triplet.
 
-`TRACKS` is one flat list of `SOUND STEPS` pairs, as a dict:
-`SOUND STEPS SOUND STEPS ...`. Nested pairs are rejected with
-`bad track "sound1 {...}"`.
+## The groove
+
+`groove.tcl` turns a `Groove`-shaped config into the same `TRACKS` list. Six
+pads, one resolution for the whole grid, one or two bars, and a velocity on
+each hit:
+
+```tcl
+source prototype/ztk/groove.tcl
+ztcl::audio configure -device offline -rate 48000
+
+set kick  [ztcl::audio load -layers {0.4 {kick-soft.wav} 0.7 {kick-med.wav} 1.0 {kick-hard.wav}}]
+set snare [ztcl::audio load -layers {0.4 {snare-soft.wav} 0.7 {snare-med.wav} 1.0 {snare-hard.wav}}]
+set hat   [ztcl::audio load -wave noise -length 30 -decay 25 -sustain 0]
+
+set pads [list \
+    [list $kick 1.0 0] [list $snare 0.9 0] [list $hat 0.7 1] \
+    [list $hat 0.6 0] [list $hat 0.6 0] [list $hat 0.8 0]]
+
+set cfg [groove::config -meter {4 4} -bars 1 -resolution 2 -swing 0.5 \
+    -pads $pads]
+
+set p [groove::play $cfg -tempo 120]
+```
+
+A pad is `{SOUND VOLUME ?CHOKE?}`, `CHOKE` being the choke group (0 or left
+out for none). A hit is `.` for a rest, or `soft`, `medium`, `hard` (`s`, `m`,
+`h` also work). With no `-hits`, a 4/4 one-bar 8th grid gets the rock beat:
+kick on 1 and 3, snare on 2 and 4, hats on every 8th alternating hard and
+medium. `groove::tracks` gives the flat `TRACKS` list; `groove::padTracks`
+gives the six `{SOUND ?OPTIONS?} STEPS` pairs before they are flattened.
+
+### The groove mapping
+
+| ClickPocket (`Groove.swift`) | ztcl |
+| --- | --- |
+| `meter.beats` / `meter.unit` | `-meter BEATS/UNIT` |
+| `stepsPerPulse` | `-subdivision N` |
+| `swing` (0.5 to 0.75) | `-swing 2 × (r − 0.5)`, only for 2 and 4 steps |
+| `Velocity.gain` 0.4 / 0.7 / 1.0 | the step's gain |
+| `Pad.volume` | the track's `-gain` (scales, never picks a layer) |
+| `Pad.sound.chokeGroup` | the track's `-choke` (0 or left out for none) |
+| `Pattern.length` (pulses) | the step count, `beats × resolution × bars` |
+| `bars` | one track of `beats × resolution × bars` steps |
+
+Three details matter:
+
+- **Velocity is the step, volume is the track.** `load -layers` picks the
+  recording from the step's gain: soft, medium, and hard reach their own
+  layer even when the pad is quiet. The groove test plays a layered pad at
+  track gain 0.2 and still measures 14, 74, and 254 zero crossings for the
+  300, 900, and 2,700 Hz layers. Without layers, the step gain just scales the
+  one recording.
+- **Choke is per track.** Every pad can name a group; `-choke 1` on two tracks
+  makes a hit on either cut the other. The test holds a 400 ms sine and shows
+  a later hit in group 1 cuts it to silence, while group 0 leaves it ringing.
+- **The resolutions are ClickPocket's.** A unit of 4 or less offers 8ths,
+  triplets, and 16ths; a unit of 8 offers 8ths and 16ths; a unit of 16 offers
+  16ths only. A resolution the meter does not offer is refused.
+
+`-loop N` counts bars, not cycles: a two-bar track needs `-loop 2` for one
+full pass.
+
+## The TRACKS shape
+
+`TRACKS` is one flat list that alternates a sound and one steps list:
+`SOUND STEPS SOUND STEPS ...`. The steps are one list element, not one word
+per step. A sound may itself be a list that carries the track's options:
+
+```tcl
+ztcl::audio pattern [list \
+    $kick  {1.0 . . . 1.0 . . .} \
+    [list $hat -choke 1 -gain 0.7] {1.0 0.7000 1.0 0.7000}]
+```
+
+A three-element track such as `SOUND -gain G STEPS` is rejected with
+`bad track`, which is what `groove::tracks` avoids by pairing the option list
+with the steps.
 
 ## What the tests prove
+
+The click suite:
 
 - The default levels of 4/4, 6/8, and 7/8 (2+2+3), and the ghost gain.
 - Exact beat frames at 120 BPM (0, 24,000, 48,000, 72,000 at 48 kHz) and the
@@ -114,15 +196,29 @@ Two details matter:
 - `-gap {1 1}`: four onsets in the playing bars and none in the muted ones.
 - Two renders of the same script are byte-identical.
 
+The groove suite adds:
+
+- The rock default, all six tracks, the track volumes, and the hat's choke
+  group.
+- Every resolution a meter offers, and a refusal for the ones it does not.
+- 1 and 2 bars, 7/8, and 6/8 step counts.
+- Validation of pads, volumes, choke groups, meter, bars, swing, row lengths,
+  hit tokens, and unknown options.
+- Straight and swung 8ths and 16ths, triplets, and a 7/8 grid at 210 BPM.
+- Two bars of 8ths: sixteen hits, bar 2 at 96,000 frames, the last at 180,000.
+- Choke: a 400 ms hit is cut by a later hit in its group, and kept without it.
+- Velocity layers by step gain at a quiet pad, and byte-identical renders.
+
 The onset detector reads the rise of the envelope, so it lands 1 to 3 frames
 after the scheduled frame; the tests allow 8 frames (0.17 ms). The beat
 callback and the frame positions are exact.
 
 ## Verified on beta.14
 
-- The 27 tests pass unchanged.
+- The 27 click tests pass unchanged, and the 79 groove tests pass.
 - `load -layers` round-robins the recordings of a layer and picks the layer
-  from the step's gain.
+  from the step's gain, independent of the track's `-gain`.
+- `-choke GROUP` cuts a sustained hit when a later hit shares the group.
 - `-device default` opens on macOS at 48 kHz with an 11 ms latency and
   `cget -lead` of 11; `-device offline` gives `lead` 0.
 - A pattern plays in real time on the default device, and `position -heard`
@@ -133,15 +229,14 @@ callback and the frame positions are exact.
 
 ## What is left
 
-- **Grooves** (`Groove.swift`): 6 pads, 2 bars, 3 velocities, per-pad choke.
-  The same `TRACKS` shape holds it, and beta.14 has both pieces it needed:
-  `load -layers` for velocity layers and round-robin, and `-choke` on a track.
-  What is left is the generator.
-- **Samples**: `SoundBank` decodes CAF today. ztcl's `load` reads WAV on every
-  host, CAF on iOS and macOS, and MP3/AAC/Ogg through the host decoder.
 - **The screen**: this is the engine, not the UI. ztk#660 is closed, and
   `ztk::game loop -draw SCRIPT` calls a script at each display frame, so a beat
   numeral can read `ztcl::audio position -heard` there.
 - **A phone**: `-device default` now plays on iOS as well as macOS (beta.14),
   and `ztk bundle --background audio` writes `UIBackgroundModes`. Still to do:
   a test on a device.
+- **Samples**: `SoundBank` decodes CAF today. ztcl's `load` reads WAV on every
+  host, CAF on iOS and macOS, and MP3/AAC/Ogg through the host decoder.
+- **Editing**: the velocity cycle (empty → hard → medium → soft → empty) and
+  the meter/bar/resolution conversions are UI state in `Groove.swift`, not part
+  of `pattern()`. They stay in Swift until the screen moves.

@@ -2,9 +2,8 @@
 #
 #   ztcl --allow audio,event,file,channels --tclsh demo.tcl OUT.wav [MS]
 #
-# The live device is not wired into the macOS host yet, so this renders with
-# -device offline and wraps the PCM in a WAV header. `--tclsh` is what gives
-# the script its arguments; without it, ztcl reads every word as a script.
+# This renders with -device offline, so it works on every host; the live
+# device and `afplay` are other ways to hear the same pattern.
 
 source [file join [file dirname [info script]] click.tcl]
 
