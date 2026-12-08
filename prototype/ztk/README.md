@@ -1,15 +1,15 @@
 # ClickPocket on ztk: the BasicClick spike
 
-A Tcl port of ClickPocket's basic click, built on `ztcl::audio` stages 1 and 2
-(the offline engine and the sequencer). It exists to answer one question: does
-ClickPocket's model fit the ztcl pattern API without a translation layer in
-Swift or Zig?
+A Tcl port of ClickPocket's basic click, built on `ztcl::audio` (the offline
+engine, the sequencer, and the live CoreAudio output). It exists to answer one
+question: does ClickPocket's model fit the ztcl pattern API without a
+translation layer in Swift or Zig?
 
 It does. `click::tracks` is the whole port of `BasicClick.pattern()`.
 
 ## Run it
 
-Install ztcl (beta.10 or later):
+Install ztcl (beta.14 or later):
 
 ```sh
 brew install beetlebugorg/tap/ztcl
@@ -27,8 +27,20 @@ the same frames on every platform. The output is one line per assertion and
 
 ## Hear it
 
-The live device is not wired into the macOS host yet, so render a WAV and play
-it with `afplay`:
+On beta.14 the live device plays on macOS and iOS, so you can drive it
+directly:
+
+```tcl
+ztcl::audio configure -device default
+set s [ztcl::audio load -wave sine -freq 1000 -length 30 -decay 25 -sustain 0]
+set p [ztcl::audio pattern [list $s {0.6 . 0.6 . 0.6 . 0.6 .}] \
+    -tempo 120 -meter 4/4 -subdivision 2 -in 0]
+after 2200
+ztcl::audio stop $p
+```
+
+Or render a WAV and play it with `afplay` — this works on every platform, with
+no sound card:
 
 ```sh
 ztcl --allow audio,event,file,channels --tclsh prototype/ztk/demo.tcl /tmp/click.wav 4000
@@ -106,14 +118,30 @@ The onset detector reads the rise of the envelope, so it lands 1 to 3 frames
 after the scheduled frame; the tests allow 8 frames (0.17 ms). The beat
 callback and the frame positions are exact.
 
-## What this does not cover
+## Verified on beta.14
+
+- The 27 tests pass unchanged.
+- `load -layers` round-robins the recordings of a layer and picks the layer
+  from the step's gain.
+- `-device default` opens on macOS at 48 kHz with an 11 ms latency and
+  `cget -lead` of 11; `-device offline` gives `lead` 0.
+- A pattern plays in real time on the default device, and `position -heard`
+  follows it.
+- `ztk --headless --clock real --allow audio` opens the same device, so ztk
+  fills the CoreAudio table. The real clock keeps the event loop alive, so a
+  test script should end with `exit`.
+
+## What is left
 
 - **Grooves** (`Groove.swift`): 6 pads, 2 bars, 3 velocities, per-pad choke.
-  The same `TRACKS` shape holds it; it needs `-layers` for velocity layers
-  (not in the released `load` yet) and `-choke` on a track.
+  The same `TRACKS` shape holds it, and beta.14 has both pieces it needed:
+  `load -layers` for velocity layers and round-robin, and `-choke` on a track.
+  What is left is the generator.
 - **Samples**: `SoundBank` decodes CAF today. ztcl's `load` reads WAV on every
   host, CAF on iOS and macOS, and MP3/AAC/Ogg through the host decoder.
-- **A window**: this is the engine, not the UI. The screens are a later step
-  on ztk.
-- **A phone**: `-device default` is not wired into the macOS/iOS host yet
-  (ztcl stage 3), so this runs offline only.
+- **The screen**: this is the engine, not the UI. ztk#660 is closed, and
+  `ztk::game loop -draw SCRIPT` calls a script at each display frame, so a beat
+  numeral can read `ztcl::audio position -heard` there.
+- **A phone**: `-device default` now plays on iOS as well as macOS (beta.14),
+  and `ztk bundle --background audio` writes `UIBackgroundModes`. Still to do:
+  a test on a device.

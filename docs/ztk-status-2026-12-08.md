@@ -7,56 +7,52 @@ is left on our side.
 
 ## The three tickets
 
-| Issue | What | State | Replies |
-| --- | --- | --- | --- |
-| [#7](https://github.com/richfdrums/click-pocket/issues/7) | `ztcl::audio load -layers` (velocity layers + round-robin) | open | none |
-| [#8](https://github.com/richfdrums/click-pocket/issues/8) | `ztcl::audio cget -lead` | open | none |
-| [#9](https://github.com/richfdrums/click-pocket/issues/9) | ztk audio host table on iOS/macOS; background bundle key | open | none |
+| Issue | What | State |
+| --- | --- | --- |
+| [#7](https://github.com/richfdrums/click-pocket/issues/7) | `ztcl::audio load -layers` (velocity layers + round-robin) | open; done in beta.14 |
+| [#8](https://github.com/richfdrums/click-pocket/issues/8) | `ztcl::audio cget -lead` | open; done in beta.14 |
+| [#9](https://github.com/richfdrums/click-pocket/issues/9) | ztk audio host table on iOS/macOS; background bundle key | open; done in beta.14 |
 
-All three were filed on Dec 5 and have had no comments since.
+All three were filed on Dec 5 with no replies. beta.14 implements them, and we
+verified the result on macOS; we can close them.
 
-## beta.14 covers them
+## Verified on beta.14
 
-ztcl and ztk 1.0.0-beta.14 (Dec 8) implement the substance of all three:
+Homebrew caught up on Dec 8, so we upgraded both tools from beta.10 to
+1.0.0-beta.14 and ran the spike:
 
-- **#7** — `load -layers` is in, as designed:
-  `-layers {0.5 {soft1.wav soft2.wav} 1.0 {hard1.wav hard2.wav}}`. The step's
-  gain picks the layer, the recordings of a layer play in turn, and a track's
-  `-gain` only scales the sound.
-- **#8** — `cget -lead` gives the render lead, and `position -heard` subtracts
-  it, so a beat on the screen lines up with the sound.
-- **#9** — `ztcl::audio configure -device default` plays on macOS and iOS (ztk
-  fills the CoreAudio host table), and `ztk bundle --background audio` writes
-  `UIBackgroundModes = audio`.
+- `ztcl --allow audio,event,file,channels prototype/ztk/check.tcl` → **27
+  tests, 0 failed**, unchanged.
+- `load -layers` with four WAVs: two soft hits differ (round-robin), and a
+  hard gain picks the hard layer.
+- `cget -lead`: 0 with `-device offline`; 11 ms with `-device default`
+  (48 kHz, latency 11 ms).
+- A 4/4 pattern played in real time on the default output, and
+  `position -heard` reached 2198.5 ms.
+- `ztk --headless --clock real --allow audio` opens the same device
+  (`rate=48000 latency=11 lead=11`), so ztk fills the CoreAudio table.
 
-So we are no longer blocked on the engine side. The remaining step is ours:
-upgrade past beta.10 and re-verify.
+## ztk#660 is closed
 
-## Homebrew is one release behind
+`ztk::game loop -draw SCRIPT` runs SCRIPT once at each display frame, from the
+backend's frame callback, with no `after` timer. The shape for the beat numeral
+is:
 
-As of today the tap has beta.13, not beta.14:
-
+```tcl
+proc draw {frac} {
+    set at [ztcl::audio position -heard]
+    .c itemconfigure beat -text [expr {int($at * $::bpm / 60.0) % 4 + 1}]
+}
+ztk::game loop -draw draw
 ```
-beetlebugorg/tap/ztcl  1.0.0-beta.13
-beetlebugorg/tap/ztk   1.0.0-beta.13
-```
 
-The audio changes landed in beta.14, so a plain `brew upgrade` does not get
-them yet. We will either wait for the tap or build beta.14 from source.
-
-## Still open
-
-- **ztk#660** — a callback at each display frame, for a script that draws from a
-  clock. This is the one real remaining dependency, and it only matters for
-  driving the on-screen beat numeral at display rate. `ztk::scene`'s
-  `animate -fps` (beta.13) may be a workable interim.
+So there is no upstream dependency left for the screen.
 
 ## Next on our side
 
-1. Move the spike from beta.10 to beta.14 and re-run the 27 offline tests.
-2. Try live `-device default` playback and check `position -heard` / `-lead`.
-3. Add `-layers` to the groove generator, for full `SoundBank.resolve` parity.
-4. Build the first ztk screen once #660 (or the `animate` interim) is settled.
+1. Add `-layers` to the groove generator, for full `SoundBank.resolve` parity.
+2. Build the first ztk screen on `ztk::game loop -draw`.
+3. Test on an iPhone.
 
 ## Background
 
