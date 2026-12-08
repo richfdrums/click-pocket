@@ -1,12 +1,14 @@
 # ClickPocket on ztk: the click and groove spike
 
-A Tcl port of ClickPocket's two pattern types, `BasicClick` and `Groove`, built
-on `ztcl::audio` (the offline engine, the sequencer, and the live CoreAudio
-output). It exists to answer one question: does ClickPocket's model fit the
-ztcl pattern API without a translation layer in Swift or Zig?
+A Tcl port of ClickPocket's two pattern types, `BasicClick` and `Groove`, and
+the first ztk screen on top, all built on `ztcl::audio` (the offline engine, the
+sequencer, and the live CoreAudio output). It exists to answer two questions:
+does ClickPocket's model fit the ztcl pattern API without a translation layer
+in Swift or Zig, and can a ztk screen drive it?
 
-It does. `click::tracks` is the whole port of `BasicClick.pattern()`, and
-`groove::tracks` is the whole port of `Groove.pattern()`.
+It does. `click::tracks` is the whole port of `BasicClick.pattern()`,
+`groove::tracks` is the whole port of `Groove.pattern()`, and `screen.tcl`
+drives both from `ztk::game loop -draw`.
 
 ## Run it
 
@@ -184,6 +186,49 @@ A three-element track such as `SOUND -gain G STEPS` is rejected with
 `bad track`, which is what `groove::tracks` avoids by pairing the option list
 with the steps.
 
+## The screen
+
+`screen.tcl` is the first ztk screen: a 360 by 640 canvas with the click's beat
+numeral and a Start/Stop button, and the same engine underneath.
+
+```sh
+ztk --allow audio,event,file,channels prototype/ztk/screen.tcl
+```
+
+The numeral is the audible beat, not the scheduler's: `ztk::game loop -draw`
+reads `ztcl::audio position -heard $pattern` on each display frame, which gives
+`bar` and `beat` after the device's render lead. A headless smoke test, with no
+sound card:
+
+```sh
+ztk --headless --allow audio,event,file,channels prototype/ztk/screen.tcl test
+# screen test: bar 2 beat 1 ok
+```
+
+It starts the click offline, renders 2.1 s (bar 2, beat 1 at 120 BPM), and
+checks the numeral.
+
+In the iPhone Simulator:
+
+```sh
+ztk runtime install aarch64-ios-simulator          # once
+ztk --allow audio,event --ios --device "iPhone 17" --yes \
+    prototype/ztk/screen.tcl prototype/ztk/click.tcl
+```
+
+The app's default capabilities are `file`, `channels`, and `clock`, so
+`--allow audio,event` is what turns on the engine; without it, `ztcl::audio`
+does not exist in the app. `--ios` takes files after the script, not script
+arguments, so `screen-ios-test.tcl` supplies the `test` argument for the
+simulator check:
+
+```sh
+ztk --allow audio,event --ios --device "iPhone 17" --yes \
+    prototype/ztk/screen-ios-test.tcl \
+    prototype/ztk/screen.tcl prototype/ztk/click.tcl
+# screen test: bar 2 beat 1 ok
+```
+
 ## What the tests prove
 
 The click suite:
@@ -226,15 +271,20 @@ callback and the frame positions are exact.
 - `ztk --headless --clock real --allow audio` opens the same device, so ztk
   fills the CoreAudio table. The real clock keeps the event loop alive, so a
   test script should end with `exit`.
+- `screen.tcl` runs on macOS with the headless backend, and in the iPhone 17
+  Simulator (iOS 27): the smoke test reads bar 2, beat 1 in both.
+- In the Simulator the script needs `--allow audio,event`; without it the app
+  has no `ztcl::audio`.
 
 ## What is left
 
-- **The screen**: this is the engine, not the UI. ztk#660 is closed, and
-  `ztk::game loop -draw SCRIPT` calls a script at each display frame, so a beat
-  numeral can read `ztcl::audio position -heard` there.
-- **A phone**: `-device default` now plays on iOS as well as macOS (beta.14),
-  and `ztk bundle --background audio` writes `UIBackgroundModes`. Still to do:
-  a test on a device.
+- **The screen**: `screen.tcl` is the first one, on the Tk canvas. Next are the
+  native iOS controls, the six-pad groove grid, tempo editing, and a way to
+  switch between click and groove.
+- **A phone**: the Simulator path works. An app on hardware needs an Apple
+  Development identity and a provisioning profile (`ZTK_IOS_SIGN_IDENTITY`,
+  `ZTK_IOS_PROFILE`), and the audio still wants a real device test: latency,
+  the background session, and the route changes.
 - **Samples**: `SoundBank` decodes CAF today. ztcl's `load` reads WAV on every
   host, CAF on iOS and macOS, and MP3/AAC/Ogg through the host decoder.
 - **Editing**: the velocity cycle (empty → hard → medium → soft → empty) and
