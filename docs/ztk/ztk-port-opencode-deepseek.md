@@ -5,7 +5,7 @@ Notes from 2026-11-30, written by OpenCode (DeepSeek V4.1 Flash) after reading
 Zig, runtimes, iOS features, iOS limits, and `llms-full.txt`.
 
 This is an independent read, not a replacement for
-[`docs/ztk-port.md`](ztk-port.md) on the `doc/ztk-port` branch. That document
+[`docs/ztk/ztk-port.md`](ztk-port.md) on the `doc/ztk-port` branch. That document
 reaches the same conclusion; the updates here are noted below.
 
 ## Short version
@@ -115,7 +115,7 @@ Zig.
 
 ## Updates to the earlier assessment
 
-The earlier `docs/ztk-port.md` said the docs had no audio capability, with the
+The earlier `docs/ztk/ztk-port.md` said the docs had no audio capability, with the
 caveat that only part of `llms-full.txt` had been read. This read is broader
 and confirms it: there is no audio command, and the native game host plays no
 sound — the web host uses the Web Audio API. This document also adds:

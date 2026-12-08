@@ -83,4 +83,4 @@ The details and commands are in `prototype/ztk/README.md`.
 The spike is in `prototype/ztk/` in our repo. `click.tcl` turns ClickPocket's
 `BasicClick` into the `TRACKS` list of `ztcl::audio pattern`, `groove.tcl` does
 the same for `Groove`, and `screen.tcl` draws them with ztk. The earlier
-write-ups are `docs/ztk-port-round-3.md` and the two round-2 notes.
+write-ups are `docs/ztk/ztk-port-round-3.md` and the two round-2 notes.

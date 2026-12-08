@@ -14,7 +14,7 @@ The markdown files are the bodies as filed. To move one upstream:
 ```sh
 gh issue create --repo beetlebugorg/ztcl \
     --title '[ztcl] load -layers (velocity layers with round-robin) is in the design but not the command' \
-    --body-file docs/ztk-issues/01-ztcl-load-layers.md
+    --body-file docs/ztk/ztk-issues/01-ztcl-load-layers.md
 ```
 
 The third one overlaps ztcl#1140 and ztcl#1141 by design: those track the engine
