@@ -231,46 +231,62 @@ with the steps.
 
 ## The screen
 
-`screen.tcl` is the first ztk screen: a 360 by 640 canvas with the click's beat
-numeral and a Start/Stop button, and the same engine underneath.
+`screen.tcl` is a 360 by 640 canvas with two surfaces, a Click and a Groove,
+switched from the top:
+
+- **Click**: the beat numeral.
+- **Groove**: the six-pad step grid. Tap a step to cycle it empty → hard →
+  medium → soft → empty; the meter, resolution, and bars buttons edit the grid
+  through `groove.tcl`. The playhead outlines the column the listener hears.
+  With two bars, tap the bars button again to show Bar 2.
+- Under both: tempo `− BPM +`, Tap, and Start/Stop.
 
 ```sh
 ztk --allow audio,event,file,channels prototype/ztk/screen.tcl
+ztk --allow audio,event,file,channels prototype/ztk/screen.tcl groove  ;# open on the grid
 ```
 
-The numeral is the audible beat, not the scheduler's: `ztk::game loop -draw`
-reads `ztcl::audio position -heard $pattern` on each display frame, which gives
-`bar` and `beat` after the device's render lead. A headless smoke test, with no
-sound card:
+The numeral and the playhead are the audible beat, not the scheduler's:
+`ztk::game loop -draw` reads `ztcl::audio position -heard $pattern` on each
+display frame, which gives `bar`, `beat`, and `step` after the device's render
+lead. A tempo change while playing uses `ztcl::audio tempo … -bar 1`, and a
+step edit while playing restarts the grid on the next bar so the beat stays
+even.
+
+A headless smoke test, with no sound card:
 
 ```sh
 ztk --headless --allow audio,event,file,channels prototype/ztk/screen.tcl test
-# screen test: bar 2 beat 1 ok
+# 10 checks, 0 failed
 ```
 
-It starts the click offline, renders 2.1 s (bar 2, beat 1 at 120 BPM), and
-checks the numeral.
+It starts the click offline and checks bar 2 beat 1; cycles and edits a groove
+step; changes the resolution and the tempo; starts the groove and reads the
+playhead; edits while playing; then switches back to Click, which stops.
 
 In the iPhone Simulator:
 
 ```sh
 ztk runtime install aarch64-ios-simulator          # once
 ztk --allow audio,event --ios --device "iPhone 17" --yes \
-    prototype/ztk/screen.tcl prototype/ztk/click.tcl
+    prototype/ztk/screen-ios-groove.tcl \
+    prototype/ztk/screen.tcl prototype/ztk/click.tcl prototype/ztk/groove.tcl
 ```
 
 The app's default capabilities are `file`, `channels`, and `clock`, so
 `--allow audio,event` is what turns on the engine; without it, `ztcl::audio`
 does not exist in the app. `--ios` takes files after the script, not script
-arguments, so `screen-ios-test.tcl` supplies the `test` argument for the
-simulator check:
+arguments, so the wrappers supply the argument: `screen-ios-test.tcl` runs the
+smoke test, and `screen-ios-groove.tcl` opens on the grid.
 
 ```sh
 ztk --allow audio,event --ios --device "iPhone 17" --yes \
     prototype/ztk/screen-ios-test.tcl \
-    prototype/ztk/screen.tcl prototype/ztk/click.tcl
-# screen test: bar 2 beat 1 ok
+    prototype/ztk/screen.tcl prototype/ztk/click.tcl prototype/ztk/groove.tcl
+# 10 checks, 0 failed
 ```
+
+The 360 by 640 canvas scales to the phone with `game view -fit letterbox`.
 
 ## What the tests prove
 
@@ -328,20 +344,20 @@ callback and the frame positions are exact.
   fills the CoreAudio table. The real clock keeps the event loop alive, so a
   test script should end with `exit`.
 - `screen.tcl` runs on macOS with the headless backend, and in the iPhone 17
-  Simulator (iOS 27): the smoke test reads bar 2, beat 1 in both.
+  Simulator (iOS 27): the click smoke test reads bar 2 beat 1, and the groove
+  test plays, edits, and reads the playhead, in both.
 - In the Simulator the script needs `--allow audio,event`; without it the app
   has no `ztcl::audio`.
 
 ## What is left
 
-- **The screen**: `screen.tcl` is the first one, on the Tk canvas. Next are the
-  native iOS controls, the six-pad groove grid, tempo editing, and a way to
-  switch between click and groove.
+- **The screen**: `screen.tcl` now has the click, the six-pad grid, tempo
+  editing, and the mode toggle, on the Tk canvas. Next are the native iOS
+  controls (the canvas is the portable path), swing and a pad-volume editor, and
+  a live pattern swap so an edit while playing need not restart on a bar line.
 - **A phone**: the Simulator path works. An app on hardware needs an Apple
   Development identity and a provisioning profile (`ZTK_IOS_SIGN_IDENTITY`,
   `ZTK_IOS_PROFILE`), and the audio still wants a real device test: latency,
   the background session, and the route changes.
 - **Samples**: `SoundBank` decodes CAF today. ztcl's `load` reads WAV on every
   host, CAF on iOS and macOS, and MP3/AAC/Ogg through the host decoder.
-- **Editing**: the velocity cycle and the meter/bar/resolution conversions are
-  ported to `groove.tcl` and tested; the screen still has to draw them.
