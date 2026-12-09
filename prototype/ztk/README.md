@@ -25,15 +25,17 @@ ztcl --allow audio,event,file,channels prototype/ztk/check.tcl
 ztcl --allow audio,event,file,channels prototype/ztk/groove-check.tcl
 ztcl --allow audio,event,file,channels prototype/ztk/click-edit-check.tcl
 ztcl --allow audio,event,file,channels prototype/ztk/groove-edit-check.tcl
+ztcl --allow audio,event,file,channels prototype/ztk/samples-check.tcl
 ```
 
 The tests render with `-device offline`, so they need no sound card and give
 the same frames on every platform. The output is one line per assertion:
 `27 tests, 0 failed` for the click, `79 tests, 0 failed` for the groove,
-`62 tests, 0 failed` for the click's editing model, and `111 tests, 0 failed`
-for the groove's. The groove suite writes three small WAVs for its
-velocity-layer test and removes them again; both editing suites are pure and
-need no device.
+`62 tests, 0 failed` for the click's editing model, `111 tests, 0 failed`
+for the groove's, and `47 tests, 0 failed` for the sample loader. The groove
+suite writes three small WAVs for its velocity-layer test and removes them
+again; both editing suites are pure and need no device; the sample check
+builds its WAVs in Tcl and needs nothing else.
 
 ## Hear it
 
@@ -63,6 +65,55 @@ swing. `groove-demo.tcl` builds the default rock groove from synthesized
 sounds. Both take a different length in milliseconds as the second argument.
 `--tclsh` is what gives the script its arguments; plain `ztcl script.tcl ...`
 reads every word as a script file.
+
+## Samples
+
+The app ships 286 recordings as ALAC CAF: three velocity layers of four takes
+for each kit drum, two for the percussion. ztcl beta.14's `load` reads **WAV
+only**, on macOS and on iOS, even with `-device default`:
+
+| File | `-device offline` | `-device default` |
+| --- | --- | --- |
+| WAV PCM 8/16/24/32, float 32, mono or stereo | loads | loads |
+| CAF (PCM or ALAC) | `not a WAV file of PCM or float, with 1 or 2 channels` | same |
+| AIFF, MP3, AAC/M4A, Ogg | same | same |
+
+The reference says `-device default` sends other formats to the host decoder
+("MP3, AAC, CAF, and the other formats of Audio File Services"). On beta.14 it
+does not: every one gives the WAV-only error above. Our `samples-check.tcl`
+measures it, and the section prints `skip` when a machine has no output device.
+This is filed as a note for the ztk author (`docs/ztk/` on `main`).
+
+Until then, convert the kit once, losslessly:
+
+```sh
+./prototype/ztk/convert-samples.sh          # 286 files -> build/samples-wav
+```
+
+ALAC is Apple Lossless and `-d LEI16` writes the same 16-bit depth, so the WAV
+holds the same samples; only the container changes.
+
+Play the real kit — the offline run proves the layers, and `--play` sends two
+bars to the default output:
+
+```sh
+ztcl --allow audio,file,channels,event --tclsh prototype/ztk/samples-demo.tcl
+ztcl --allow audio,file,channels,event --tclsh prototype/ztk/samples-demo.tcl --play
+```
+
+```
+Kick   kit.kick           vol 0.90 type sound frames 57600 gain 1 length 1200
+...
+one bar at 96 BPM renders 144000 stereo frames, peak 30501
+
+kick, one recording per layer:
+  soft   peak 6549
+  medium peak 15899
+  hard   peak 26670
+```
+
+The three peaks come from three different recordings, not one recording at
+three gains, which is the three-layer case `SoundBank.resolve` already uses.
 
 ## The click
 
@@ -378,17 +429,37 @@ The click editing suite adds:
   it, and an unoffered one turning **off** (not the nearest).
 - Swing range, and that every edited click still spans the right step count.
 
+The sample suite adds:
+
+- WAV PCM at 8, 16, 24, and 32 bits, 32-bit float, mono and stereo, and an
+  empty file.
+- Resampling: a 22.05, 44.1, 48, and 96 kHz second becomes the device rate
+  (48000 frames at 48 kHz, 44100 at 44.1 kHz), with the length kept.
+- The bytes, not the name: a WAV named `.dat` loads, a CAF named `.wav` is
+  refused, and the refusal is the same sentence for CAF, AIFF, MP3, AAC, and
+  Ogg on the default host.
+- `-gain` after the file, its range, `load -data`, and `-layers` (the longest
+  recording, ascending tops, the round-robin takes).
+- The edges: three channels, an ADPCM tag, a truncated file (it loads its whole
+  frames only), and a missing file.
+
 The onset detector reads the rise of the envelope, so it lands 1 to 3 frames
 after the scheduled frame; the tests allow 8 frames (0.17 ms). The beat
 callback and the frame positions are exact.
 
 ## Verified on beta.14
 
-- The 27 click tests pass unchanged, the 79 groove tests pass, and the 62
-  click-editing and 111 groove-editing tests pass.
+- The 27 click tests pass unchanged, the 79 groove tests pass, the 62
+  click-editing and 111 groove-editing tests pass, and the 47 sample tests
+  pass.
 - `load -layers` round-robins the recordings of a layer and picks the layer
   from the step's gain, independent of the track's `-gain`.
 - `-choke GROUP` cuts a sustained hit when a later hit shares the group.
+- `load` decodes WAV only, on macOS and in the Simulator: CAF, AIFF, MP3, AAC,
+  and Ogg all give `not a WAV file of PCM or float, with 1 or 2 channels` with
+  `-device default`, contrary to the reference's host-decoder sentence. The
+  286 ALAC CAF in `ClickPocket/Sounds/Samples` convert to WAV losslessly with
+  `afconvert`, and the converted kit plays (peak 30501 on a bar at 96 BPM).
 - `-device default` opens on macOS at 48 kHz with an 11 ms latency and
   `cget -lead` of 11; `-device offline` gives `lead` 0.
 - A pattern plays in real time on the default device, and `position -heard`
@@ -413,8 +484,10 @@ callback and the frame positions are exact.
   Development identity and a provisioning profile (`ZTK_IOS_SIGN_IDENTITY`,
   `ZTK_IOS_PROFILE`), and the audio still wants a real device test: latency,
   the background session, and the route changes.
-- **Samples**: `SoundBank` decodes CAF today. ztcl's `load` reads WAV on every
-  host, CAF on iOS and macOS, and MP3/AAC/Ogg through the host decoder.
+- **Samples**: `SoundBank` decodes CAF today. ztcl beta.14's `load` reads WAV
+  only, so the shipped ALAC CAF convert to WAV (`convert-samples.sh`), and the
+  kit plays. The host decoder for CAF, MP3, AAC, and Ogg is the one upstream
+  gap left.
 - **Live shape edits**: a meter, resolution, or bars change restarts on the next
   bar because a live track must keep its step count. A true crossfade of a
   different-length cycle would need an engine addition.
