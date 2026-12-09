@@ -17,6 +17,7 @@ Both tools upgraded from beta.14 to 1.0.0-beta.16, and every check was re-run.
 | `groove-edit-check.tcl` (the groove's editing model) | 111 tests, 0 failed |
 | `samples-check.tcl` (the loader) | 47 tests, 0 failed |
 | `screen.tcl test` (the canvas screen) | 25 checks, 0 failed |
+| `screen.tcl test` (the canvas screen, iPhone 17 Simulator) | 25 checks, 0 failed |
 | `screen-native-ios.tcl test` (fake views) | 13 checks, 0 failed |
 | `screen-native-ios.tcl test` (iPhone 17 Simulator) | 13 checks, 0 failed |
 
