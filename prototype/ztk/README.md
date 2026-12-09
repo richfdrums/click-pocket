@@ -40,6 +40,43 @@ for its velocity-layer test and removes them again; both editing suites are
 pure and need no device; the sample check builds its WAVs in Tcl and needs
 nothing else.
 
+## Run it as a project
+
+`ztcl.project` makes this folder a ztk app: `screen.tcl` is the main script,
+with `click.tcl` and `groove.tcl`, and the capabilities are in the file, so no
+command needs `--allow`. From `prototype/ztk`:
+
+```sh
+ztk run                 # the screen
+ztk run groove          # open on the grid
+ztk run test            # the smoke test: 25 checks, 0 failed
+ztk bundle              # Click-pocket.app for this Mac
+```
+
+The first `ztk run` asks for the capabilities on the terminal; `a` keeps the
+answer until the code changes. With no terminal, give them with `--allow`.
+
+The project also asks for background audio on iOS (`targets {ios {background
+audio}}`), which puts `UIBackgroundModes` `audio` in the Info.plist. For the
+Simulator, bundle and install the app:
+
+```sh
+ztk bundle --target aarch64-ios-simulator --yes
+xcrun simctl install booted Click-pocket.app
+xcrun simctl launch booted org.ztk.clickpocket groove
+```
+
+Four limits of beta.16:
+
+- `ztk --ios run` is not there yet: `--ios` reads `run` as a script name. The
+  `--ios script.tcl` form in "The screen" still works, with `--allow`.
+- A bundled app reads `test` and `run` as subcommands of ztk, not as words
+  for the script, so the bundled app cannot run the smoke test; `groove` works.
+- The Mac and the Simulator bundles have the same name. Remove
+  `Click-pocket.app` before you build the other one, or codesign fails.
+- `ztk test` gives a test file no `ztcl::audio`, so the suites stay ztcl
+  scripts and the project has no `tests` key.
+
 ## Hear it
 
 On beta.16 the live device plays on macOS and iOS, so you can drive it
