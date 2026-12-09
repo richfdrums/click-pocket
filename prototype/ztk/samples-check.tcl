@@ -270,12 +270,14 @@ proc test-waves {} {
 # ---------------------------------------------------------------- the host
 #
 # The reference says `-device default` sends a non-WAV file to the host
-# decoder (MP3, AAC, CAF, AIFF). beta.14 does not: it gives the WAV-only
-# error for each. This section measures that, and skips on a machine with no
-# output device.
+# decoder (MP3, AAC, CAF, AIFF). Every released beta through beta.16 is
+# WAV-only and gives the WAV-only error instead; the decoder is on `main`
+# (ztcl#2058, commit bf6fa174d) and will be in the next release. This section
+# accepts either behaviour, so it stays green when the release lands, and it
+# skips on a machine with no output device.
 
 proc test-host {} {
-    puts "\n-- the default host (WAV only on beta.14)"
+    puts "\n-- the default host"
 
     if {[catch {ztcl::audio configure -device default} err]} {
         puts "skip: no default device ($err)"
@@ -285,6 +287,7 @@ proc test-host {} {
     check::eq [probe $p] "type sound frames 4800 gain 1 length 100" \
         "the default host loads a WAV"
 
+    set decoded 0
     foreach {name head} {
         caf caff
         aiff FORM
@@ -297,9 +300,19 @@ proc test-host {} {
         fconfigure $f -translation binary
         puts -nonewline $f "$head[binary format i 0][binary format i 0]"
         close $f
-        check::fails {ztcl::audio load $path} \
-            {*not a WAV file of PCM or float, with 1 or 2 channels} \
-            "$name is refused by the default host in beta.14"
+        if {[catch {ztcl::audio load $path} id]} {
+            check::ok [expr {$id eq "not a WAV file of PCM or float, with 1 or 2 channels"}] \
+                "$name: refused with the WAV-only error \[$id\]"
+        } else {
+            incr decoded
+            check::ok [expr {[lindex [ztcl::audio info $id] 3] > 0}] \
+                "$name: the host decoder loaded it \[[ztcl::audio info $id]\]"
+            ztcl::audio unload $id
+        }
+    }
+    if {$decoded == 0} {
+        puts "   this build has no host decoder (released betas are WAV only;"
+        puts "   it is on main as ztcl#2058 and comes in the next release)"
     }
 
     ztcl::audio configure -device offline -rate 48000

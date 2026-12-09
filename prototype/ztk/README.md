@@ -12,7 +12,7 @@ drives both from `ztk::game loop -draw`.
 
 ## Run it
 
-Install ztcl (beta.14 or later):
+Install ztcl (beta.16 or later):
 
 ```sh
 brew install beetlebugorg/tap/ztcl
@@ -26,20 +26,23 @@ ztcl --allow audio,event,file,channels prototype/ztk/groove-check.tcl
 ztcl --allow audio,event,file,channels prototype/ztk/click-edit-check.tcl
 ztcl --allow audio,event,file,channels prototype/ztk/groove-edit-check.tcl
 ztcl --allow audio,event,file,channels prototype/ztk/samples-check.tcl
+ztk --headless --fake-native ios --allow audio,event,file,channels \
+    prototype/ztk/screen-native-ios.tcl test
 ```
 
 The tests render with `-device offline`, so they need no sound card and give
 the same frames on every platform. The output is one line per assertion:
 `27 tests, 0 failed` for the click, `79 tests, 0 failed` for the groove,
 `62 tests, 0 failed` for the click's editing model, `111 tests, 0 failed`
-for the groove's, and `47 tests, 0 failed` for the sample loader. The groove
-suite writes three small WAVs for its velocity-layer test and removes them
-again; both editing suites are pure and need no device; the sample check
-builds its WAVs in Tcl and needs nothing else.
+for the groove's, `47 tests, 0 failed` for the sample loader, and `13 checks,
+0 failed` for the native iOS click. The groove suite writes three small WAVs
+for its velocity-layer test and removes them again; both editing suites are
+pure and need no device; the sample check builds its WAVs in Tcl and needs
+nothing else.
 
 ## Hear it
 
-On beta.14 the live device plays on macOS and iOS, so you can drive it
+On beta.16 the live device plays on macOS and iOS, so you can drive it
 directly:
 
 ```tcl
@@ -69,8 +72,9 @@ reads every word as a script file.
 ## Samples
 
 The app ships 286 recordings as ALAC CAF: three velocity layers of four takes
-for each kit drum, two for the percussion. ztcl beta.14's `load` reads **WAV
-only**, on macOS and on iOS, even with `-device default`:
+for each kit drum, two for the percussion. Every released beta through
+beta.16 has a `load` that reads **WAV only**, on macOS and on iOS, even with
+`-device default`:
 
 | File | `-device offline` | `-device default` |
 | --- | --- | --- |
@@ -79,8 +83,10 @@ only**, on macOS and on iOS, even with `-device default`:
 | AIFF, MP3, AAC/M4A, Ogg | same | same |
 
 The reference says `-device default` sends other formats to the host decoder
-("MP3, AAC, CAF, and the other formats of Audio File Services"). On beta.14 it
-does not: every one gives the WAV-only error above. Our `samples-check.tcl`
+("MP3, AAC, CAF, and the other formats of Audio File Services"). Beta.16
+does not: every one gives the WAV-only error above. The decoder is on `main`
+now (ztcl#2058, commit bf6fa174d) and comes in the next release; the check
+accepts either behaviour, so it stays green when that lands. Our `samples-check.tcl`
 measures it, and the section prints `skip` when a machine has no output device.
 This is filed as a note for the ztk author (`docs/ztk/` on `main`).
 
@@ -380,6 +386,48 @@ ztk --allow audio,event --ios --device "iPhone 17" --yes \
 
 The 360 by 640 canvas scales to the phone with `game view -fit letterbox`.
 
+## Native iOS controls
+
+ztk ships UIKit views: `ztk::ios::Screen`, `Label`, `Button`, `Segmented`,
+`Switch`, `Picker`, `TextField`, `TextView`, `Image`, `Stack`,
+`NavigationStack`, `TabScreen`, `ListScreen`, `Alert`, `DatePicker`, and
+`TkScreen` to put the Tk window under a native bar. They exist only in an iOS
+app; `--fake-native ios` gives fake views for a desktop test.
+
+`screen-native-ios.tcl` is the click on those views: a label for the beat
+numeral, segmented controls for meter, subdivision, and swing presets, tempo
+`−`/`+` buttons, Tap, Start/Stop, and a status label. It drives the same
+`click.tcl` model and the same live-swap rule as the canvas.
+
+```sh
+# Fake views, on the desktop:
+ztk --headless --fake-native ios --allow audio,event,file,channels \
+    prototype/ztk/screen-native-ios.tcl test
+# 13 checks, 0 failed
+
+# Real UIKit, in the Simulator:
+ztk --allow audio,event --ios --device "iPhone 17" --yes \
+    prototype/ztk/screen-native-ios-test.tcl \
+    prototype/ztk/screen-native-ios.tcl prototype/ztk/click.tcl
+# 13 checks, 0 failed
+```
+
+Two limits decide the question:
+
+- **No slider.** UIKit has `UISlider`, but `ztk::ios` has no wrapper for it in
+  beta.16, so swing is four presets and the groove's pad volume cannot be a
+  fader. The canvas draws a continuous fader today.
+- **No step grid.** There is no view for a six-row by eight-column grid of
+  velocity cells. It would be a custom view either way.
+
+So the canvas stays the supported portable path — one script runs on macOS,
+iOS, and Android — and the native views are a companion for the click. A
+future app could use `ztk::ios::TkScreen` to keep the grid on a canvas under a
+native navigation bar.
+
+One test detail: in the fake native backend, `invoke` queues the `-command` to
+the event loop, so a test calls `update` before it reads the model.
+
 ## What the tests prove
 
 The click suite:
@@ -443,11 +491,19 @@ The sample suite adds:
 - The edges: three channels, an ADPCM tag, a truncated file (it loads its whole
   frames only), and a missing file.
 
+The native suite adds:
+
+- The 12 views of the click screen, and the empty beat label.
+- The heard clock in the position label (`bar 2 · step 1` at 2.1 s).
+- A swing preset swaps the running pattern; a meter change restarts on the
+  next bar and rebuilds the subdivision control.
+- Tempo, subdivision, and Start/Stop.
+
 The onset detector reads the rise of the envelope, so it lands 1 to 3 frames
 after the scheduled frame; the tests allow 8 frames (0.17 ms). The beat
 callback and the frame positions are exact.
 
-## Verified on beta.14
+## Verified on beta.16
 
 - The 27 click tests pass unchanged, the 79 groove tests pass, the 62
   click-editing and 111 groove-editing tests pass, and the 47 sample tests
@@ -455,11 +511,13 @@ callback and the frame positions are exact.
 - `load -layers` round-robins the recordings of a layer and picks the layer
   from the step's gain, independent of the track's `-gain`.
 - `-choke GROUP` cuts a sustained hit when a later hit shares the group.
-- `load` decodes WAV only, on macOS and in the Simulator: CAF, AIFF, MP3, AAC,
-  and Ogg all give `not a WAV file of PCM or float, with 1 or 2 channels` with
-  `-device default`, contrary to the reference's host-decoder sentence. The
-  286 ALAC CAF in `ClickPocket/Sounds/Samples` convert to WAV losslessly with
-  `afconvert`, and the converted kit plays (peak 30501 on a bar at 96 BPM).
+- `load` decodes WAV only, on macOS and in the Simulator, through beta.16:
+  CAF, AIFF, MP3, AAC, and Ogg all give
+  `not a WAV file of PCM or float, with 1 or 2 channels` with `-device
+  default`, contrary to the reference's host-decoder sentence. The decoder is
+  on `main` (ztcl#2058). The 286 ALAC CAF in `ClickPocket/Sounds/Samples`
+  convert to WAV losslessly with `afconvert`, and the converted kit plays
+  (peak 30501 on a bar at 96 BPM).
 - `-device default` opens on macOS at 48 kHz with an 11 ms latency and
   `cget -lead` of 11; `-device offline` gives `lead` 0.
 - A pattern plays in real time on the default device, and `position -heard`
@@ -477,17 +535,19 @@ callback and the frame positions are exact.
 
 ## What is left
 
-- **The screen**: `screen.tcl` has both surfaces, the beat dots, the grid, the
-  pad editors, swing, tempo, and the mode toggle, on the Tk canvas. Next are
-  the native iOS controls (the canvas is the portable path).
+- **Native iOS controls**: `screen-native-ios.tcl` proves the click on the
+  `ztk::ios` views (13 checks on real UIKit). The canvas stays the supported
+  portable path because there is no slider and no step grid; see "Native iOS
+  controls".
 - **A phone**: the Simulator path works. An app on hardware needs an Apple
   Development identity and a provisioning profile (`ZTK_IOS_SIGN_IDENTITY`,
   `ZTK_IOS_PROFILE`), and the audio still wants a real device test: latency,
   the background session, and the route changes.
-- **Samples**: `SoundBank` decodes CAF today. ztcl beta.14's `load` reads WAV
-  only, so the shipped ALAC CAF convert to WAV (`convert-samples.sh`), and the
-  kit plays. The host decoder for CAF, MP3, AAC, and Ogg is the one upstream
-  gap left.
+- **Samples**: `SoundBank` decodes CAF today. Every released beta's `load`
+  reads WAV only, so the shipped ALAC CAF convert to WAV
+  (`convert-samples.sh`), and the kit plays. The host decoder for CAF, MP3,
+  AAC, and Ogg is on `main` (ztcl#2058) and comes in the next release; after
+  that, the conversion becomes optional.
 - **Live shape edits**: a meter, resolution, or bars change restarts on the next
   bar because a live track must keep its step count. A true crossfade of a
   different-length cycle would need an engine addition.
