@@ -68,7 +68,8 @@ Simulator, and the layout is clean.
 Two gaps make the canvas the supported path rather than the native one:
 
 - **No slider.** `UISlider` exists, but `ztk::ios` has no wrapper in beta.16,
-  so a swing fader and the groove's pad-volume fader become presets.
+  so a swing fader and the groove's pad-volume fader become presets. Tracked
+  upstream as [ztk#1911](https://github.com/beetlebugorg/ztk/issues/1911).
 - **No step grid.** A six-row by eight-column grid of velocity cells has no
   view; it is a custom view on either path.
 
