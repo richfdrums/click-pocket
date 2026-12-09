@@ -23,15 +23,17 @@ Then, from the repository root:
 ```sh
 ztcl --allow audio,event,file,channels prototype/ztk/check.tcl
 ztcl --allow audio,event,file,channels prototype/ztk/groove-check.tcl
+ztcl --allow audio,event,file,channels prototype/ztk/click-edit-check.tcl
 ztcl --allow audio,event,file,channels prototype/ztk/groove-edit-check.tcl
 ```
 
 The tests render with `-device offline`, so they need no sound card and give
 the same frames on every platform. The output is one line per assertion:
-`27 tests, 0 failed` for the click, `79 tests, 0 failed` for the groove, and
-`95 tests, 0 failed` for the editing model. The groove suite writes three small
-WAVs for its velocity-layer test and removes them again; the editing suite is
-pure and needs no device.
+`27 tests, 0 failed` for the click, `79 tests, 0 failed` for the groove,
+`62 tests, 0 failed` for the click's editing model, and `111 tests, 0 failed`
+for the groove's. The groove suite writes three small WAVs for its
+velocity-layer test and removes them again; both editing suites are pure and
+need no device.
 
 ## Hear it
 
@@ -186,6 +188,9 @@ set cfg [groove::clearRow $cfg $pad]
 set cfg [groove::setBars $cfg 2]            ;# 2 repeats bar 1; 1 keeps bar 1
 set cfg [groove::setResolution $cfg 4]      ;# nearest step; harder wins a tie
 set cfg [groove::setMeter $cfg {6 8}]       ;# keep bar and pulse; drop past the end
+set cfg [groove::setPadVolume $cfg $pad 0.6]
+set cfg [groove::setPadSound $cfg $pad $hat 1]
+set cfg [groove::setSwing $cfg 0.667]
 ```
 
 | ClickPocket (`Groove.swift`) | `groove.tcl` |
@@ -196,6 +201,7 @@ set cfg [groove::setMeter $cfg {6 8}]       ;# keep bar and pulse; drop past the
 | `setBars` | `groove::setBars` |
 | `setResolution` | `groove::setResolution` |
 | `setMeter` | `groove::setMeter` |
+| `Pad.volume` / `Pad.sound` | `groove::setPadVolume` / `groove::setPadSound` |
 | `offset(ofStep:)` / `nearestStep(to:)` | `groove::stepOffset` / `groove::nearestStep` |
 | `resolutions(for:)` / `resolutionLabel(_:in:)` | `groove::resolutions` / `groove::resolutionLabel` |
 
@@ -209,9 +215,26 @@ Three details match the Swift exactly:
 - **A meter change keeps each hit's bar and pulse** and drops the ones past the
   new bar's end; going to two bars repeats bar 1, and going back keeps bar 1.
 
-`groove-edit-check.tcl` adds 95 offline tests over those functions, including
-the Swift rounding on a tie and the wrap of `nearestStep` at the end of the
-cycle.
+`groove-edit-check.tcl` adds 111 offline tests over those functions, including
+the Swift rounding on a tie, the wrap of `nearestStep` at the end of the
+cycle, and the pad volume and sound setters.
+
+### Editing the click
+
+`click.tcl` ports `BasicClick.swift`'s editing methods the same way:
+
+```tcl
+set cfg [click::cycleLevel $cfg $pulse]      ;# accent → normal → ghost → mute → accent
+set cfg [click::setGrouping $cfg {3 2 2}]    ;# an order the meter offers
+set cfg [click::setSubdivision $cfg 4]       ;# only one the meter offers
+set cfg [click::setMeter $cfg {7 8}]         ;# defaults the grouping and levels
+set cfg [click::setSwing $cfg 0.667]
+```
+
+A meter change resets the grouping and accents to its defaults and turns an
+unoffered subdivision **off** — it does not pick the nearest one, which is what
+the groove does with its resolution. The click's 62 tests pin that difference
+and the rest of the labels and offer tables.
 
 ## The TRACKS shape
 
@@ -234,35 +257,53 @@ with the steps.
 `screen.tcl` is a 360 by 640 canvas with two surfaces, a Click and a Groove,
 switched from the top:
 
-- **Click**: the beat numeral.
+- **Click**: the beat numeral and a dot for each pulse. Tap a dot to cycle it
+  accent → normal → ghost → mute; the dot the listener hears lights up. The
+  meter button cycles the common signatures, the subdivision button cycles the
+  ones the meter offers, and a grouping button appears for 5, 7, and 9 (and the
+  other odd /8 and /16 meters) to change the 2s and 3s.
 - **Groove**: the six-pad step grid. Tap a step to cycle it empty → hard →
   medium → soft → empty; the meter, resolution, and bars buttons edit the grid
   through `groove.tcl`. The playhead outlines the column the listener hears.
-  With two bars, tap the bars button again to show Bar 2.
-- Under both: tempo `− BPM +`, Tap, and Start/Stop.
+  With two bars, tap the bars button again to show Bar 2. Tap a pad's name to
+  choose the pad (twice to clear its row), then its sound button and volume
+  fader edit that pad.
+- Under both: a swing fader when the steps can swing, tempo `− BPM +`, Tap, and
+  Start/Stop.
 
 ```sh
 ztk --allow audio,event,file,channels prototype/ztk/screen.tcl
 ztk --allow audio,event,file,channels prototype/ztk/screen.tcl groove  ;# open on the grid
 ```
 
-The numeral and the playhead are the audible beat, not the scheduler's:
-`ztk::game loop -draw` reads `ztcl::audio position -heard $pattern` on each
-display frame, which gives `bar`, `beat`, and `step` after the device's render
-lead. A tempo change while playing uses `ztcl::audio tempo … -bar 1`, and a
-step edit while playing restarts the grid on the next bar so the beat stays
-even.
+The numeral, the lit dot, and the playhead are the audible beat, not the
+scheduler's: `ztk::game loop -draw` reads `ztcl::audio position -heard $pattern`
+on each display frame, which gives `bar`, `beat`, and `step` after the device's
+render lead. A tempo change while playing uses `ztcl::audio tempo … -bar 1`.
+
+An edit while playing goes to the running pattern without a restart when the
+step count stays the same:
+
+- a step, a beat level, a pad sound or volume, or swing is a
+  `ztcl::audio configure $pattern -tracks …` (the reference applies `-tracks` at
+  the next step, with no hit played twice) or `-swing` (the next bar);
+- a meter, resolution, or bars change changes the step count, which a live
+  `-tracks` refuses, so that case stops the pattern and starts the new one on
+  the next bar.
 
 A headless smoke test, with no sound card:
 
 ```sh
 ztk --headless --allow audio,event,file,channels prototype/ztk/screen.tcl test
-# 10 checks, 0 failed
+# 25 checks, 0 failed
 ```
 
-It starts the click offline and checks bar 2 beat 1; cycles and edits a groove
-step; changes the resolution and the tempo; starts the groove and reads the
-playhead; edits while playing; then switches back to Click, which stops.
+It starts the click offline and checks bar 2 beat 1; makes a live level edit
+and checks the pattern id and tracks; changes the meter, subdivision, and
+swing; cycles and edits a groove step; changes the resolution, swing, pad
+sound, pad volume, and tempo; starts the groove and reads the playhead; makes a
+live step edit and a next-bar resolution edit; switches back to Click, which
+stops; and clears a pad row.
 
 In the iPhone Simulator:
 
@@ -283,7 +324,7 @@ smoke test, and `screen-ios-groove.tcl` opens on the grid.
 ztk --allow audio,event --ios --device "iPhone 17" --yes \
     prototype/ztk/screen-ios-test.tcl \
     prototype/ztk/screen.tcl prototype/ztk/click.tcl prototype/ztk/groove.tcl
-# 10 checks, 0 failed
+# 25 checks, 0 failed
 ```
 
 The 360 by 640 canvas scales to the phone with `game view -fit letterbox`.
@@ -313,7 +354,7 @@ The groove suite adds:
 - Choke: a 400 ms hit is cut by a later hit in its group, and kept without it.
 - Velocity layers by step gain at a quiet pad, and byte-identical renders.
 
-The editing suite adds:
+The groove editing suite adds:
 
 - The velocity cycle in both directions, plus `setHit` and `clearRow`.
 - Every resolution label a meter can show.
@@ -322,8 +363,20 @@ The editing suite adds:
   triplets, and the refusals.
 - Meter: shorten (drop past the end), lengthen (new steps empty), and a meter
   that forces the nearest resolution.
+- Pad volume and pad sound, with their refusals and the track's gain and choke.
 - Step offsets for straight and swung 8ths and 16ths and for triplets, the
   nearest step with its wrap at the end of the cycle, and `stepAt` clamping.
+
+The click editing suite adds:
+
+- The level cycle accent → normal → ghost → mute → accent.
+- Every subdivision label and the options each meter offers.
+- Groupings: 6/8 as 3+3, 9/8 and 7/8 as every order of 2s and 3s, and the
+  refusals.
+- Subdivision changes and refusals.
+- Meter: defaults reset, carrying a subdivision only when the new meter offers
+  it, and an unoffered one turning **off** (not the nearest).
+- Swing range, and that every edited click still spans the right step count.
 
 The onset detector reads the rise of the envelope, so it lands 1 to 3 frames
 after the scheduled frame; the tests allow 8 frames (0.17 ms). The beat
@@ -331,8 +384,8 @@ callback and the frame positions are exact.
 
 ## Verified on beta.14
 
-- The 27 click tests pass unchanged, the 79 groove tests pass, and the 95
-  editing tests pass.
+- The 27 click tests pass unchanged, the 79 groove tests pass, and the 62
+  click-editing and 111 groove-editing tests pass.
 - `load -layers` round-robins the recordings of a layer and picks the layer
   from the step's gain, independent of the track's `-gain`.
 - `-choke GROUP` cuts a sustained hit when a later hit shares the group.
@@ -344,20 +397,24 @@ callback and the frame positions are exact.
   fills the CoreAudio table. The real clock keeps the event loop alive, so a
   test script should end with `exit`.
 - `screen.tcl` runs on macOS with the headless backend, and in the iPhone 17
-  Simulator (iOS 27): the click smoke test reads bar 2 beat 1, and the groove
-  test plays, edits, and reads the playhead, in both.
+  Simulator (iOS 27): the 25-check smoke test passes in both.
+- A live `configure $pattern -tracks …` applies at the next step and keeps the
+  pattern's clock; a cycles-of-different-length swap is refused
+  (`bad tracks: a cycle of 16 steps must stay 8 steps`).
 - In the Simulator the script needs `--allow audio,event`; without it the app
   has no `ztcl::audio`.
 
 ## What is left
 
-- **The screen**: `screen.tcl` now has the click, the six-pad grid, tempo
-  editing, and the mode toggle, on the Tk canvas. Next are the native iOS
-  controls (the canvas is the portable path), swing and a pad-volume editor, and
-  a live pattern swap so an edit while playing need not restart on a bar line.
+- **The screen**: `screen.tcl` has both surfaces, the beat dots, the grid, the
+  pad editors, swing, tempo, and the mode toggle, on the Tk canvas. Next are
+  the native iOS controls (the canvas is the portable path).
 - **A phone**: the Simulator path works. An app on hardware needs an Apple
   Development identity and a provisioning profile (`ZTK_IOS_SIGN_IDENTITY`,
   `ZTK_IOS_PROFILE`), and the audio still wants a real device test: latency,
   the background session, and the route changes.
 - **Samples**: `SoundBank` decodes CAF today. ztcl's `load` reads WAV on every
   host, CAF on iOS and macOS, and MP3/AAC/Ogg through the host decoder.
+- **Live shape edits**: a meter, resolution, or bars change restarts on the next
+  bar because a live track must keep its step count. A true crossfade of a
+  different-length cycle would need an engine addition.

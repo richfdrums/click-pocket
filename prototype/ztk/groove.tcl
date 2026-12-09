@@ -334,6 +334,49 @@ proc groove::clearRow {cfg pad} {
     return [dict set cfg -hits $rows]
 }
 
+# groove::pad CONFIG PAD -- the {SOUND VOLUME CHOKE} of one pad, or "" when
+# the pad is outside the six.
+proc groove::pad {cfg pad} {
+    set pads [dict get $cfg -pads]
+    if {$pad < 0 || $pad >= [llength $pads]} { return "" }
+    return [lindex $pads $pad]
+}
+
+# groove::setPadVolume CONFIG PAD VOLUME -- one pad's volume (0 to 1). The
+# sound and the choke group stay; an out-of-range volume or a pad outside the
+# six leaves the config unchanged.
+proc groove::setPadVolume {cfg pad volume} {
+    set pads [dict get $cfg -pads]
+    if {$pad < 0 || $pad >= [llength $pads]} { return $cfg }
+    if {![string is double -strict $volume] || $volume < 0 || $volume > 1} {
+        return $cfg
+    }
+    lassign [lindex $pads $pad] sound old choke
+    lset pads $pad [list $sound $volume $choke]
+    return [dict set cfg -pads $pads]
+}
+
+# groove::setPadSound CONFIG PAD SOUND ?CHOKE? -- one pad's sound and choke
+# group, with its volume kept.
+proc groove::setPadSound {cfg pad sound {choke 0}} {
+    set pads [dict get $cfg -pads]
+    if {$pad < 0 || $pad >= [llength $pads]} { return $cfg }
+    if {$sound eq ""} { return $cfg }
+    if {![string is integer -strict $choke] || $choke < 0 || $choke > 65535} {
+        return $cfg
+    }
+    lset pads $pad [list $sound [lindex [lindex $pads $pad] 1] $choke]
+    return [dict set cfg -pads $pads]
+}
+
+# groove::setSwing CONFIG R -- a swing ratio in BasicClick.swingRange.
+proc groove::setSwing {cfg r} {
+    lassign $::groove::swingRange low high
+    if {![string is double -strict $r] || $r < $low || $r > $high} { return $cfg }
+    dict set cfg -swing $r
+    return $cfg
+}
+
 # groove::setBars CONFIG N -- Groove.setBars: going to 2 bars repeats bar 1;
 # going back to 1 keeps bar 1.
 proc groove::setBars {cfg newBars} {

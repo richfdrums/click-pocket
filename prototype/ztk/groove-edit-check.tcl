@@ -299,6 +299,42 @@ proc test-step-at {} {
     check::eq [groove::stepAt $r4 0.5] 2 "a half pulse is step 2 at 16ths"
 }
 
+# ---------------------------------------------------------------- pads
+
+proc test-pads {} {
+    puts "\n-- pads"
+
+    set c [cfg]
+    check::eq [groove::pad $c 0] [list sound0 1.0 0] "pad 0 reads its sound, volume, and choke"
+    check::eq [groove::pad $c 9] "" "a pad outside the six reads empty"
+
+    set v [groove::setPadVolume $c 1 0.4]
+    check::eq [groove::pad $v 1] [list sound1 0.4 0] "setPadVolume sets the volume"
+    check::eq [groove::pad $v 0] [list sound0 1.0 0] "and leaves the other pads"
+    check::ok [expr {[groove::setPadVolume $c 1 1.5] eq $c}] "a volume above 1 is refused"
+    check::ok [expr {[groove::setPadVolume $c 1 -0.1] eq $c}] "a volume below 0 is refused"
+    check::ok [expr {[groove::setPadVolume $c 9 0.5] eq $c}] "a pad outside the six is refused"
+
+    set s [groove::setPadSound $c 2 soundA 3]
+    check::eq [groove::pad $s 2] [list soundA 1.0 3] "setPadSound sets the sound and the choke"
+    check::eq [groove::pad $s 0] [list sound0 1.0 0] "and leaves the other pads"
+    check::ok [expr {[groove::setPadSound $c 2 {} 0] eq $c}] "an empty sound is refused"
+    check::ok [expr {[groove::setPadSound $c 2 soundA 70000] eq $c}] \
+        "a choke above 65535 is refused"
+
+    # The track carries the pad volume as -gain and the choke group.
+    set tracks [groove::padTracks $s]
+    lassign [lindex $tracks 2] spec steps
+    check::ok [expr {[lsearch -exact $spec -choke] >= 0 && [lsearch -exact $spec 3] >= 0}] \
+        "the changed pad's track carries its choke"
+    check::ok [expr {[lsearch -exact $spec -gain] >= 0}] "and its gain"
+
+    # A swing setter validates the range.
+    check::eq [dict get [groove::setSwing $c 0.667] -swing] 0.667 "setSwing takes a triplet feel"
+    check::ok [expr {[groove::setSwing $c 0.4] eq $c}] "0.4 is below the range"
+    check::ok [expr {[groove::setSwing $c 0.8] eq $c}] "0.8 is above the range"
+}
+
 # ---------------------------------------------------------------- shape
 
 proc test-shape {} {
@@ -329,6 +365,7 @@ test-meter
 test-offset
 test-nearest
 test-step-at
+test-pads
 test-shape
 
 puts "\n[expr {${::check::pass} + ${::check::fail}}] tests, ${::check::fail} failed"

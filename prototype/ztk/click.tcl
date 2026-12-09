@@ -144,6 +144,144 @@ proc click::levels {meter grouping} {
     return $out
 }
 
+# ---------------------------------------------------------------- editing
+#
+# These mirror BasicClick.swift's editing methods. A click config is a plain
+# dict, so each takes one and returns a new one instead of mutating it:
+#
+#   set cfg [click::cycleLevel $cfg 2]
+#
+# The Swift resets the grouping and levels on a meter change, keeps the
+# subdivision only when the new meter offers it, and cycles a beat through
+# accent → normal → ghost → mute → accent.
+
+# click::validMeter METER -- Meter.beatRange and Meter.units.
+proc click::validMeter {meter} {
+    lassign $meter beats unit
+    return [expr {[llength $meter] == 2
+        && [string is integer -strict $beats] && $beats >= 1 && $beats <= 16
+        && $unit in {2 4 8 16}}]
+}
+
+# click::subdivisions METER -- Subdivision.options(for:): /2 and /4 offer all,
+# /8 only 16ths, and /16 none.
+proc click::subdivisions {meter} {
+    lassign $meter beats unit
+    switch -- $unit {
+        2 - 4 { return {1 2 3 4} }
+        8     { return {1 2} }
+        default { return {1} }
+    }
+}
+
+# click::subdivisionLabel N METER -- Subdivision.label(in:).
+proc click::subdivisionLabel {n meter} {
+    lassign $meter beats unit
+    switch -- $n {
+        1 { return Off }
+        3 { return Triplets }
+        default {
+            switch -- [expr {$unit * $n}] {
+                4  { return Quarters }
+                8  { return 8ths }
+                16 { return 16ths }
+                default { return 32nds }
+            }
+        }
+    }
+}
+
+# click::swings N -- Subdivision.swings: 2 and 4 steps have an off-beat.
+proc click::swings {n} {
+    return [expr {$n == 2 || $n == 4}]
+}
+
+# click::compositions N -- Meter.compositions(of:): every order of 2s and 3s
+# that fills N pulses.
+proc click::compositions {n} {
+    if {$n == 0} { return [list {}] }
+    set out {}
+    foreach part {2 3} {
+        if {$part <= $n} {
+            foreach rest [click::compositions [expr {$n - $part}]] {
+                lappend out [linsert $rest 0 $part]
+            }
+        }
+    }
+    return $out
+}
+
+# click::groupings METER -- Meter.groupings: nothing for /4, the default for an
+# even or short grouped meter, and every composition for 5 and up odd.
+proc click::groupings {meter} {
+    lassign $meter beats unit
+    if {$unit < 8} { return {} }
+    if {$beats % 2 == 1 && $beats >= 5} { return [click::compositions $beats] }
+    return [list [click::defaultGrouping $beats $unit]]
+}
+
+# click::setMeter CONFIG METER -- a new meter resets the grouping and accents to
+# its defaults, and turns off a subdivision it does not offer.
+proc click::setMeter {cfg newMeter} {
+    if {![click::validMeter $newMeter]} { return $cfg }
+    if {$newMeter eq [dict get $cfg -meter]} { return $cfg }
+    lassign $newMeter beats unit
+    set grouping [click::defaultGrouping $beats $unit]
+    dict set cfg -meter $newMeter
+    dict set cfg -grouping $grouping
+    dict set cfg -levels [click::levels $newMeter $grouping]
+    if {[dict get $cfg -subdivision] ni [click::subdivisions $newMeter]} {
+        dict set cfg -subdivision 1
+    }
+    return $cfg
+}
+
+# click::setGrouping CONFIG GROUPING -- an offered grouping, with the accents
+# its group starts imply.
+proc click::setGrouping {cfg newGrouping} {
+    if {$newGrouping eq [dict get $cfg -grouping]} { return $cfg }
+    if {$newGrouping ni [click::groupings [dict get $cfg -meter]]} { return $cfg }
+    dict set cfg -grouping $newGrouping
+    dict set cfg -levels [click::levels [dict get $cfg -meter] $newGrouping]
+    return $cfg
+}
+
+# click::setSubdivision CONFIG N -- a subdivision the meter offers.
+proc click::setSubdivision {cfg n} {
+    if {$n ni [click::subdivisions [dict get $cfg -meter]]} { return $cfg }
+    dict set cfg -subdivision $n
+    return $cfg
+}
+
+# click::setSwing CONFIG R -- a swing ratio in BasicClick.swingRange.
+proc click::setSwing {cfg r} {
+    lassign $::click::swingRange low high
+    if {![string is double -strict $r] || $r < $low || $r > $high} { return $cfg }
+    dict set cfg -swing $r
+    return $cfg
+}
+
+# click::nextLevel LEVEL -- BeatLevel.next, in allCases order.
+proc click::nextLevel {level} {
+    switch -- $level {
+        accent { return normal }
+        normal { return ghost }
+        ghost  { return mute }
+        mute   { return accent }
+        default { error "bad level \"$level\": must be accent, normal, ghost, or mute" }
+    }
+}
+
+# click::cycleLevel CONFIG PULSE -- the click after one tap of a beat:
+# accent → normal → ghost → mute → accent. A pulse outside the bar leaves it.
+proc click::cycleLevel {cfg pulse} {
+    set levels [dict get $cfg -levels]
+    if {$pulse < 0 || $pulse >= [llength $levels]} { return $cfg }
+    lset levels $pulse [click::nextLevel [lindex $levels $pulse]]
+    dict set cfg -levels $levels
+    return $cfg
+}
+
 # click::swing R -- ClickPocket's off-step ratio to ztcl's delay: 2*(r-0.5).
 #
 # ClickPocket stores where the off-step falls in its pair (0.5 straight, 0.667
