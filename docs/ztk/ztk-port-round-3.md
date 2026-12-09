@@ -112,7 +112,7 @@ STEPS pairs, as a dict" is accurate but easy to read the other way.
 | --- | --- | --- |
 | 1 | Two-bar patterns | **Answered.** A track can hold several whole bars; a shorter track repeats inside the cycle of the longest one. One pattern, no alternation. |
 | 2 | Per-track choke | **Answered.** `[list $open -choke 1 -gain 0.6] {. . . . . . . X}`. |
-| 3 | Sample formats | **Answered.** WAV decoded in ztcl on every host; CAF on iOS and macOS; MP3, AAC, and Ogg through the host decoder; `-device offline` is WAV only. |
+| 3 | Sample formats | **Answered by the reference, not by the release.** The reference says WAV is decoded in ztcl on every host, CAF on iOS and macOS, and MP3, AAC, and Ogg through the host decoder. Measured later, every released beta through beta.16 loads WAV only; the host decoder is on `main` (ztcl#2058). See [`ztk-status-2026-12-09.md`](ztk-status-2026-12-09.md). |
 | 4 | Swing mapping | **Answered and tested.** `-swing = 2 × (r − 0.5)`. |
 | 5 | Display-frame callback | **Open.** ztk#660. The numeral still wants `position -heard` at display rate. |
 | 6 | Background bundle key | **Open.** Stage 4, ztcl#1141. `configure -nowplaying` is in the surface, but background audio and the `UIBackgroundModes` key are not. |
