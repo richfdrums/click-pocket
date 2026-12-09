@@ -10,10 +10,10 @@
 # the status. It drives the same click.tcl model as the canvas screen, with
 # the same live-swap rule.
 #
-# It is a companion, not a replacement: UIKit has no slider (so swing and pad
-# volume are presets here, not a fader) and no step grid, and the groove's six
-# pads would be a custom view either way. The canvas stays the portable path;
-# see README "Native iOS controls".
+# It is a companion, not a replacement: ztk::ios has no slider wrapper for
+# UISlider in beta.16 (so swing and pad volume are presets here, not a fader)
+# and no step grid, and the groove's six pads would be a custom view either
+# way. The canvas stays the portable path; see README "Native iOS controls".
 #
 # A headless test, with the fake native views:
 #
