@@ -608,6 +608,9 @@ callback and the frame positions are exact.
   (`bad tracks: a cycle of 16 steps must stay 8 steps`).
 - In the Simulator the script needs `--allow audio,event`; without it the app
   has no `ztcl::audio`.
+- On an iPhone 15 Plus (iOS 27), with the stopgaps of "On an iPhone": the
+  click's timing sounds right by ear, and plugging headphones in or pulling
+  them out while it plays moves the sound with no stop or glitch.
 
 ## What is left
 
@@ -617,8 +620,8 @@ callback and the frame positions are exact.
   controls".
 - **A phone**: the app runs and plays on an iPhone 15 Plus (see "On an
   iPhone"), with two stopgaps: padded segments, and Silent mode off. The
-  audio still wants the device checks: latency, the locked screen, a call,
-  and the route changes. The locked screen waits on ztcl's stage 4.
+  timing and a headphone route change pass by ear; a call and the locked
+  screen are left, and the locked screen waits on ztcl's stage 4.
 - **Samples**: `SoundBank` decodes CAF today. Every released beta's `load`
   reads WAV only, so the shipped ALAC CAF convert to WAV
   (`convert-samples.sh`), and the kit plays. The host decoder for CAF, MP3,
