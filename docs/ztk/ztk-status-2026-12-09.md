@@ -81,7 +81,7 @@ slider wrapper would remove the first gap above.
 
 ## Where the work is
 
-- `feat/ztk-port`: the prototype and its tests, at the commits after
-  `451819f`. Not proposed for merge; this stays an exploration.
+- `feat/ztk-port`: the prototype and its tests. Not proposed for merge; this
+  stays an exploration.
 - The screenshots are `click3.png` / `groove3.png` (canvas, macOS) and a
   Simulator capture of the native screen, kept out of the repo.
