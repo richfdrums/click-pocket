@@ -416,7 +416,8 @@ Two limits decide the question:
 
 - **No slider.** UIKit has `UISlider`, but `ztk::ios` has no wrapper for it in
   beta.16, so swing is four presets and the groove's pad volume cannot be a
-  fader. The canvas draws a continuous fader today.
+  fader. The canvas draws a continuous fader today. The wrapper is tracked
+  upstream as [ztk#1911](https://github.com/beetlebugorg/ztk/issues/1911).
 - **No step grid.** There is no view for a six-row by eight-column grid of
   velocity cells. It would be a custom view either way.
 
