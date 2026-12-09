@@ -3,13 +3,14 @@
 #   ztk run              the screen on this computer
 #   ztk run groove       open on the groove grid
 #   ztk run test         the 25-check smoke test
-#   ztk --ios run        the screen in the iOS Simulator
+#   ztk --ios run        the Simulator (not in beta.16; see README)
 #   ztk bundle           an app for this computer
 #
 # The capabilities are baked in here, so no command needs --allow.
 format   1
 kind     app
 name     click-pocket
+id       local.clickpocket.ztk
 version  0.1.0
 tcl      9.1
 main     screen.tcl

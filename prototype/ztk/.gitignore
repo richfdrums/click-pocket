@@ -1,2 +1,5 @@
 # ztk bundle writes the app here, next to the scripts.
 *.app
+*.ipa
+# The device build of README "On an iPhone".
+build-ios/

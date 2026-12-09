@@ -77,6 +77,44 @@ Four limits of beta.16:
 - `ztk test` gives a test file no `ztcl::audio`, so the suites stay ztcl
   scripts and the project has no `tests` key.
 
+## On an iPhone
+
+The project's id is `local.clickpocket.ztk`, so the app installs next to the
+Swift ClickPocket (`local.clickpocket.app`) and does not replace it. Signing
+uses the same Apple Development certificate as the Swift app, and a profile
+that covers the id: building any Xcode app with that id once (automatic
+signing, `xcodebuild -allowProvisioningUpdates`) makes one in
+`~/Library/Developer/Xcode/UserData/Provisioning Profiles`. The team's
+wildcard profile ("iOS Team Provisioning Profile: *") works, because the app
+claims no special entitlement.
+
+On beta.16 the bundled app does not start on our iPhone 15 Plus until its
+segments are padded to whole pages (`pad-segments.py`, below;
+[ztk#1926](https://github.com/beetlebugorg/ztk/issues/1926) has the details). From `prototype/ztk`, with `PROFILE` the profile file and
+`DEVICE` the phone's id from `xcrun devicectl list devices`:
+
+```sh
+ztk bundle --target aarch64-ios -o ClickPocket.ipa \
+    --ios-identity "Apple Development" --ios-profile "$PROFILE" --yes
+rm -rf build-ios && mkdir build-ios && unzip -q ClickPocket.ipa -d build-ios
+python3 pad-segments.py build-ios/Payload/click-pocket.app/click-pocket
+codesign -d --entitlements - --xml build-ios/Payload/click-pocket.app \
+    > build-ios/entitlements.plist
+codesign -f -s "Apple Development" --entitlements build-ios/entitlements.plist \
+    build-ios/Payload/click-pocket.app
+xcrun devicectl device install app --device "$DEVICE" build-ios/Payload/click-pocket.app
+xcrun devicectl device process launch --device "$DEVICE" local.clickpocket.ztk
+```
+
+If the launch fails right after the install, unlock the phone and launch
+again.
+
+**Turn Silent mode off.** ztcl plays in the audio session the app has, and
+iOS's default session is muted by Silent mode; the Swift app sets
+`.playback`, which is not. The category is part of ztcl's stage 4 (ztcl#1141),
+and so is sound under a locked screen: `UIBackgroundModes` `audio` is in the
+Info.plist, but iOS keeps only a playback session going in the background.
+
 ## Hear it
 
 On beta.16 the live device plays on macOS and iOS, so you can drive it
@@ -577,10 +615,10 @@ callback and the frame positions are exact.
   `ztk::ios` views (13 checks on real UIKit). The canvas stays the supported
   portable path because there is no slider and no step grid; see "Native iOS
   controls".
-- **A phone**: the Simulator path works. An app on hardware needs an Apple
-  Development identity and a provisioning profile (`ZTK_IOS_SIGN_IDENTITY`,
-  `ZTK_IOS_PROFILE`), and the audio still wants a real device test: latency,
-  the background session, and the route changes.
+- **A phone**: the app runs and plays on an iPhone 15 Plus (see "On an
+  iPhone"), with two stopgaps: padded segments, and Silent mode off. The
+  audio still wants the device checks: latency, the locked screen, a call,
+  and the route changes. The locked screen waits on ztcl's stage 4.
 - **Samples**: `SoundBank` decodes CAF today. Every released beta's `load`
   reads WAV only, so the shipped ALAC CAF convert to WAV
   (`convert-samples.sh`), and the kit plays. The host decoder for CAF, MP3,
