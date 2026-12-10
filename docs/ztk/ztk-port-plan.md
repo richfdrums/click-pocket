@@ -58,7 +58,7 @@ ztk come from its docs and from a build of `main` at `3363ad30`
 Stem Studio import is off by default in the Swift app (`CLICKPOCKET_STEM_STUDIO`)
 because Stem Studio is not released. It can come last.
 
-## One decision first: the screen
+## The screen: the canvas (decided 2026-12-10)
 
 The prototype has two screens. The plan needs one:
 
@@ -73,15 +73,18 @@ The prototype has two screens. The plan needs one:
   The main screens stay canvas, and the sheets (library, sounds, meter) can be
   native lists and pickers.
 
-Our recommendation is the canvas for every main screen, with native sheets
-where a list or a picker is better. The themes are a large part of the app's
-look, and only the canvas can draw them. This is your decision.
+**Decision: the canvas.** The goal is a port as close to the Swift app as
+possible. The Swift app's main screens are custom, themed controls, and only
+the canvas can draw them. Its sheets (meter, sounds, library, themes) are iOS
+lists and forms tinted with the theme, with swipe actions and touch-and-hold
+menus. `ztk::ios::ListScreen` has swipe actions, so the sheets may become
+native lists; we decide that when we build them.
 
 ## The order of the work
 
 Each step ends with an app that installs on the phone, as in the Swift plan.
 
-1. **The app shell.** Decide the screen. Start at 100 BPM, take any N/D meter,
+1. **The app shell.** The canvas screen. Start at 100 BPM, take any N/D meter,
    and restore the last state on launch (`ztcl::json` in `tk appdata`).
 2. **Sounds.** Port `Synth.swift` (click sounds and the electronic kit) to Tcl.
    Load the sampled kit and percussion with `load -layers`. Add the sound per
@@ -103,6 +106,9 @@ Steps 1 to 5 need nothing new from ztk. Steps 3, 5, and 7 have the questions
 below.
 
 ## Questions for Jeremy
+
+Filed as [ztk#2140](https://github.com/beetlebugorg/ztk/issues/2140) on
+2026-12-10.
 
 1. **Keep the screen awake.** Is there a way to set `isIdleTimerDisabled` for
    the full screen?
