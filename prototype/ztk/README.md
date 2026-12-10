@@ -665,8 +665,8 @@ Built from source on 2026-12-10 (ztcl pinned at 3d0a2a15):
   re-sign.
 - The audio session (ztcl#1141) on the iPhone 15 Plus (iOS 27): the click
   plays with Silent mode on and with the screen locked; pulling headphones out
-  stops it; the lock screen shows Now Playing, and its play and pause work. A
-  call is not tested yet.
+  stops it; a phone call stops it, and the status says "stopped by a call or
+  an alarm"; the lock screen shows Now Playing, and its play and pause work.
 
 ## What is left
 
@@ -677,7 +677,7 @@ Built from source on 2026-12-10 (ztcl pinned at 3d0a2a15):
 - **A phone**: the app runs and plays on an iPhone 15 Plus (see "On an
   iPhone"). On beta.16 it needs two stopgaps, padded segments and Silent mode
   off; ztk `main` needs neither. Timing, headphones, Silent mode, the locked
-  screen, and the lock screen's controls pass; a call is left. After the next
+  screen, a phone call, and the lock screen's controls pass. After the next
   release, `pad-segments.py` and its step go.
 - **Samples**: `SoundBank` decodes CAF today. Every released beta's `load`
   reads WAV only, so the shipped ALAC CAF convert to WAV
