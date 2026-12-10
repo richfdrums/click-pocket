@@ -34,7 +34,7 @@ The tests render with `-device offline`, so they need no sound card and give
 the same frames on every platform. The output is one line per assertion:
 `27 tests, 0 failed` for the click, `79 tests, 0 failed` for the groove,
 `62 tests, 0 failed` for the click's editing model, `111 tests, 0 failed`
-for the groove's, `47 tests, 0 failed` for the sample loader, and `13 checks,
+for the groove's, `48 tests, 0 failed` for the sample loader, and `14 checks,
 0 failed` for the native iOS click. The groove suite writes three small WAVs
 for its velocity-layer test and removes them again; both editing suites are
 pure and need no device; the sample check builds its WAVs in Tcl and needs
@@ -49,7 +49,7 @@ command needs `--allow`. From `prototype/ztk`:
 ```sh
 ztk run                 # the screen
 ztk run groove          # open on the grid
-ztk run test            # the smoke test: 25 checks, 0 failed
+ztk run test            # the smoke test: 32 checks, 0 failed
 ztk bundle              # Click-pocket.app for this Mac
 ```
 
@@ -90,8 +90,10 @@ claims no special entitlement.
 
 On beta.16 the bundled app does not start on our iPhone 15 Plus until its
 segments are padded to whole pages (`pad-segments.py`, below;
-[ztk#1926](https://github.com/beetlebugorg/ztk/issues/1926) has the details). From `prototype/ztk`, with `PROFILE` the profile file and
-`DEVICE` the phone's id from `xcrun devicectl list devices`:
+[ztk#1926](https://github.com/beetlebugorg/ztk/issues/1926) has the details).
+ztk `main` pads them in `ztk bundle` (ztk#1927); see "With ztk from source"
+below. From `prototype/ztk`, with `PROFILE` the profile file and `DEVICE` the
+phone's id from `xcrun devicectl list devices`:
 
 ```sh
 ztk bundle --target aarch64-ios -o ClickPocket.ipa \
@@ -109,11 +111,41 @@ xcrun devicectl device process launch --device "$DEVICE" local.clickpocket.ztk
 If the launch fails right after the install, unlock the phone and launch
 again.
 
-**Turn Silent mode off.** ztcl plays in the audio session the app has, and
-iOS's default session is muted by Silent mode; the Swift app sets
-`.playback`, which is not. The category is part of ztcl's stage 4 (ztcl#1141),
-and so is sound under a locked screen: `UIBackgroundModes` `audio` is in the
-Info.plist, but iOS keeps only a playback session going in the background.
+**On beta.16, turn Silent mode off.** Beta.16's ztcl plays in the audio
+session the app has, and iOS's default session is muted by Silent mode; the
+Swift app sets `.playback`, which is not. ztcl's stage 4 (ztcl#1141, on
+`main`) plays in `playback` by default, so a build from source needs neither
+this nor the padding.
+
+### With ztk from source
+
+The fixes after beta.16 (padded segments, the audio session, the host
+decoder, and the native slider) are on ztk `main`. To build it (Zig 0.17 from
+Homebrew, and Xcode), next to this repo, from the repo root:
+
+```sh
+git clone https://github.com/beetlebugorg/ztk ../ztk
+(cd ../ztk && zig build -Doptimize=ReleaseFast &&
+    zig build runtimes -Doptimize=ReleaseFast \
+        -Druntime-targets=aarch64-ios,aarch64-ios-simulator)
+```
+
+`../ztk/zig-out/bin/ztk` finds the runtimes next to it, and the Homebrew
+`ztk` stays as it is. The device app then needs no padding and no re-sign
+(from `prototype/ztk`):
+
+```sh
+../../../ztk/zig-out/bin/ztk bundle --target aarch64-ios -o ClickPocket.ipa \
+    --ios-identity "Apple Development" --ios-profile "$PROFILE" --yes
+xcrun devicectl device install app --device "$DEVICE" ClickPocket.ipa
+xcrun devicectl device process launch --device "$DEVICE" local.clickpocket.ztk
+```
+
+`screen.tcl` handles the events of the audio session as the Swift app does: a
+call or an alarm, or the output going away (headphones out), stops the click
+and says why in the status line; the lock screen's play, pause, and toggle
+reach Start/Stop; and Now Playing shows "ClickPocket" and a line such as
+`120 BPM · 4/4 · Click`. On beta.16 these calls are caught and do nothing.
 
 ## Hear it
 
@@ -427,7 +459,7 @@ A headless smoke test, with no sound card:
 
 ```sh
 ztk --headless --allow audio,event,file,channels prototype/ztk/screen.tcl test
-# 25 checks, 0 failed
+# 32 checks, 0 failed
 ```
 
 It starts the click offline and checks bar 2 beat 1; makes a live level edit
@@ -435,7 +467,9 @@ and checks the pattern id and tracks; changes the meter, subdivision, and
 swing; cycles and edits a groove step; changes the resolution, swing, pad
 sound, pad volume, and tempo; starts the groove and reads the playhead; makes a
 live step edit and a next-bar resolution edit; switches back to Click, which
-stops; and clears a pad row.
+stops; feeds the events of the audio session by hand (a call, headphones out
+and an interruption after it, a new output, and the lock screen's toggle,
+play, and pause); and clears a pad row.
 
 In the iPhone Simulator:
 
@@ -456,7 +490,7 @@ smoke test, and `screen-ios-groove.tcl` opens on the grid.
 ztk --allow audio,event --ios --device "iPhone 17" --yes \
     prototype/ztk/screen-ios-test.tcl \
     prototype/ztk/screen.tcl prototype/ztk/click.tcl prototype/ztk/groove.tcl
-# 25 checks, 0 failed
+# 32 checks, 0 failed
 ```
 
 The 360 by 640 canvas scales to the phone with `game view -fit letterbox`.
@@ -466,11 +500,12 @@ The 360 by 640 canvas scales to the phone with `game view -fit letterbox`.
 ztk ships UIKit views: `ztk::ios::Screen`, `Label`, `Button`, `Segmented`,
 `Switch`, `Picker`, `TextField`, `TextView`, `Image`, `Stack`,
 `NavigationStack`, `TabScreen`, `ListScreen`, `Alert`, `DatePicker`, and
-`TkScreen` to put the Tk window under a native bar. They exist only in an iOS
+`TkScreen` to put the Tk window under a native bar. ztk `main` adds `Slider`
+(ztk#1911, after beta.16). They exist only in an iOS
 app; `--fake-native ios` gives fake views for a desktop test.
 
 `screen-native-ios.tcl` is the click on those views: a label for the beat
-numeral, segmented controls for meter, subdivision, and swing presets, tempo
+numeral, segmented controls for meter and subdivision, a slider for swing, tempo
 `−`/`+` buttons, Tap, Start/Stop, and a status label. It drives the same
 `click.tcl` model and the same live-swap rule as the canvas.
 
@@ -478,21 +513,24 @@ numeral, segmented controls for meter, subdivision, and swing presets, tempo
 # Fake views, on the desktop:
 ztk --headless --fake-native ios --allow audio,event,file,channels \
     prototype/ztk/screen-native-ios.tcl test
-# 13 checks, 0 failed
+# 14 checks, 0 failed
 
 # Real UIKit, in the Simulator:
 ztk --allow audio,event --ios --device "iPhone 17" --yes \
     prototype/ztk/screen-native-ios-test.tcl \
     prototype/ztk/screen-native-ios.tcl prototype/ztk/click.tcl
-# 13 checks, 0 failed
+# 14 checks, 0 failed
 ```
 
-Two limits decide the question:
+The slider needs ztk `main` (see "With ztk from source"); beta.16 has no
+`slider` kind.
 
-- **No slider.** UIKit has `UISlider`, but `ztk::ios` has no wrapper for it in
-  beta.16, so swing is four presets and the groove's pad volume cannot be a
-  fader. The canvas draws a continuous fader today. The wrapper is tracked
-  upstream as [ztk#1911](https://github.com/beetlebugorg/ztk/issues/1911).
+The two limits were these; one is gone:
+
+- **A slider, since beta.16.** `ztk::ios::Slider`
+  ([ztk#1911](https://github.com/beetlebugorg/ztk/issues/1911), on `main`)
+  wraps `UISlider`. Swing is a slider from 0.5 to 0.75 now, as on the canvas,
+  and the groove's pad volume could be one too.
 - **No step grid.** There is no view for a six-row by eight-column grid of
   velocity cells. It would be a custom view either way.
 
@@ -571,8 +609,8 @@ The native suite adds:
 
 - The 12 views of the click screen, and the empty beat label.
 - The heard clock in the position label (`bar 2 · step 1` at 2.1 s).
-- A swing preset swaps the running pattern; a meter change restarts on the
-  next bar and rebuilds the subdivision control.
+- A swing drag swaps the running pattern and names the feel; a meter change
+  restarts on the next bar and rebuilds the subdivision control.
 - Tempo, subdivision, and Start/Stop.
 
 The onset detector reads the rise of the envelope, so it lands 1 to 3 frames
@@ -582,7 +620,7 @@ callback and the frame positions are exact.
 ## Verified on beta.16
 
 - The 27 click tests pass unchanged, the 79 groove tests pass, the 62
-  click-editing and 111 groove-editing tests pass, and the 47 sample tests
+  click-editing and 111 groove-editing tests pass, and the 48 sample tests
   pass.
 - `load -layers` round-robins the recordings of a layer and picks the layer
   from the step's gain, independent of the track's `-gain`.
@@ -602,7 +640,7 @@ callback and the frame positions are exact.
   fills the CoreAudio table. The real clock keeps the event loop alive, so a
   test script should end with `exit`.
 - `screen.tcl` runs on macOS with the headless backend, and in the iPhone 17
-  Simulator (iOS 27): the 25-check smoke test passes in both.
+  Simulator (iOS 27): the 32-check smoke test passes in both.
 - A live `configure $pattern -tracks …` applies at the next step and keeps the
   pattern's clock; a cycles-of-different-length swap is refused
   (`bad tracks: a cycle of 16 steps must stay 8 steps`).
@@ -612,16 +650,35 @@ callback and the frame positions are exact.
   click's timing sounds right by ear, and plugging headphones in or pulling
   them out while it plays moves the sound with no stop or glitch.
 
+## Verified on ztk main (3363ad30)
+
+Built from source on 2026-12-10 (ztcl pinned at 3d0a2a15):
+
+- Every suite passes: 27, 79, 62, 111, and 48 tests; the canvas smoke test
+  (32 checks) headless and in the iPhone 17 Simulator; the native click (14
+  checks) on fake views and on real UIKit in the Simulator, where the swing
+  slider draws.
+- The host decoder (ztcl#2058): a kit CAF, an M4A, and an AIFF load with
+  `-device default`, and the CAF gives the frames of its WAV (168000).
+- `ztk bundle --target aarch64-ios` writes whole-page segments (ztk#1927), so
+  the app starts on the iPhone 15 Plus with no `pad-segments.py` and no
+  re-sign.
+- The audio session (ztcl#1141) on the iPhone 15 Plus (iOS 27): the click
+  plays with Silent mode on and with the screen locked; pulling headphones out
+  stops it; the lock screen shows Now Playing, and its play and pause work. A
+  call is not tested yet.
+
 ## What is left
 
 - **Native iOS controls**: `screen-native-ios.tcl` proves the click on the
-  `ztk::ios` views (13 checks on real UIKit). The canvas stays the supported
-  portable path because there is no slider and no step grid; see "Native iOS
-  controls".
+  `ztk::ios` views (14 checks on real UIKit), with a native swing slider on
+  ztk `main`. The canvas stays the supported portable path because there is no
+  step grid; see "Native iOS controls".
 - **A phone**: the app runs and plays on an iPhone 15 Plus (see "On an
-  iPhone"), with two stopgaps: padded segments, and Silent mode off. The
-  timing and a headphone route change pass by ear; a call and the locked
-  screen are left, and the locked screen waits on ztcl's stage 4.
+  iPhone"). On beta.16 it needs two stopgaps, padded segments and Silent mode
+  off; ztk `main` needs neither. Timing, headphones, Silent mode, the locked
+  screen, and the lock screen's controls pass; a call is left. After the next
+  release, `pad-segments.py` and its step go.
 - **Samples**: `SoundBank` decodes CAF today. Every released beta's `load`
   reads WAV only, so the shipped ALAC CAF convert to WAV
   (`convert-samples.sh`), and the kit plays. The host decoder for CAF, MP3,

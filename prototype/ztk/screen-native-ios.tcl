@@ -5,15 +5,14 @@
 #
 # This is the exploratory answer to "could the screen be native?" It builds a
 # ztk::ios::NavigationStack with a Screen and the views that map to the click:
-# a label for the beat numeral, segmented controls for the meter, subdivision,
-# and swing presets, buttons for tempo, Tap, and Start/Stop, and a label for
-# the status. It drives the same click.tcl model as the canvas screen, with
+# a label for the beat numeral, segmented controls for the meter and
+# subdivision, a slider for swing, buttons for tempo, Tap, and Start/Stop, and
+# a label for the status. It drives the same click.tcl model as the canvas screen, with
 # the same live-swap rule.
 #
-# It is a companion, not a replacement: ztk::ios has no slider wrapper for
-# UISlider in beta.16 (so swing and pad volume are presets here, not a fader)
-# and no step grid, and the groove's six pads would be a custom view either
-# way. The canvas stays the portable path; see README "Native iOS controls".
+# It is a companion, not a replacement: ztk::ios has no step grid, and the
+# groove's six pads would be a custom view either way. The swing slider is
+# ztk::ios::Slider (ztk#1911), which is on ztk main after beta.16. The canvas stays the portable path; see README "Native iOS controls".
 #
 # A headless test, with the fake native views:
 #
@@ -96,9 +95,9 @@ proc native::build {} {
     set ::sub [$::screen add segmented -items {Off 8ths} -selected 1 \
         -command native::pickSub]
 
-    $::screen add label -text "Swing" -font headline
-    set ::swing [$::screen add segmented \
-        -items {Straight Light Triplet Hard} -selected 0 -command native::pickSwing]
+    set ::swingLabel [$::screen add label -text "Swing: Straight" -font headline]
+    set ::swing [$::screen add slider -from 0.5 -to 0.75 -value 0.5 \
+        -command native::pickSwing]
 
     set row [$::screen add stack -axis horizontal -spacing 12]
     set ::minus [$row add button -text "−" -style gray -command native::slower]
@@ -127,9 +126,11 @@ proc native::refresh {} {
     set i [lsearch -exact $options $div]
     if {$i >= 0} { $::sub configure -items $labels -selected $i }
 
+    # Set the slider only when the model moved away from it, so a drag is
+    # not fought. UIKit keeps a 32-bit float, hence the tolerance.
     set r [dict get $::clickCfg -swing]
-    set i [expr {$r < 0.55 ? 0 : $r < 0.63 ? 1 : $r < 0.70 ? 2 : 3}]
-    $::swing configure -selected $i
+    if {abs([$::swing cget -value] - $r) > 0.001} { $::swing configure -value $r }
+    $::swingLabel configure -text "Swing: [native::swingWord $r]"
 
     $::tempo configure -text "$::bpm BPM"
     $::start configure -text [expr {$::isPlaying ? "Stop" : "Start"}]
@@ -163,11 +164,17 @@ proc native::pickSub {args} {
     native::apply [click::setSubdivision $::clickCfg [lindex $options $index]]
 }
 
-proc native::pickSwing {args} {
-    set ratios {0.500 0.600 0.667 0.720}
-    set index [$::swing cget -selected]
-    if {$index < 0 || $index >= [llength $ratios]} { return }
-    native::apply [click::setSwing $::clickCfg [lindex $ratios $index]]
+# The slider runs this with its value on each change of a drag.
+proc native::pickSwing {value} {
+    native::apply [click::setSwing $::clickCfg [expr {round($value * 1000) / 1000.0}]]
+}
+
+# The same words as the canvas screen's fader.
+proc native::swingWord {r} {
+    if {$r < 0.55} { return Straight }
+    if {$r < 0.63} { return Light }
+    if {$r < 0.70} { return Triplet }
+    return Hard
 }
 
 proc native::faster {args} { native::tempo +5 }
@@ -272,11 +279,13 @@ if {$::argv0 eq "test"} {
 
     # A swing edit swaps live: same pattern id.
     set id $::pattern
-    $::swing invoke 2
+    $::swing invoke 0.667
     update
-    t [expr {$::pattern eq $id}] "a swing preset swaps the running pattern"
+    t [expr {$::pattern eq $id}] "a swing drag swaps the running pattern"
     t [expr {abs([dict get $::clickCfg -swing] - 0.667) < 1e-9}] \
-        "the swing preset sets the ratio"
+        "the swing slider sets the ratio"
+    t [expr {[$::swingLabel cget -text] eq "Swing: Triplet"}] \
+        "the swing label names the feel"
 
     # A meter edit changes the step count, so it restarts.
     set old $::pattern

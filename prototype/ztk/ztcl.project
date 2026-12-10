@@ -2,7 +2,7 @@
 #
 #   ztk run              the screen on this computer
 #   ztk run groove       open on the groove grid
-#   ztk run test         the 25-check smoke test
+#   ztk run test         the 32-check smoke test
 #   ztk --ios run        the Simulator (not in beta.16; see README)
 #   ztk bundle           an app for this computer
 #

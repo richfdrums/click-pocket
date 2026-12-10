@@ -80,6 +80,15 @@ if {[catch {ztcl::audio configure -device default} err]} {
     set ::audioNote ""
 }
 
+# The audio session of iOS (ztcl#1141): a call or an alarm, a lost output
+# (headphones out), and the lock screen come to the engine's -command. As the
+# Swift app does, a call or a lost output stops the click, and the lock screen
+# plays, pauses, and toggles it. The engine pauses its output on the first
+# two; startPlaying starts it again. ztk 1.0.0-beta.16 has no session events
+# and no -nowplaying, so these are caught.
+set ::outputPaused 0
+catch {ztcl::audio configure -command scr::audioEvent}
+
 set accent [ztcl::audio load -wave sine -freq 1500 -length 30 -decay 25 -sustain 0]
 set beat   [ztcl::audio load -wave sine -freq 1000 -length 30 -decay 25 -sustain 0]
 set sub    [ztcl::audio load -wave noise -length 20 -decay 15 -sustain 0]
@@ -446,6 +455,7 @@ proc scr::updateReadouts {} {
     scr::faderDraw pvol $volume
     .c itemconfigure pvolval -text [format %.0f%% [expr {$volume * 100}]]
     .c itemconfigure pvollabel -text "Vol [scr::soundLetter $sound]"
+    scr::nowPlaying
 }
 
 proc scr::applyMode {} {
@@ -671,6 +681,15 @@ proc startPlaying {} {
         setStatus "Start needs an audio output"
         return
     }
+    if {$::outputPaused} {
+        # After a call or a lost output, the output waits for this.
+        if {[ztcl::audio cget -device] eq "default" &&
+                [catch {ztcl::audio configure -device default}]} {
+            setStatus "iOS does not let the click play now"
+            return
+        }
+        set ::outputPaused 0
+    }
     set frame [dict get [ztcl::audio position] frame]
     set ::fpm [scr::framesPerPulse]
     set ::origin $frame
@@ -687,6 +706,7 @@ proc startPlaying {} {
     set ::isPlaying 1
     .c itemconfigure starttext -text "Stop"
     setStatus "playing"
+    scr::nowPlaying
 }
 
 proc stopPlaying {} {
@@ -700,10 +720,52 @@ proc stopPlaying {} {
     .c itemconfigure starttext -text "Start"
     scr::lightBeat -1
     setStatus "stopped"
+    scr::nowPlaying
 }
 
 proc toggle {} {
     if {$::isPlaying} { stopPlaying } else { startPlaying }
+}
+
+# One event of the audio session, as a dict (see the -command note above).
+proc scr::audioEvent {ev} {
+    if {[dict exists $ev interruption]} {
+        if {[dict get $ev interruption] eq "began"} {
+            set ::outputPaused 1
+            # Only the event that stops the click names the cause: headphones
+            # out can come with an interruption just after it.
+            if {$::isPlaying} {
+                stopPlaying
+                setStatus "stopped by a call or an alarm"
+            }
+        }
+    } elseif {[dict exists $ev route]} {
+        if {[dict exists $ev reason] && [dict get $ev reason] eq "old"} {
+            set ::outputPaused 1
+            if {$::isPlaying} {
+                stopPlaying
+                setStatus "stopped: the output went away"
+            }
+        }
+    } elseif {[dict exists $ev remote]} {
+        switch -- [dict get $ev remote] {
+            play   { if {!$::isPlaying} { startPlaying } }
+            pause  { if {$::isPlaying} { stopPlaying } }
+            toggle { toggle }
+        }
+    }
+}
+
+# The lock screen: the same title and line as the Swift app.
+proc scr::nowPlaying {} {
+    if {$::mode eq "groove"} {
+        lassign [dict get $::grooveCfg -meter] beats unit
+        set line "$::bpm BPM · $beats/$unit · Groove"
+    } else {
+        lassign [dict get $::clickCfg -meter] beats unit
+        set line "$::bpm BPM · $beats/$unit · Click"
+    }
+    catch {ztcl::audio configure -nowplaying [list title ClickPocket artist $line]}
 }
 
 # Rebuild the running pattern on the next bar. A grid-shape edit changes the
@@ -949,6 +1011,24 @@ if {[lindex $argv 0] eq "test"} {
     # Switching modes stops playback.
     setMode click
     t [expr {!$::isPlaying}] "switching to Click stops playback"
+
+    # The events of the audio session (ztcl#1141), given by hand.
+    startPlaying
+    scr::audioEvent {interruption began}
+    t [expr {!$::isPlaying && $::outputPaused}] "a call stops the click"
+    scr::audioEvent {remote toggle}
+    t [expr {$::isPlaying && !$::outputPaused}] "the lock screen starts it again"
+    scr::audioEvent {route headphones reason old lead 12}
+    t [expr {!$::isPlaying}] "headphones out stop the click"
+    scr::audioEvent {interruption began}
+    t [expr {[.c itemcget status -text] eq "stopped: the output went away"}] \
+        "an interruption after it keeps the cause \[[.c itemcget status -text]\]"
+    scr::audioEvent {route speaker reason new lead 5}
+    t [expr {!$::isPlaying}] "a new output does not start it"
+    scr::audioEvent {remote play}
+    t [expr {$::isPlaying}] "the lock screen's play starts it"
+    scr::audioEvent {remote pause}
+    t [expr {!$::isPlaying}] "the lock screen's pause stops it"
 
     # Clearing a groove row empties it.
     setMode groove

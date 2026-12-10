@@ -287,7 +287,6 @@ proc test-host {} {
     check::eq [probe $p] "type sound frames 4800 gain 1 length 100" \
         "the default host loads a WAV"
 
-    set decoded 0
     foreach {name head} {
         caf caff
         aiff FORM
@@ -300,19 +299,43 @@ proc test-host {} {
         fconfigure $f -translation binary
         puts -nonewline $f "$head[binary format i 0][binary format i 0]"
         close $f
+        # A header and zeros: beta.16 gives the WAV-only error, and a build
+        # with the host decoder (ztcl#2058) gives its own refusal.
         if {[catch {ztcl::audio load $path} id]} {
-            check::ok [expr {$id eq "not a WAV file of PCM or float, with 1 or 2 channels"}] \
-                "$name: refused with the WAV-only error \[$id\]"
+            check::ok [expr {$id in {
+                "not a WAV file of PCM or float, with 1 or 2 channels"
+                "not a WAV file or an audio file that this host decodes"}}] \
+                "$name: a stub file is refused \[$id\]"
         } else {
-            incr decoded
             check::ok [expr {[lindex [ztcl::audio info $id] 3] > 0}] \
-                "$name: the host decoder loaded it \[[ztcl::audio info $id]\]"
+                "$name: the host decoder loaded a stub \[[ztcl::audio info $id]\]"
             ztcl::audio unload $id
         }
     }
-    if {$decoded == 0} {
-        puts "   this build has no host decoder (released betas are WAV only;"
+
+    # A real sample of the kit, a CAF, against its WAV from convert-samples.sh
+    # (build/samples-wav) when that is there.
+    set root [file join [file dirname [info script]] .. ..]
+    set caf [lindex [lsort [glob -nocomplain \
+        -directory [file join $root ClickPocket Sounds Samples] *.caf]] 0]
+    set wav [file join $root build samples-wav [file rootname [file tail $caf]].wav]
+    if {$caf eq ""} {
+        puts "skip: no kit CAF"
+    } elseif {[catch {ztcl::audio load $caf} id]} {
+        check::ok [expr {$id eq "not a WAV file of PCM or float, with 1 or 2 channels"}] \
+            "a kit CAF: refused with the WAV-only error \[$id\]"
+        puts "   this build has no host decoder (beta.16 is WAV only;"
         puts "   it is on main as ztcl#2058 and comes in the next release)"
+    } elseif {![file exists $wav]} {
+        check::ok [expr {[ztcl::audio cget $id -frames] > 0}] \
+            "a kit CAF decodes \[[ztcl::audio cget $id -frames] frames\]"
+        ztcl::audio unload $id
+    } else {
+        set w [ztcl::audio load $wav]
+        check::eq [ztcl::audio cget $id -frames] [ztcl::audio cget $w -frames] \
+            "a kit CAF decodes to the frames of its WAV"
+        ztcl::audio unload $id
+        ztcl::audio unload $w
     }
 
     ztcl::audio configure -device offline -rate 48000
