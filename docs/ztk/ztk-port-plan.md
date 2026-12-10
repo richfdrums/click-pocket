@@ -38,19 +38,19 @@ ztk come from its docs and from a build of `main` at `3363ad30`
 | Synth click sounds (beep, woodblock, rim, cowbell, hi-hat tick; `Synth.swift`) | Sine and noise only | `load -wave`, or render the PCM in Tcl as `samples-check` does | Medium |
 | Gap click (X bars on, Y off) | In `click.tcl`, not on the screen | `-gap` | Small |
 | Full screen: the beat number, the downbeat flash, dark in the gap | No | Canvas | Medium |
-| Keep the screen awake in full screen (`isIdleTimerDisabled`) | No | Not found in the docs | Ask Jeremy |
+| Keep the screen awake in full screen (`isIdleTimerDisabled`) | No | Not yet: [ztk#2148](https://github.com/beetlebugorg/ztk/issues/2148) | Waits on ztk |
 | The sampled kit and percussion in the groove (`SoundBank`) | In `samples-demo.tcl`, not on the screen | `load -layers`, and CAF with the decoder | Medium |
 | A sound list that plays what you tap | No | | Small |
 | Live pad recording with quantize | No (`groove::nearestStep` is there) | `position -heard` | Medium |
 | The electronic kit (synthesized) | No | As the synth click sounds | Small |
 | Library: save, load, rename, duplicate, delete presets | No | `ztcl::json`, files in `tk appdata` | Medium |
 | The last state restored on launch | No | The same | Small |
-| `presets.json` in the Files app | No | `--ios-plist` can add `UIFileSharingEnabled`; where `tk appdata` lives on iOS is not stated | Ask Jeremy |
+| `presets.json` in the Files app | No | `tk appdata` is `Library/Application Support/app`, which the Files app does not show. A Documents folder: [ztk#2149](https://github.com/beetlebugorg/ztk/issues/2149) | Waits on ztk |
 | Five themes, each with its own controls and fonts | One dark look | Canvas drawing, CSS for widgets, `@font-face` for Orbitron | Large |
-| Your own samples: import files and folders | No | `tk_getOpenFile` copies the files you pick. Picking several files and picking a folder are not stated | Ask Jeremy |
-| Your own samples: copied in with the Files app | No | Needs the Files app folder above | Ask Jeremy |
+| Your own samples: import files and folders | No | `tk_getOpenFile -multiple 1` picks several files. A folder pick: [ztk#2150](https://github.com/beetlebugorg/ztk/issues/2150) | Medium; folders wait on ztk |
+| Your own samples: copied in with the Files app | No | Needs the Documents folder above ([ztk#2149](https://github.com/beetlebugorg/ztk/issues/2149)) | Waits on ztk |
 | Stem Studio import from a `.stemstudio` file | No | `tk_getOpenFile`, `zipfs`, `ztcl::json` | Medium |
-| Stem Studio import from the network (Bonjour, then HTTP) | No | `socket` but no `http` package; no Bonjour browse (`ztcl::device::services` is only in a design table) | Large, and blocked on Bonjour |
+| Stem Studio import from the network (Bonjour, then HTTP) | No | `package require http` with `--allow socket,package`; no Bonjour browse yet ([ztcl#2183](https://github.com/beetlebugorg/ztcl/issues/2183)) | Large, and blocked on Bonjour |
 | The bar picker of an import (`DrumImport.swift`) | No | Pure Tcl | Medium |
 | Audio session: Silent mode, background, calls, headphones, lock screen | Yes, on ztk `main` | ztcl#1141 | None: all five checks pass |
 | iPad layout | No | Canvas `-fit` | Backlog, as in Swift |
@@ -102,22 +102,30 @@ Each step ends with an app that installs on the phone, as in the Swift plan.
    can browse Bonjour.
 9. **iPad.** The backlog, as in Swift.
 
-Steps 1 to 5 need nothing new from ztk. Steps 3, 5, and 7 have the questions
-below.
+Steps 1 to 5 need nothing new from ztk, except that the full screen of step 3
+cannot keep the screen awake until ztk#2148. In step 5 the library lives in
+`tk appdata`; it shows in the Files app after ztk#2149. Step 7 imports single
+files and groups of files now; folders and the Files app wait on ztk#2150 and
+ztk#2149.
 
 ## Questions for Jeremy
 
 Filed as [ztk#2140](https://github.com/beetlebugorg/ztk/issues/2140) on
-2026-12-10.
+2026-12-10. Jeremy answered the same day:
 
-1. **Keep the screen awake.** Is there a way to set `isIdleTimerDisabled` for
-   the full screen?
-2. **The Files app.** Where is `tk appdata` on iOS? Is it the `Documents`
-   folder that `UIFileSharingEnabled` shows in the Files app?
-3. **The document picker.** Can `tk_getOpenFile -multiple 1` pick several files
-   on iOS? Is a folder pick planned?
-4. **Bonjour.** Is `ztcl::device::services` (DNS-SD browse) planned? The Stem
-   Studio network import needs `_stemstudio._tcp`.
-5. **HTTP.** Is there an HTTP client for ztcl, or do we write a small GET over
-   `socket`? The local network also needs `NSLocalNetworkUsageDescription`
-   and `NSAllowsLocalNetworking`, which `--ios-plist` can add.
+1. **Keep the screen awake.** Not in ztk yet. Tracked in
+   [ztk#2148](https://github.com/beetlebugorg/ztk/issues/2148).
+2. **The Files app.** `tk appdata` on iOS is `Library/Application Support/app`,
+   which the Files app does not show. A Documents folder and the keys
+   `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace` are tracked in
+   [ztk#2149](https://github.com/beetlebugorg/ztk/issues/2149).
+3. **The document picker.** `tk_getOpenFile -multiple 1` picks several files on
+   iOS now. A folder pick for `tk_chooseDirectory` is tracked in
+   [ztk#2150](https://github.com/beetlebugorg/ztk/issues/2150).
+4. **Bonjour.** `ztcl::device services` does not exist yet. DNS-SD browse is
+   tracked in [ztcl#2183](https://github.com/beetlebugorg/ztcl/issues/2183).
+5. **HTTP.** The `http` package is built in, but it needs the capability
+   `package`: run with `--allow socket,package --net any` (or a narrower
+   `--net` list). On `main`, `package require http` gives 2.9.8. The local
+   network also needs `NSLocalNetworkUsageDescription` and
+   `NSAllowsLocalNetworking`, which `--ios-plist` can add.
