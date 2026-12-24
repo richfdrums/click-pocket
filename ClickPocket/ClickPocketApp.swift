@@ -13,7 +13,7 @@ struct ClickPocketApp: App {
                 .id(themes.id)
                 .environment(model)
                 .environment(themes)
-                .tint(Theme.brassHi)
+                .tint(Theme.ivory)
                 .foregroundStyle(Theme.ivory)
                 .font(.ui(.body))
                 .preferredColorScheme(Theme.current.light ? .light : .dark)

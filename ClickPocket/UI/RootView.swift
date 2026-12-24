@@ -1,57 +1,80 @@
 import SwiftUI
 
-/// Click or Groove, switched at the top, the library and the theme, and the preset in use under
-/// them. Both modes play through the same engine, tempo and gap.
+/// The frame both modes share: Click or Groove at the top, the preset in use under it, the
+/// mode's own controls in the middle, and the tempo and transport at the bottom. Both play
+/// through the same engine, tempo and gap.
 struct RootView: View {
     @Environment(AppModel.self) private var model
-    @State private var showTheme = false
-    // A `-sheet library` launch argument opens it (for screenshots).
-    @State private var showLibrary = UserDefaults.standard.string(forKey: "sheet") == "library"
+    @Environment(\.dynamicTypeSize) private var textSize
+    // A `-sheet library` (or sounds, or theme) launch argument opens it (for screenshots).
+    @State private var sheet = UserDefaults.standard.string(forKey: "sheet").flatMap(Sheet.init)
+    // A `-surface pads` launch argument opens the groove on the pads (for screenshots).
+    @State private var surface = GrooveView.Surface(rawValue: UserDefaults.standard.string(forKey: "surface")?.capitalized ?? "") ?? .steps
+    @State private var showFullScreen = false
+
+    private enum Sheet: String, Identifiable {
+        case library, sounds, theme
+        var id: String { rawValue }
+    }
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                KeySegmented(selection: Binding(get: { model.mode }, set: { model.setMode($0) }),
-                             options: AppModel.Mode.allCases, label: \.title)
-                Button { showLibrary = true } label: {
-                    // Material Icons' library_music (Apache 2.0): a stack of records.
-                    Image("LibraryMusic").resizable().scaledToFit().frame(width: 20, height: 20)
-                        .frame(width: 40, height: 40)
-                }
-                .buttonStyle(KeyButtonStyle(round: true))
-                .accessibilityLabel("Library")
-                Button { showTheme = true } label: {
-                    Image(systemName: "circle.lefthalf.filled").font(.ui(.body, .semibold)).frame(width: 40, height: 40)
-                }
-                .buttonStyle(KeyButtonStyle(round: true))
-                .accessibilityLabel("Theme")
-            }
-            .padding(.horizontal)
-            .padding(.top, 8)
-            if let preset = model.currentPreset {
-                Button { showLibrary = true } label: {
-                    HStack(spacing: 6) {
-                        Text(preset.name).font(.ui(.subheadline, .semibold)).foregroundStyle(Theme.ivory).lineLimit(1)
-                        if model.isEdited {
-                            Text("edited").font(.ui(.caption)).foregroundStyle(Theme.brassHi)
+        GeometryReader { geo in
+            let metrics = FrameMetrics(height: geo.size.height, largeText: textSize > .large)
+            VStack(spacing: 0) {
+                if metrics.scrolls {
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            top
+                            switch model.mode {
+                            case .click: BasicClickView(frameScrolls: true)
+                            case .groove:
+                                if surface == .steps { GroovePattern(surface: $surface) }
+                                GrooveSettings()
+                            }
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
+                    // The pads never scroll: it would delay hits.
+                    if model.mode == .groove && surface == .pads {
+                        GroovePattern(surface: $surface).padding(.top, 8)
+                    }
+                } else {
+                    top
+                    Group {
+                        switch model.mode {
+                        case .click: BasicClickView(frameScrolls: false)
+                        case .groove: GrooveView(surface: $surface)
+                        }
+                    }
+                    .frame(maxHeight: .infinity, alignment: .top)
                 }
-                .buttonStyle(.plain)
-                .padding(.horizontal)
-                .padding(.top, 6)
-                .accessibilityLabel("Preset \(preset.name)\(model.isEdited ? ", edited" : "")")
-                .accessibilityHint("Opens the library")
+                Transport(metrics: metrics, showSounds: { sheet = .sounds })
             }
-            switch model.mode {
-            case .click: BasicClickView()
-            case .groove: GrooveView()
+            .frame(maxWidth: FrameMetrics.maxWidth)
+            .frame(maxWidth: .infinity)
+        }
+        // Naming a preset mustn't squeeze the frame behind the library.
+        .ignoresSafeArea(.keyboard)
+        // The frame is made for the default text size: smaller settings use that too.
+        .dynamicTypeSize(DynamicTypeSize.large...)
+        .background(ThemedBackground())
+        .sheet(item: $sheet) { sheet in
+            switch sheet {
+            case .library: LibrarySheet()
+            case .sounds: SoundsSheet().presentationDetents([.medium, .large])
+            case .theme: ThemeSheet().presentationDetents([.medium, .large])
             }
         }
-        .background(ThemedBackground())
-        .sheet(isPresented: $showLibrary) { LibrarySheet() }
-        .sheet(isPresented: $showTheme) { ThemeSheet().presentationDetents([.medium, .large]) }
+        .fullScreenCover(isPresented: $showFullScreen) { FullScreenClickView() }
+        .alert("Couldn't play", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.dismissError() } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.errorMessage ?? "")
+        }
+    }
+
+    @ViewBuilder
+    private var top: some View {
+        Header(showFullScreen: { showFullScreen = true }, showTheme: { sheet = .theme })
+        PresetRow { sheet = .library }
     }
 }

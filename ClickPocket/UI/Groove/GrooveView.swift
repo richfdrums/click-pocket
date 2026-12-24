@@ -1,19 +1,47 @@
 import SwiftUI
 
-/// The groove pad: the pattern as a step grid, or 6 pads to play and record live. Meter,
-/// resolution, bars and full screen along the top; swing and the gap click under the pattern;
-/// tempo, Tap, Record and Play along the bottom.
+/// The groove pad: the pattern, with its settings scrolling in the room left under it. The
+/// pattern stays out of the scroll view, which would delay hits on the pads.
 struct GrooveView: View {
-    @Environment(AppModel.self) private var model
-    // A `-surface pads` launch argument opens on the pads (for screenshots).
-    @State private var view = Surface(rawValue: UserDefaults.standard.string(forKey: "surface")?.capitalized ?? "") ?? .steps
-    @State private var showMeter = false
-    @State private var showFullScreen = false
+    @Binding var surface: Surface
 
     enum Surface: String, CaseIterable, Identifiable {
         case steps = "Steps", pads = "Pads"
         var id: String { rawValue }
     }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            GroovePattern(surface: $surface)
+            ScrollView { GrooveSettings() }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicatorsFlash(onAppear: true)
+        }
+    }
+}
+
+/// The pattern as a step grid, or 6 pads to play and record live.
+struct GroovePattern: View {
+    @Binding var surface: GrooveView.Surface
+
+    var body: some View {
+        VStack(spacing: 14) {
+            KeySegmented(selection: $surface, options: GrooveView.Surface.allCases, label: \.rawValue)
+                .accessibilityLabel("View")
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            switch surface {
+            case .steps: StepGrid()
+            case .pads: PadGrid().dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            }
+        }
+        .padding(.horizontal, FrameMetrics.margin)
+    }
+}
+
+/// The groove's meter, resolution, bars, swing and gap click.
+struct GrooveSettings: View {
+    @Environment(AppModel.self) private var model
+    @State private var showMeter = false
 
     var body: some View {
         let groove = model.groove
@@ -45,21 +73,7 @@ struct GrooveView: View {
                     .frame(maxWidth: 150)
                     .accessibilityLabel("Bars")
                 Spacer(minLength: 0)
-                Button { showFullScreen = true } label: {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right").frame(width: 24, height: 36)
-                }
-                .buttonStyle(.key)
-                .accessibilityLabel("Full screen")
             }
-            KeySegmented(selection: $view, options: Surface.allCases, label: \.rawValue)
-                .accessibilityLabel("View")
-            Group {
-                switch view {
-                case .steps: StepGrid()
-                case .pads: PadGrid()
-                }
-            }
-            .frame(maxHeight: .infinity, alignment: .top)
             if groove.swings {
                 HStack {
                     Legend("Swing")
@@ -72,48 +86,9 @@ struct GrooveView: View {
                 }
             }
             GapControl()
-            TransportBar()
         }
-        .padding()
+        .padding(.top, 8)
+        .padding(.horizontal, FrameMetrics.margin)
         .sheet(isPresented: $showMeter) { MeterSheet().presentationDetents([.medium, .large]) }
-        .fullScreenCover(isPresented: $showFullScreen) { FullScreenClickView() }
-        .alert("Couldn't play", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.dismissError() } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(model.errorMessage ?? "")
-        }
-    }
-}
-
-/// Tempo (− BPM +), Tap, Record and Play in one row.
-struct TransportBar: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        HStack(spacing: 8) {
-            RepeatButton(systemName: "minus", label: "Slower", size: 36) { model.nudgeTempo(by: -1) }
-            VStack(spacing: 2) {
-                Readout(text: "\(model.bpm)", size: 26)
-                Legend("BPM").font(.ui(.caption2))
-            }
-            .frame(minWidth: 48)
-            .accessibilityElement(children: .combine)
-            RepeatButton(systemName: "plus", label: "Faster", size: 36) { model.nudgeTempo(by: 1) }
-            Spacer(minLength: 0)
-            Button { model.tap() } label: {
-                Text("Tap").bold().textCase(Theme.legendCaps ? .uppercase : nil).lineLimit(1).fixedSize().frame(minHeight: 48)
-            }
-            .buttonStyle(.key)
-            Button { model.toggleRecording() } label: {
-                Image(systemName: "record.circle").font(.ui(.title2)).frame(minHeight: 48)
-            }
-            .buttonStyle(KeyButtonStyle(latched: model.isRecording, lit: model.isRecording ? Theme.danger : nil))
-            .accessibilityLabel(model.isRecording ? "Recording on" : "Recording off")
-            Button { model.togglePlaying() } label: {
-                Image(systemName: model.isPlaying ? "stop.fill" : "play.fill").font(.ui(.title2)).frame(minWidth: 48, minHeight: 48)
-            }
-            .buttonStyle(KeyButtonStyle(primary: true, latched: model.isPlaying))
-            .accessibilityLabel(model.isPlaying ? "Stop" : "Play")
-        }
     }
 }

@@ -104,8 +104,89 @@ struct KeySegmented<Value: Hashable>: View {
     }
 }
 
-/// A slider in the theme: a slot, a fill in the accent, and a cap to grab (the Portastudio's
-/// ridged key, the TG12345's quadrant fader with its pair of white paddles, else a round knob).
+/// One of a few choices, as words: the chosen one bold and bright, the others dim. `size`
+/// scales as `style` does.
+struct WordChoice<Value: Hashable>: View {
+    @Binding var selection: Value
+    let options: [Value]
+    let label: (Value) -> String
+    let size: CGFloat
+    let style: Font.TextStyle
+
+    var body: some View {
+        HStack(spacing: 20) {
+            ForEach(options, id: \.self) { option in
+                let on = option == selection
+                Button { selection = option } label: {
+                    Text(label(option))
+                        .font(.ui(size: size, relativeTo: style, on ? .bold : .medium))
+                        .foregroundStyle(on ? Theme.ivory : Theme.dim)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.quiet)
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityShowsLargeContentViewer { Text(label(option)) }
+            }
+        }
+        .animation(.easeOut(duration: 0.12), value: selection)
+    }
+}
+
+/// A button with no face of its own: it dims while held.
+struct QuietButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(!enabled ? 0.4 : configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+extension ButtonStyle where Self == QuietButtonStyle {
+    static var quiet: QuietButtonStyle { QuietButtonStyle() }
+}
+
+/// Acts on tap, and repeats while held.
+struct RepeatButton: View {
+    let systemName: String
+    let label: String
+    var height: CGFloat = 72
+    let action: () -> Void
+    @State private var timer: Timer?
+    @State private var pressed = false
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.system(size: 32, weight: .regular))
+            .foregroundStyle(Theme.ivory)
+            .opacity(pressed ? 0.6 : 1)
+            .frame(width: 72, height: height)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: action)
+            .onLongPressGesture(minimumDuration: 0.35, pressing: { pressing in
+                pressed = pressing
+                if !pressing { stopRepeating() }
+            }, perform: {
+                timer = Timer.scheduledTimer(withTimeInterval: 0.07, repeats: true) { _ in
+                    Task { @MainActor in action() }
+                }
+            })
+            .onDisappear(perform: stopRepeating)
+            .accessibilityElement()
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { action() }
+    }
+
+    private func stopRepeating() {
+        timer?.invalidate()
+        timer = nil
+    }
+}
+
+/// A slider: a thin track and a marker on it.
 /// A touch moves it straight to the finger and drags from there; a double tap goes `home`.
 struct Fader: View {
     let value: Double
@@ -114,73 +195,33 @@ struct Fader: View {
     var home: Double?
     let onChange: (Double) -> Void
 
-    private let thickness: CGFloat = 8
-    private let cap: CGFloat = 26
+    private let marker = CGSize(width: 6, height: 28)
 
     var body: some View {
         GeometryReader { geo in
-            let length = geo.size.width - cap
-            let at = { (v: Double) in cap / 2 + length * CGFloat((v - range.lowerBound) / (range.upperBound - range.lowerBound)) }
-            let to = at(value)
-            let p = Theme.current
-            ZStack(alignment: .topLeading) {
-                slot(length: geo.size.width)
-                if Theme.id != .tg12345 {
-                    Capsule().fill(p.brass)
-                        .frame(width: max(0, to - cap / 2 + thickness / 2), height: thickness)
-                        .offset(x: cap / 2 - thickness / 2, y: (geo.size.height - thickness) / 2)
-                }
-                capView.offset(x: to - cap / 2, y: (geo.size.height - cap) / 2)
+            let length = geo.size.width - marker.width
+            let to = length * CGFloat((value - range.lowerBound) / (range.upperBound - range.lowerBound))
+            ZStack(alignment: .leading) {
+                Rectangle().fill(Theme.dim.opacity(0.6)).frame(height: 2)
+                Capsule().fill(Theme.ivory).frame(width: marker.width, height: marker.height).offset(x: to)
             }
-            .shadow(color: p.look == .glow ? p.brass.opacity(0.5) : .clear, radius: 6)
+            .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
-                let f = Double(min(max((drag.location.x - cap / 2) / max(1, length), 0), 1))
+                let f = Double(min(max((drag.location.x - marker.width / 2) / max(1, length), 0), 1))
                 let raw = range.lowerBound + f * (range.upperBound - range.lowerBound)
                 let snapped = min(max((raw / step).rounded() * step, range.lowerBound), range.upperBound)
                 if abs(snapped - value) > step / 2 { onChange(snapped) }
             })
             .simultaneousGesture(TapGesture(count: 2).onEnded { if let home { onChange(home) } })
         }
-        .frame(height: cap + 10)
+        .frame(height: 44)
         .accessibilityElement()
         .accessibilityValue(String(format: "%.0f", value))
         .accessibilityAdjustableAction { direction in
             let delta = (range.upperBound - range.lowerBound) / 20
             let next = direction == .increment ? value + delta : value - delta
             onChange(min(max(next, range.lowerBound), range.upperBound))
-        }
-    }
-
-    @ViewBuilder
-    private func slot(length: CGFloat) -> some View {
-        let p = Theme.current
-        if Theme.id == .tg12345 {
-            QuadrantWindow().frame(width: length, height: 18).frame(maxHeight: .infinity)
-        } else {
-            Capsule()
-                .fill(p.look == .keys ? Color.black.opacity(0.55) : p.grain.opacity(0.7))
-                .frame(width: length, height: thickness)
-                .frame(maxHeight: .infinity)
-        }
-    }
-
-    @ViewBuilder
-    private var capView: some View {
-        let p = Theme.current
-        switch p.look {
-        case .keys where Theme.id == .tg12345:
-            let paddle = RoundedRectangle(cornerRadius: 2)
-                .fill(LinearGradient(colors: [.white, Color(hex: 0xF4F4F0), Color(hex: 0xC9CAC4)], startPoint: .top, endPoint: .bottom))
-            HStack(spacing: 4) { paddle.frame(width: 8); paddle.frame(width: 8) }
-                .frame(width: cap, height: cap)
-                .shadow(color: .black.opacity(0.6), radius: 1, y: 2)
-        case .keys:
-            KeyFace(face: Color(hex: 0x1D1E20)).frame(width: cap - 6, height: cap)
-                .overlay(Rectangle().fill(Color(hex: 0xF4F4F0)).frame(width: 2, height: cap - 8))
-        default:
-            Circle().fill(p.ivory).frame(width: cap, height: cap)
-                .shadow(color: p.look == .glow ? p.brass : .black.opacity(0.35), radius: p.look == .glow ? 6 : 3, y: p.look == .glow ? 0 : 2)
         }
     }
 }

@@ -1,78 +1,44 @@
 import SwiftUI
 
-/// The plain click: meter and sounds along the top, the tempo, the beats (tap one to change its
-/// accent), the subdivision and swing, and Tap and Play at the bottom within thumb reach.
-///
-/// It must fit the screen: a stack taller than its space is centred on it, which would push
-/// the top bar up into the status bar. The spacers share out any room left, and where it
-/// still doesn't fit (a small iPhone, large text) it scrolls.
+/// The plain click: its meter, the beats (tap one to change its accent), the subdivision and
+/// swing, the gap click, and a slider for big moves in tempo. It scrolls where it doesn't fit,
+/// unless the whole frame already does (`frameScrolls`).
 struct BasicClickView: View {
     @Environment(AppModel.self) private var model
+    let frameScrolls: Bool
     @State private var showMeter = false
-    @State private var showSounds = false
-    @State private var showFullScreen = false
 
     var body: some View {
-        ViewThatFits(in: .vertical) {
-            content
-            ScrollView { content }
+        Group {
+            if frameScrolls {
+                content
+            } else {
+                ScrollView { content }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .scrollIndicatorsFlash(onAppear: true)
+            }
         }
         .sheet(isPresented: $showMeter) { MeterSheet().presentationDetents([.medium, .large]) }
-        .sheet(isPresented: $showSounds) { SoundsSheet().presentationDetents([.medium, .large]) }
-        .fullScreenCover(isPresented: $showFullScreen) { FullScreenClickView() }
-        .alert("Couldn't play", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.dismissError() } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(model.errorMessage ?? "")
-        }
     }
 
     private var content: some View {
-        VStack(spacing: 18) {
-            HStack {
-                Button { showMeter = true } label: { MeterLabel(click: model.click) }
-                    .buttonStyle(.key)
-                    .accessibilityLabel("Time signature \(model.click.meter)")
-                Spacer()
-                Button { showFullScreen = true } label: {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right").font(.ui(.title3)).frame(width: 32, height: 44)
-                }
+        VStack(spacing: 16) {
+            Button { showMeter = true } label: { MeterLabel(click: model.click) }
                 .buttonStyle(.key)
-                .accessibilityLabel("Full screen")
-                Button { showSounds = true } label: {
-                    Image(systemName: "speaker.wave.2.fill").font(.ui(.title3)).frame(width: 32, height: 44)
-                }
-                .buttonStyle(.key)
-                .accessibilityLabel("Sounds")
+                .accessibilityLabel("Time signature \(model.click.meter)")
+                .frame(maxWidth: .infinity, alignment: .leading)
+            BeatRow()
+            SubdivisionControl()
+            GapControl()
+            Fader(value: Double(model.bpm),
+                  range: Double(AppModel.tempoRange.lowerBound)...Double(AppModel.tempoRange.upperBound), step: 1) {
+                model.setTempo(Int($0.rounded()))
             }
-            Spacer(minLength: 0)
-            TempoControl()
-            // The beats and the controls below them get more room than the rest.
-            VStack(spacing: Self.lowerSpacing) {
-                BeatRow()
-                SubdivisionControl()
-                GapControl()
-            }
-            Spacer(minLength: 0)
-            HStack(spacing: 16) {
-                Button { model.tap() } label: {
-                    Text("Tap").font(Theme.title(24)).textCase(Theme.legendCaps ? .uppercase : nil)
-                        .frame(maxWidth: .infinity, minHeight: 64)
-                }
-                .buttonStyle(.key)
-                Button { model.togglePlaying() } label: {
-                    Image(systemName: model.isPlaying ? "stop.fill" : "play.fill")
-                        .font(.ui(.largeTitle)).frame(maxWidth: .infinity, minHeight: 64)
-                }
-                .buttonStyle(KeyButtonStyle(primary: true, latched: model.isPlaying))
-                .accessibilityLabel(model.isPlaying ? "Stop" : "Play")
-            }
-            .padding(.top, Self.lowerSpacing - 18)
+            .accessibilityLabel("Tempo")
+            .accessibilityValue("\(model.bpm) BPM")
         }
-        .padding()
+        .padding(.horizontal, FrameMetrics.margin)
     }
-
-    private static let lowerSpacing: CGFloat = 28
 }
 
 private struct MeterLabel: View {
@@ -86,81 +52,6 @@ private struct MeterLabel: View {
             }
         }
         .frame(minHeight: 44)
-    }
-}
-
-/// The BPM, − and + (hold to repeat), and a slider for big moves.
-struct TempoControl: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 20) {
-                RepeatButton(systemName: "minus", label: "Slower") { model.nudgeTempo(by: -1) }
-                VStack(spacing: 0) {
-                    Readout(text: "\(model.bpm)", size: 88)
-                        .contentTransition(.numericText(value: Double(model.bpm)))
-                        .frame(minWidth: 180)
-                        .padding(.bottom, 4)
-                    Legend(unitLabel).font(.ui(.caption))
-                }
-                RepeatButton(systemName: "plus", label: "Faster") { model.nudgeTempo(by: 1) }
-            }
-            Fader(value: Double(model.bpm),
-                  range: Double(AppModel.tempoRange.lowerBound)...Double(AppModel.tempoRange.upperBound), step: 1) {
-                model.setTempo(Int($0.rounded()))
-            }
-            .accessibilityLabel("Tempo")
-        }
-    }
-
-    /// BPM counts the meter's pulse, so say which note that is when it isn't the quarter.
-    private var unitLabel: String {
-        switch model.click.meter.unit {
-        case 2: return "BPM · half notes"
-        case 8: return "BPM · eighth notes"
-        case 16: return "BPM · 16th notes"
-        default: return "BPM"
-        }
-    }
-}
-
-/// Acts on tap, and repeats while held.
-struct RepeatButton: View {
-    let systemName: String
-    let label: String
-    var size: CGFloat = 56
-    let action: () -> Void
-    @State private var timer: Timer?
-    @State private var pressed = false
-
-    var body: some View {
-        Image(systemName: systemName)
-            .font(size < 50 ? .ui(.body, .bold) : .ui(.title2, .bold))
-            .foregroundStyle(KeyBackground.text(pressed: pressed))
-            .frame(width: size, height: size)
-            .background(KeyBackground(pressed: pressed, round: true))
-            .offset(y: pressed && Theme.look == .keys ? 2 : 0)
-            .contentShape(Circle())
-            .onTapGesture(perform: action)
-            .onLongPressGesture(minimumDuration: 0.35, pressing: { pressing in
-                pressed = pressing
-                if !pressing { stopRepeating() }
-            }, perform: {
-                timer = Timer.scheduledTimer(withTimeInterval: 0.07, repeats: true) { _ in
-                    Task { @MainActor in action() }
-                }
-            })
-            .onDisappear(perform: stopRepeating)
-            .accessibilityElement()
-            .accessibilityLabel(label)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { action() }
-    }
-
-    private func stopRepeating() {
-        timer?.invalidate()
-        timer = nil
     }
 }
 
@@ -237,7 +128,7 @@ struct SubdivisionControl: View {
     var body: some View {
         let click = model.click
         let options = Subdivision.options(for: click.meter)
-        VStack(spacing: 28) {
+        VStack(spacing: 16) {
             if options.count > 1 {
                 KeySegmented(selection: Binding(get: { click.subdivision }, set: { s in model.update { $0.setSubdivision(s) } }),
                              options: options, label: { $0.label(in: click.meter) })

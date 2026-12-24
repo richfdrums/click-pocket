@@ -42,6 +42,8 @@ struct Palette {
     var wood, wood2, wood3, grain, ivory, dim: Color
     var brass, brassHi, brassLo, brassSh, danger: Color
     var onAccent, onDanger: Color
+    /// Play and the beat playing now, and nothing else; and what's drawn on it.
+    var live, onLive: Color
     /// The groove's pads, one colour each (Stem Studio's stem colours: drums, vocals, bass,
     /// guitar, piano, other), and the text on them (its --on-color).
     var pads: [Color]
@@ -72,6 +74,7 @@ extension Palette {
         brass: Color(hex: 0xD9A441), brassHi: Color(hex: 0xF0C46A), brassLo: Color(hex: 0xA97A25),
         brassSh: Color(hex: 0x7A5418), danger: Color(hex: 0xE2735C),
         onAccent: Color(hex: 0x2A1C0E), onDanger: Color(hex: 0x2A1208),
+        live: Color(hex: 0xD9A441), onLive: Color(hex: 0x2A1C0E),
         pads: hexes(0xE9C85A, 0xF08A6C, 0x7FB2D9, 0x9CCF83, 0xC9A5E6, 0x84D1C4), onPad: Color(hex: 0x231915))
 
     static let midnight = Palette(
@@ -80,6 +83,7 @@ extension Palette {
         brass: Color(hex: 0x112A63), brassHi: Color(hex: 0x3A62C0), brassLo: Color(hex: 0x0A1B42),
         brassSh: Color(hex: 0x050E24), danger: Color(hex: 0xFF5F57),
         onAccent: Color(hex: 0x9FB4E0), onDanger: Color(hex: 0x2A0503),
+        live: Color(hex: 0x7FA3F5), onLive: Color(hex: 0x0B0B0D),
         pads: hexes(0xFFCC4D, 0xFF7A66, 0x64A8FF, 0x6FD36F, 0xBF8CFF, 0x5AD8C8), onPad: Color(hex: 0x0B0B0D))
 
     static let synthwave = Palette(
@@ -88,6 +92,7 @@ extension Palette {
         brass: Color(hex: 0xFF2EA6), brassHi: Color(hex: 0xFF7DCF), brassLo: Color(hex: 0xB0137A),
         brassSh: Color(hex: 0x6A0A4A), danger: Color(hex: 0xFF8C2A),
         onAccent: Color(hex: 0x1A0420), onDanger: Color(hex: 0x2A0E00),
+        live: Color(hex: 0x2DE2E6), onLive: Color(hex: 0x14062B),
         pads: hexes(0xFFD319, 0xFF3FA4, 0x2DE2E6, 0xFF901F, 0xA66BFF, 0x00F5D4), onPad: Color(hex: 0x14062B),
         look: .glow, playhead: Color(hex: 0x2DE2E6))
 
@@ -95,8 +100,9 @@ extension Palette {
         wood: Color(hex: 0xC3C6C9), wood2: Color(hex: 0xDCDFE1), wood3: Color(hex: 0xE9EBEC),
         grain: Color(hex: 0x8F9398), ivory: Color(hex: 0x1A1B1D), dim: Color(hex: 0x51555B),
         brass: Color(hex: 0xE0701C), brassHi: Color(hex: 0xB85508), brassLo: Color(hex: 0xA94F0C),
-        brassSh: Color(hex: 0x6B3006), danger: Color(hex: 0xC8281E),
+        brassSh: Color(hex: 0x6B3006), danger: Color(hex: 0xB3211A),
         onAccent: Color(hex: 0x1B0D02), onDanger: .white,
+        live: Color(hex: 0x9A4200), onLive: .white,
         pads: hexes(0xC98A00, 0xD8402C, 0x1F6FC4, 0x2F9A3A, 0x7B4FCF, 0x138F86), onPad: .white,
         look: .keys, light: true,
         keyFace: Color(hex: 0xECEEEF), keyHi: .white.opacity(0.95), keyLo: Color(hex: 0x7D8186),
@@ -109,6 +115,7 @@ extension Palette {
         brass: Color(hex: 0xE04F4A), brassHi: Color(hex: 0xF47C74), brassLo: Color(hex: 0xA8332F),
         brassSh: Color(hex: 0x5A1614), danger: Color(hex: 0xF0A830),
         onAccent: .white, onDanger: Color(hex: 0x2A1800),
+        live: Color(hex: 0xFF8F86), onLive: Color(hex: 0x1C2226),
         pads: hexes(0xE8C75C, 0xFF8A7A, 0x7CB6E4, 0x93D184, 0xC6A6E8, 0x80D4C6), onPad: Color(hex: 0x1C2226),
         look: .keys,
         // The keys are the desk's black knobs.
@@ -133,6 +140,11 @@ enum Theme {
     static var brassHi: Color { current.brassHi }
     static var danger: Color { current.danger }
     static var onAccent: Color { current.onAccent }
+    static var live: Color { current.live }
+    static var onLive: Color { current.onLive }
+    /// The page, and a panel over it: a step lighter on the 244, whose darkest is too dark.
+    static var ground: Color { current.light ? current.wood2 : current.wood }
+    static var surface: Color { current.light ? current.wood3 : current.wood2 }
     static var look: Look { current.look }
     static var playhead: Color { current.playhead ?? current.brassHi }
     /// Pad `i`'s colour.
@@ -153,6 +165,30 @@ enum Theme {
         case .tg12345: .custom("GillSans-SemiBold", size: size)
         default: .custom("AvenirNextCondensed-Bold", size: size)
         }
+    }
+
+    enum Numeral { case accent, beat, tempo }
+
+    /// A big number: heavy for the accented beat, medium for the others, between them for the
+    /// tempo. Orbitron is wide, so it's a size down; Gill Sans is small, so a little up.
+    static func numeral(_ kind: Numeral, _ size: CGFloat) -> Font {
+        let (accent, beat, tempo) = switch id {
+        case .synthwave: ("Orbitron-ExtraBold", "Orbitron-Medium", "Orbitron-Bold")
+        case .tg12345: ("GillSans-Bold", "GillSans", "GillSans-SemiBold")
+        case .porta244: ("HelveticaNeue-Bold", "HelveticaNeue", "HelveticaNeue-Bold")
+        default: ("AvenirNext-Heavy", "AvenirNext-Medium", "AvenirNext-DemiBold")
+        }
+        let scale: CGFloat = switch id {
+        case .synthwave: kind == .tempo ? 0.86 : 0.74
+        case .tg12345: 1.06
+        default: 1
+        }
+        let name = switch kind {
+        case .accent: accent
+        case .beat: beat
+        case .tempo: tempo
+        }
+        return .custom(name, fixedSize: size * scale)
     }
 
     /// The typeface for text (the web's --font): Avenir Next, the TG12345's Gill Sans, or the
@@ -231,6 +267,13 @@ extension Font {
         let font = Font.custom(Theme.family, size: size, relativeTo: style)
         return font.weight(weight ?? (style == .headline ? .semibold : .regular))
     }
+
+    /// A size of the frame's own in the theme's typeface, scaling as `style` does. Gill Sans has
+    /// no medium, and would use its semibold.
+    static func ui(size: CGFloat, relativeTo style: Font.TextStyle, _ weight: Font.Weight) -> Font {
+        let weight = weight == .medium && Theme.id == .tg12345 ? .regular : weight
+        return Font.custom(Theme.family, size: size, relativeTo: style).weight(weight)
+    }
 }
 
 extension Color {
@@ -250,34 +293,18 @@ extension Color {
     }
 }
 
-/// The page behind everything: a gradient of the theme's woods, Synthwave's sunset, the 244's
-/// brushed aluminium, or the TG12345's slate.
+/// The page behind everything: flat, but for Synthwave's sunset.
 struct ThemedBackground: View {
     var body: some View {
         Group {
             switch Theme.id {
             case .synthwave:
-                LinearGradient(stops: [.init(color: Theme.wood, location: 0.55),
+                LinearGradient(stops: [.init(color: Theme.ground, location: 0.55),
                                        .init(color: Color(hex: 0x2C0A3F), location: 0.85),
                                        .init(color: Color(hex: 0x4A0D4A), location: 1)],
                                startPoint: .top, endPoint: .bottom)
-            case .porta244:
-                ZStack {
-                    LinearGradient(colors: [Color(hex: 0xCFD2D5), Color(hex: 0xB9BCBF)], startPoint: .top, endPoint: .bottom)
-                    Canvas { context, size in
-                        // Fine horizontal hairlines, as the faceplate.
-                        var y: CGFloat = 0
-                        while y < size.height {
-                            context.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1)), with: .color(.white.opacity(0.22)))
-                            context.fill(Path(CGRect(x: 0, y: y + 1, width: size.width, height: 1)), with: .color(.black.opacity(0.04)))
-                            y += 3
-                        }
-                    }
-                }
-            case .tg12345:  // flat slate paint
-                LinearGradient(colors: [Color(hex: 0x323A40), Color(hex: 0x283035)], startPoint: .top, endPoint: .bottom)
             default:
-                LinearGradient(colors: [Theme.wood2, Theme.wood], startPoint: .topLeading, endPoint: .bottom)
+                Theme.ground
             }
         }
         .ignoresSafeArea()
