@@ -1,57 +1,21 @@
 import SwiftUI
 
-/// The plain click: its meter, the beats (tap one to change its accent), the subdivision and
-/// swing, the gap click, and a slider for big moves in tempo. It scrolls where it doesn't fit,
-/// unless the whole frame already does (`frameScrolls`).
+/// The plain click: the beats (tap one to change its accent), and a slider for big moves in
+/// tempo.
 struct BasicClickView: View {
     @Environment(AppModel.self) private var model
-    let frameScrolls: Bool
-    @State private var showMeter = false
 
     var body: some View {
-        Group {
-            if frameScrolls {
-                content
-            } else {
-                ScrollView { content }
-                    .scrollBounceBehavior(.basedOnSize)
-                    .scrollIndicatorsFlash(onAppear: true)
-            }
-        }
-        .sheet(isPresented: $showMeter) { MeterSheet().presentationDetents([.medium, .large]) }
-    }
-
-    private var content: some View {
-        VStack(spacing: 16) {
-            Button { showMeter = true } label: { MeterLabel(click: model.click) }
-                .buttonStyle(.key)
-                .accessibilityLabel("Time signature \(model.click.meter)")
-                .frame(maxWidth: .infinity, alignment: .leading)
-            BeatRow()
-            SubdivisionControl()
-            GapControl()
+        VStack(spacing: 0) {
+            BeatRow().frame(minHeight: 150, maxHeight: .infinity)
             Fader(value: Double(model.bpm),
-                  range: Double(AppModel.tempoRange.lowerBound)...Double(AppModel.tempoRange.upperBound), step: 1) {
+                  range: Double(AppModel.tempoRange.lowerBound)...Double(AppModel.tempoRange.upperBound), step: 1,
+                  spoken: "\(model.bpm) BPM") {
                 model.setTempo(Int($0.rounded()))
             }
             .accessibilityLabel("Tempo")
-            .accessibilityValue("\(model.bpm) BPM")
         }
         .padding(.horizontal, FrameMetrics.margin)
-    }
-}
-
-private struct MeterLabel: View {
-    let click: BasicClick
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(click.meter.description).font(Theme.title(28)).monospacedDigit()
-            if click.meter.isGrouped && click.meter.groupings.count > 1 {
-                Text(click.grouping.map(String.init).joined(separator: "+")).font(.ui(.caption)).opacity(0.7)
-            }
-        }
-        .frame(minHeight: 44)
     }
 }
 
@@ -104,7 +68,9 @@ private struct BeatDot: View {
                 Circle().fill(fill)
             }
         }
-        .frame(width: size, height: size)
+        .aspectRatio(1, contentMode: .fit)
+        // Smaller where there isn't room, as with 16 beats in groups.
+        .frame(maxWidth: size, maxHeight: size)
         .scaleEffect(lit ? 1.3 : 1)
         .shadow(color: lit ? Theme.playhead : .clear, radius: Theme.look == .glow ? 14 : 8)
         .animation(.easeOut(duration: 0.08), value: lit)
@@ -117,34 +83,6 @@ private struct BeatDot: View {
         case .normal: return lit ? on : Theme.ivory.opacity(0.75)
         case .ghost: return lit ? on.opacity(0.8) : Theme.ivory.opacity(0.3)
         case .mute: return .clear
-        }
-    }
-}
-
-/// Subdivision choices for the meter, and the swing slider when the subdivision can swing.
-struct SubdivisionControl: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        let click = model.click
-        let options = Subdivision.options(for: click.meter)
-        VStack(spacing: 16) {
-            if options.count > 1 {
-                KeySegmented(selection: Binding(get: { click.subdivision }, set: { s in model.update { $0.setSubdivision(s) } }),
-                             options: options, label: { $0.label(in: click.meter) })
-                    .accessibilityLabel("Subdivision")
-            }
-            if click.subdivision.swings {
-                HStack {
-                    Legend("Swing")
-                        .padding(.trailing, 12)
-                    Fader(value: click.swing, range: BasicClick.swingRange, home: BasicClick.swingRange.lowerBound) { v in
-                        model.update { $0.swing = v }
-                    }
-                    .accessibilityLabel("Swing")
-                    SwingAmount(swing: click.swing)
-                }
-            }
         }
     }
 }

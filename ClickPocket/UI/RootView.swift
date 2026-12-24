@@ -6,11 +6,15 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var textSize
-    // A `-sheet library` (or sounds, or theme) launch argument opens it (for screenshots).
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    // A `-sheet library` (or sounds, theme or settings) launch argument opens it (for screenshots).
     @State private var sheet = UserDefaults.standard.string(forKey: "sheet").flatMap(Sheet.init)
     // A `-surface pads` launch argument opens the groove on the pads (for screenshots).
     @State private var surface = GrooveView.Surface(rawValue: UserDefaults.standard.string(forKey: "surface")?.capitalized ?? "") ?? .steps
     @State private var showFullScreen = false
+    @State private var showSettings = UserDefaults.standard.string(forKey: "sheet") == "settings"
+    @AccessibilityFocusState private var onSentence: Bool
+    @AccessibilityFocusState private var onPanelSentence: Bool
 
     private enum Sheet: String, Identifiable {
         case library, sounds, theme
@@ -21,32 +25,12 @@ struct RootView: View {
         GeometryReader { geo in
             let metrics = FrameMetrics(height: geo.size.height, largeText: textSize > .large)
             VStack(spacing: 0) {
-                if metrics.scrolls {
-                    ScrollView {
-                        VStack(spacing: 0) {
-                            top
-                            switch model.mode {
-                            case .click: BasicClickView(frameScrolls: true)
-                            case .groove:
-                                if surface == .steps { GroovePattern(surface: $surface) }
-                                GrooveSettings()
-                            }
-                        }
-                    }
-                    // The pads never scroll: it would delay hits.
-                    if model.mode == .groove && surface == .pads {
-                        GroovePattern(surface: $surface).padding(.top, 8)
-                    }
-                } else {
-                    top
-                    Group {
-                        switch model.mode {
-                        case .click: BasicClickView(frameScrolls: false)
-                        case .groove: GrooveView(surface: $surface)
-                        }
-                    }
+                upper(metrics)
                     .frame(maxHeight: .infinity, alignment: .top)
-                }
+                    .opacity(showSettings ? 0 : 1)
+                    .allowsHitTesting(!showSettings)
+                    .accessibilityHidden(showSettings)
+                    .overlay(alignment: .top) { settings(metrics, in: geo) }
                 Transport(metrics: metrics, showSounds: { sheet = .sounds })
             }
             .frame(maxWidth: FrameMetrics.maxWidth)
@@ -64,6 +48,8 @@ struct RootView: View {
             case .theme: ThemeSheet().presentationDetents([.medium, .large])
             }
         }
+        .onChange(of: sheet) { if sheet != nil, showSettings { setSettings(false) } }
+        .onChange(of: showFullScreen) { if showFullScreen, showSettings { setSettings(false) } }
         .fullScreenCover(isPresented: $showFullScreen) { FullScreenClickView() }
         .alert("Couldn't play", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.dismissError() } })) {
             Button("OK", role: .cancel) {}
@@ -72,9 +58,93 @@ struct RootView: View {
         }
     }
 
+    /// Everything above the tempo.
     @ViewBuilder
-    private var top: some View {
+    private func upper(_ metrics: FrameMetrics) -> some View {
+        // The pads never scroll: it would delay hits.
+        let padsStay = model.mode == .groove && surface == .pads
+        if metrics.scrolls {
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        top(metrics)
+                        if !padsStay { middle }
+                    }
+                }
+                if padsStay { middle.padding(.top, 8) }
+            }
+        } else {
+            VStack(spacing: 0) {
+                top(metrics)
+                middle
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func top(_ metrics: FrameMetrics) -> some View {
         Header(showFullScreen: { showFullScreen = true }, showTheme: { sheet = .theme })
         PresetRow { sheet = .library }
+        Button { setSettings(true) } label: {
+            HStack(spacing: 12) {
+                SettingsSentence(words: model.settingsWords, metrics: metrics)
+                Image(systemName: "chevron.down").font(.system(size: 16, weight: .medium)).foregroundStyle(Theme.dim)
+                    .frame(width: 22)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.quiet)
+        .padding(.horizontal, FrameMetrics.margin)
+        .accessibilityHint("Opens settings")
+        .accessibilityFocused($onSentence)
+    }
+
+    @ViewBuilder
+    private var middle: some View {
+        switch model.mode {
+        case .click: BasicClickView()
+        case .groove: GrooveView(surface: $surface)
+        }
+    }
+
+    /// The settings panel, and the count under it so the beat stays in sight.
+    private func settings(_ metrics: FrameMetrics, in geo: GeometryProxy) -> some View {
+        VStack(spacing: 0) {
+            if showSettings {
+                SettingsPanel(metrics: metrics, sentenceFocus: $onPanelSentence) { setSettings(false) }
+                    .layoutPriority(1)
+                    .transition(reduceMotion ? .opacity : .offset(y: -geo.size.height))
+                count(metrics)
+                    .padding(.horizontal, FrameMetrics.margin)
+                    // Centred between the panel and the tempo, which starts a gap below this.
+                    .frame(minHeight: metrics.countRoom - metrics.upperGap, maxHeight: .infinity)
+                    .offset(y: metrics.upperGap / 2)
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    private func count(_ metrics: FrameMetrics) -> CountRow {
+        switch model.mode {
+        case .click:
+            let click = model.click
+            return CountRow(beats: click.meter.beats, stepsPerBeat: click.subdivision.stepsPerPulse, swing: click.swing,
+                            gapsBefore: click.groupStarts.subtracting([0]), compact: metrics.compact)
+        case .groove:
+            let groove = model.groove
+            return CountRow(beats: groove.meter.beats, stepsPerBeat: groove.stepsPerPulse, swing: groove.swing,
+                            compact: metrics.compact)
+        }
+    }
+
+    private func setSettings(_ show: Bool) {
+        withAnimation(.easeOut(duration: reduceMotion ? 0.15 : 0.3)) {
+            showSettings = show
+        } completion: {
+            // VoiceOver goes to the sentence that's now in sight, unless a sheet has come up.
+            guard sheet == nil, !showFullScreen else { return }
+            if show { onPanelSentence = true } else { onSentence = true }
+        }
     }
 }

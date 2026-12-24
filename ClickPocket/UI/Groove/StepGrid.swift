@@ -19,6 +19,7 @@ struct StepGrid: View {
         VStack(spacing: 8) {
             if groove.bars > 1 {
                 KeySegmented(selection: $bar, options: Array(0..<groove.bars), label: { "Bar \($0 + 1)" }, height: 30)
+                    .accessibilityElement(children: .contain)
                     .accessibilityLabel("Bar shown")
             }
             GeometryReader { geo in

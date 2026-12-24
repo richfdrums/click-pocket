@@ -116,22 +116,41 @@ struct WordChoice<Value: Hashable>: View {
     var body: some View {
         HStack(spacing: 20) {
             ForEach(options, id: \.self) { option in
-                let on = option == selection
-                Button { selection = option } label: {
-                    Text(label(option))
-                        .font(.ui(size: size, relativeTo: style, on ? .bold : .medium))
-                        .foregroundStyle(on ? Theme.ivory : Theme.dim)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
+                WordButton(text: label(option), on: option == selection, size: size, style: style, alignment: .leading) {
+                    selection = option
                 }
-                .buttonStyle(.quiet)
-                .accessibilityAddTraits(on ? .isSelected : [])
-                .accessibilityShowsLargeContentViewer { Text(label(option)) }
             }
         }
         .animation(.easeOut(duration: 0.12), value: selection)
+    }
+}
+
+/// A choice as a word, underlined too when `on` where `underlined`.
+struct WordButton: View {
+    let text: String
+    let on: Bool
+    let size: CGFloat
+    let style: Font.TextStyle
+    var alignment: Alignment = .center
+    var underlined = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(text)
+                .font(.ui(size: size, relativeTo: style, on ? .bold : .medium)).monospacedDigit()
+                .foregroundStyle(on ? Theme.ivory : Theme.dim)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .overlay(alignment: .bottom) {
+                    if underlined && on { Capsule().fill(Theme.ivory).frame(height: 2).offset(y: 4) }
+                }
+                .frame(minWidth: 44, minHeight: 44, alignment: alignment)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.quiet)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityShowsLargeContentViewer { Text(text) }
     }
 }
 
@@ -152,17 +171,20 @@ extension ButtonStyle where Self == QuietButtonStyle {
 struct RepeatButton: View {
     let systemName: String
     let label: String
+    var width: CGFloat = 72
     var height: CGFloat = 72
+    var glyph: CGFloat = 32
     let action: () -> Void
+    @Environment(\.isEnabled) private var enabled
     @State private var timer: Timer?
     @State private var pressed = false
 
     var body: some View {
         Image(systemName: systemName)
-            .font(.system(size: 32, weight: .regular))
+            .font(.system(size: glyph))
             .foregroundStyle(Theme.ivory)
-            .opacity(pressed ? 0.6 : 1)
-            .frame(width: 72, height: height)
+            .opacity(!enabled ? 0.4 : pressed ? 0.6 : 1)
+            .frame(width: width, height: height)
             .contentShape(Rectangle())
             .onTapGesture(perform: action)
             .onLongPressGesture(minimumDuration: 0.35, pressing: { pressing in
@@ -173,6 +195,8 @@ struct RepeatButton: View {
                     Task { @MainActor in action() }
                 }
             })
+            // Disabled while held, at the end of a range, it may not hear the finger lift.
+            .onChange(of: enabled) { if !enabled { pressed = false; stopRepeating() } }
             .onDisappear(perform: stopRepeating)
             .accessibilityElement()
             .accessibilityLabel(label)
@@ -186,14 +210,18 @@ struct RepeatButton: View {
     }
 }
 
-/// A slider: a thin track and a marker on it.
-/// A touch moves it straight to the finger and drags from there; a double tap goes `home`.
+/// A slider: a thin track and a marker on it. A tap moves it to the finger, as does dragging
+/// sideways from anywhere on it; a double tap goes `home`. Swiping up or down on it scrolls what
+/// it's in, and leaves it alone. `spoken` is its value for VoiceOver.
 struct Fader: View {
     let value: Double
     let range: ClosedRange<Double>
     var step = 0.01
     var home: Double?
+    var spoken: String?
     let onChange: (Double) -> Void
+
+    @Environment(\.isEnabled) private var enabled
 
     private let marker = CGSize(width: 6, height: 28)
 
@@ -207,21 +235,58 @@ struct Fader: View {
             }
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
-                let f = Double(min(max((drag.location.x - marker.width / 2) / max(1, length), 0), 1))
-                let raw = range.lowerBound + f * (range.upperBound - range.lowerBound)
-                let snapped = min(max((raw / step).rounded() * step, range.lowerBound), range.upperBound)
-                if abs(snapped - value) > step / 2 { onChange(snapped) }
-            })
+            .gesture(SidewaysPan { move(to: $0, length: length) })
+            .simultaneousGesture(SpatialTapGesture().onEnded { move(to: $0.location.x, length: length) })
             .simultaneousGesture(TapGesture(count: 2).onEnded { if let home { onChange(home) } })
         }
         .frame(height: 44)
         .accessibilityElement()
-        .accessibilityValue(String(format: "%.0f", value))
+        .accessibilityValue(spoken ?? String(format: "%.0f", value))
         .accessibilityAdjustableAction { direction in
             let delta = (range.upperBound - range.lowerBound) / 20
             let next = direction == .increment ? value + delta : value - delta
             onChange(min(max(next, range.lowerBound), range.upperBound))
+        }
+    }
+
+    private func move(to x: CGFloat, length: CGFloat) {
+        guard enabled else { return }
+        let f = Double(min(max((x - marker.width / 2) / max(1, length), 0), 1))
+        let raw = range.lowerBound + f * (range.upperBound - range.lowerBound)
+        let snapped = min(max((raw / step).rounded() * step, range.lowerBound), range.upperBound)
+        if abs(snapped - value) > step / 2 { onChange(snapped) }
+    }
+}
+
+/// A drag that starts sideways, giving where the finger is. One that starts up or down is left
+/// to the scroll view around it, which SwiftUI's DragGesture would keep it from.
+private struct SidewaysPan: UIGestureRecognizerRepresentable {
+    let onMove: (CGFloat) -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+        if pan.state == .began || pan.state == .changed { onMove(context.converter.localLocation.x) }
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
+            let velocity = pan.velocity(in: pan.view)
+            return abs(velocity.x) > abs(velocity.y)
+        }
+
+        /// Scrolling waits to hear which way the drag goes.
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer,
+                               shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            other is UIPanGestureRecognizer
         }
     }
 }
@@ -315,24 +380,6 @@ struct Legend: View {
             .textCase(Theme.legendCaps ? .uppercase : nil)
             .tracking(Theme.legendCaps ? 1.2 : 0)
             .foregroundStyle(Theme.legendCaps ? Theme.dim : Theme.ivory)
-    }
-}
-
-/// The swing amount beside its fader: blank when straight, else how far toward triplets
-/// ("62%"), set like the Swing legend (silkscreened capitals on the hardware themes). It keeps
-/// its width when blank, so the fader doesn't change length as the amount appears.
-struct SwingAmount: View {
-    let swing: Double
-
-    var body: some View {
-        Text(swing < 0.505 ? "" : "\(Int((swing * 100).rounded()))%")
-            .font(Theme.legendCaps ? .ui(.footnote, .bold) : .ui(.body))
-            .textCase(Theme.legendCaps ? .uppercase : nil)
-            .tracking(Theme.legendCaps ? 1.2 : 0)
-            .monospacedDigit()
-            .lineLimit(1)
-            .fixedSize()
-            .frame(minWidth: 52, alignment: .trailing)
     }
 }
 

@@ -47,6 +47,8 @@ struct FrameMetrics: Equatable {
     var unitGap: CGFloat { compact ? 0 : 4 }
     var unitHeight: CGFloat { compact ? 16 : 20 }
     var nudgeHeight: CGFloat { compact ? 64 : 72 }
+    /// What the settings panel leaves above the tempo for the count row.
+    var countRoom: CGFloat { compact ? 59 : 72 }
     var playSize: CGFloat { compact ? 72 : 93 }
 
     /// Everything from the upper gap down.
