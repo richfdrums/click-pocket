@@ -39,7 +39,7 @@ Contrast, calculated. Each cell is on ground / on surface; the pad columns are t
 At the bottom of Synthwave's gradient, dim is 5.7, live 9.1, danger 6.2. Don't put text on any other pair, and never lower text opacity except for disabled controls and while a button is pressed.
 
 - **Ground** is flat, except Synthwave: `wood` to 55%, 2C0A3F at 85%, 4A0D4A at 100%. Remove the other gradients.
-- **Step mark**: `pad.mixed(with: ivory, 0.45)`. **Pad face**: vertical gradient, `ground.mixed(with: pad, 0.34)` to `ground.mixed(with: pad, 0.14)`; text ivory. **Pad flash**: the full `pad` color with `ground` text.
+- **Step mark**: `pad.mixed(with: ivory, 0.45)`. **Pad face**: vertical gradient, `ground.mixed(with: pad, 0.34)` to `ground.mixed(with: pad, 0.14)`; text ivory. **Pad flash**: the full `pad` color with `ground` text, which turns ivory partway through the fade, when ivory reads better.
 - **Hairline**: dim at 45%. **Fader track**: dim at 60%.
 
 ## 3. Type
@@ -231,7 +231,7 @@ Keep every sheet native, with its present content, order, swipe and hold actions
 - Tempo and transport stay pinned at the bottom, at the heights in section 4, with their text capped at xxxLarge, one line, minimum scale .7.
 - Everything above them becomes one `ScrollView`, so any row may grow. **Exception: the pads never go in a scroll view**, because it delays hits. In Pads, the view row, count row and pads stay fixed above the tempo, and only the rows above them scroll. The scroll gives way, not the controls. The Middle takes its natural height: 264 for the grid or pads, 150 (112 a row) for the count.
 - The sentence, preset row, panel and sheets grow without a cap. Sentence lines wrap freely.
-- Header, view row, row names and pad names are capped at xxxLarge, minimum scale .7, with `.accessibilityShowsLargeContentViewer`. The pads hint moves below its row.
+- Header, view row, row names and pad names are capped at xxxLarge, minimum scale .7, with `.accessibilityShowsLargeContentViewer`. The pads hint moves below its row; at accessibility sizes it's hidden, and VoiceOver reads it as each pad's hint.
 - At accessibility sizes the panel stacks labels above choices.
 - With Display Zoom (320 wide), beat cells may drop under 44 wide.
 

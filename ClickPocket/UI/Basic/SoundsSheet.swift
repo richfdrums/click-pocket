@@ -7,7 +7,7 @@ struct SoundsSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            List {
                 voice("Accent", \.accent)
                 voice("Beat", \.beat, footer: "Ghost beats use this sound, quieter.")
                 voice("Subdivision", \.subdivisionVoice)
@@ -16,7 +16,7 @@ struct SoundsSheet: View {
             .navigationTitle("Sounds")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { SheetButton("Done") { dismiss() } }
             }
         }
     }
@@ -25,16 +25,11 @@ struct SoundsSheet: View {
         let current = model.click[keyPath: path]
         return Section {
             SoundPicker(selection: Binding(get: { current.sound }, set: { s in model.update { $0[keyPath: path].sound = s } }))
-            HStack {
-                Image(systemName: "speaker.fill").foregroundStyle(Theme.dim)
-                Fader(value: current.volume, range: 0...1) { v in model.update { $0[keyPath: path].volume = v } }
-                    .accessibilityLabel("\(title) volume")
-                Image(systemName: "speaker.wave.3.fill").foregroundStyle(Theme.dim)
-            }
+            VolumeRow(label: "\(title) volume", volume: current.volume) { v in model.update { $0[keyPath: path].volume = v } }
         } header: {
-            Text(title).foregroundStyle(Theme.dim)
+            SectionHeader(title)
         } footer: {
-            if let footer { Text(footer).foregroundStyle(Theme.dim) }
+            if let footer { SectionFooter(footer) }
         }
         .themedRows()
     }

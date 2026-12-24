@@ -7,6 +7,8 @@ import SwiftUI
 /// written into the pattern on the nearest step.
 struct PadGrid: View {
     @Environment(AppModel.self) private var model
+    /// What VoiceOver says of each pad, where it isn't on the screen.
+    var hint: String?
 
     static let gap: CGFloat = 3
     private static let columns = 3
@@ -25,6 +27,7 @@ struct PadGrid: View {
                         PadButton(name: model.groove.pads[pad].sound.shortName, color: Theme.pad(pad)) { velocity in
                             model.hitPad(pad, velocity: velocity)
                         }
+                        .accessibilityHint(hint ?? "")
                     }
                 }
             }
@@ -49,11 +52,15 @@ private struct PadButton: View {
 
     var body: some View {
         GeometryReader { geo in
-            face(LinearGradient(colors: [Theme.ground.mixed(with: color, 0.34), Theme.ground.mixed(with: color, 0.14)],
-                                startPoint: .top, endPoint: .bottom), ink: Theme.ivory)
-                // Hit, it shows its full colour, which fades.
+            let turn = PadFace.turn(color, ground: Theme.ground, ivory: Theme.ivory)
+            let marks = marks
+            Rectangle()
+                .fill(LinearGradient(colors: [PadFace.top, PadFace.bottom].map { Theme.ground.mixed(with: color, $0) },
+                                     startPoint: .top, endPoint: .bottom))
+                // Hit, it shows its full colour, which fades. What's on it is dark until ivory
+                // reads better: fading from one to the other would lose it on the way.
                 .keyframeAnimator(initialValue: 0.0, trigger: hits) { pad, flash in
-                    pad.overlay { face(color, ink: Theme.ground).opacity(flash) }
+                    pad.overlay(color.opacity(flash)).overlay { marks.foregroundStyle(flash > turn ? Theme.ground : Theme.ivory) }
                 } keyframes: { _ in
                     MoveKeyframe(1)
                     LinearKeyframe(0, duration: 0.3, timingCurve: .easeOut)
@@ -73,9 +80,9 @@ private struct PadButton: View {
         .accessibilityShowsLargeContentViewer { Text(name) }
     }
 
-    /// The pad, its name, and a mark in the middle of each third, longer where a hit is harder.
-    private func face(_ fill: some ShapeStyle, ink: Color) -> some View {
-        Rectangle().fill(fill)
+    /// The pad's name, and a mark in the middle of each third, longer where a hit is harder.
+    private var marks: some View {
+        Color.clear
             .overlay(alignment: .bottomLeading) {
                 Text(name).font(.ui(size: 18, relativeTo: .headline, .semibold))
                     .lineLimit(1).minimumScaleFactor(PadGrid.nameScale)
@@ -90,6 +97,30 @@ private struct PadButton: View {
                 .opacity(0.6)
                 .padding(.trailing, 13)
             }
-            .foregroundStyle(ink)
+    }
+}
+
+/// A pad's colours: how much of its own is in the page's at rest, down the pad, and while a hit
+/// fades.
+enum PadFace {
+    static let top = 0.34, bottom = 0.14
+
+    /// How far a hit's flash has faded, from 1 to 0, when ivory begins to read better than the
+    /// page's colour, where the name is.
+    static func turn(_ color: Color, ground: Color, ivory: Color) -> Double {
+        let light = luminance(ivory) + 0.05, dark = luminance(ground) + 0.05
+        let rest = ground.mixed(with: color, bottom)
+        var low = 0.0, high = 1.0
+        for _ in 0..<10 {
+            let flash = (low + high) / 2, here = luminance(rest.mixed(with: color, flash)) + 0.05
+            if here / dark > light / here { high = flash } else { low = flash }
+        }
+        return high
+    }
+
+    /// WCAG's relative luminance.
+    static func luminance(_ color: Color) -> Double {
+        let c = color.resolve(in: EnvironmentValues())
+        return 0.2126 * Double(c.linearRed) + 0.7152 * Double(c.linearGreen) + 0.0722 * Double(c.linearBlue)
     }
 }

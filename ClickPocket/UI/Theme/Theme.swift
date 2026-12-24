@@ -27,25 +27,16 @@ enum ThemeID: String, CaseIterable, Identifiable {
     }
 }
 
-/// How a theme's controls are drawn.
-enum Look {
-    case plain  // rounded (Rosewood, Midnight)
-    case glow  // rounded, with neon glow (Synthwave)
-}
-
 struct Palette {
-    var wood, wood2, wood3, grain, ivory, dim: Color
-    var brass, brassHi, brassLo, brassSh, danger: Color
-    var onAccent, onDanger: Color
+    /// The page, a panel over it, text, and quieter text.
+    var wood, wood2, ivory, dim: Color
+    /// Record while it's on, and what deletes.
+    var danger: Color
     /// Play and the beat playing now, and nothing else; and what's drawn on it.
     var live, onLive: Color
     /// The groove's pads, one colour each (Stem Studio's stem colours: drums, vocals, bass,
-    /// guitar, piano, other), and the text on them (its --on-color).
+    /// guitar, piano, other).
     var pads: [Color]
-    var onPad: Color
-    var look: Look = .plain
-    /// The playhead's colour, else the accent.
-    var playhead: Color? = nil
 }
 
 extension Palette {
@@ -60,32 +51,25 @@ extension Palette {
     }
 
     static let rosewood = Palette(
-        wood: Color(hex: 0x231915), wood2: Color(hex: 0x2E211B), wood3: Color(hex: 0x3A2A22),
-        grain: Color(hex: 0x4B382D), ivory: Color(hex: 0xF0E6D4), dim: Color(hex: 0xAB9A88),
-        brass: Color(hex: 0xD9A441), brassHi: Color(hex: 0xF0C46A), brassLo: Color(hex: 0xA97A25),
-        brassSh: Color(hex: 0x7A5418), danger: Color(hex: 0xE2735C),
-        onAccent: Color(hex: 0x2A1C0E), onDanger: Color(hex: 0x2A1208),
+        wood: Color(hex: 0x231915), wood2: Color(hex: 0x2E211B),
+        ivory: Color(hex: 0xF0E6D4), dim: Color(hex: 0xAB9A88),
+        danger: Color(hex: 0xE2735C),
         live: Color(hex: 0xD9A441), onLive: Color(hex: 0x2A1C0E),
-        pads: hexes(0xE9C85A, 0xF08A6C, 0x7FB2D9, 0x9CCF83, 0xC9A5E6, 0x84D1C4), onPad: Color(hex: 0x231915))
+        pads: hexes(0xE9C85A, 0xF08A6C, 0x7FB2D9, 0x9CCF83, 0xC9A5E6, 0x84D1C4))
 
     static let midnight = Palette(
-        wood: Color(hex: 0x0B0B0D), wood2: Color(hex: 0x141416), wood3: Color(hex: 0x1F1F23),
-        grain: Color(hex: 0x2E2E34), ivory: Color(hex: 0xECECF0), dim: Color(hex: 0x8F8F98),
-        brass: Color(hex: 0x112A63), brassHi: Color(hex: 0x3A62C0), brassLo: Color(hex: 0x0A1B42),
-        brassSh: Color(hex: 0x050E24), danger: Color(hex: 0xFF5F57),
-        onAccent: Color(hex: 0x9FB4E0), onDanger: Color(hex: 0x2A0503),
+        wood: Color(hex: 0x0B0B0D), wood2: Color(hex: 0x141416),
+        ivory: Color(hex: 0xECECF0), dim: Color(hex: 0x8F8F98),
+        danger: Color(hex: 0xFF5F57),
         live: Color(hex: 0x7FA3F5), onLive: Color(hex: 0x0B0B0D),
-        pads: hexes(0xFFCC4D, 0xFF7A66, 0x64A8FF, 0x6FD36F, 0xBF8CFF, 0x5AD8C8), onPad: Color(hex: 0x0B0B0D))
+        pads: hexes(0xFFCC4D, 0xFF7A66, 0x64A8FF, 0x6FD36F, 0xBF8CFF, 0x5AD8C8))
 
     static let synthwave = Palette(
-        wood: Color(hex: 0x14062B), wood2: Color(hex: 0x1D0A3B), wood3: Color(hex: 0x2B1253),
-        grain: Color(hex: 0x47207E), ivory: Color(hex: 0xFBEAFF), dim: Color(hex: 0xB496DA),
-        brass: Color(hex: 0xFF2EA6), brassHi: Color(hex: 0xFF7DCF), brassLo: Color(hex: 0xB0137A),
-        brassSh: Color(hex: 0x6A0A4A), danger: Color(hex: 0xFF8C2A),
-        onAccent: Color(hex: 0x1A0420), onDanger: Color(hex: 0x2A0E00),
+        wood: Color(hex: 0x14062B), wood2: Color(hex: 0x1D0A3B),
+        ivory: Color(hex: 0xFBEAFF), dim: Color(hex: 0xB496DA),
+        danger: Color(hex: 0xFF8C2A),
         live: Color(hex: 0x2DE2E6), onLive: Color(hex: 0x14062B),
-        pads: hexes(0xFFD319, 0xFF3FA4, 0x2DE2E6, 0xFF901F, 0xA66BFF, 0x00F5D4), onPad: Color(hex: 0x14062B),
-        look: .glow, playhead: Color(hex: 0x2DE2E6))
+        pads: hexes(0xFFD319, 0xFF3FA4, 0x2DE2E6, 0xFF901F, 0xA66BFF, 0x00F5D4))
 }
 
 /// The theme in use, read by every view (the root view rebuilds when it changes).
@@ -93,38 +77,17 @@ enum Theme {
     nonisolated(unsafe) static var current = Palette.rosewood
     nonisolated(unsafe) static var id = ThemeID.rosewood
 
-    static var wood: Color { current.wood }
-    static var wood2: Color { current.wood2 }
-    static var wood3: Color { current.wood3 }
-    static var grain: Color { current.grain }
     static var ivory: Color { current.ivory }
     static var dim: Color { current.dim }
-    static var brass: Color { current.brass }
-    /// The accent as text or a ring: lighter, as the accent can be dark (Midnight).
-    static var brassHi: Color { current.brassHi }
     static var danger: Color { current.danger }
-    static var onAccent: Color { current.onAccent }
     static var live: Color { current.live }
     static var onLive: Color { current.onLive }
     /// The page, and a panel over it.
     static var ground: Color { current.wood }
     static var surface: Color { current.wood2 }
-    static var look: Look { current.look }
-    static var playhead: Color { current.playhead ?? current.brassHi }
-    /// Pad `i`'s colour.
+    /// Pad `i`'s colour, and the lighter tint its hits are drawn in.
     static func pad(_ i: Int) -> Color { current.pads[i % current.pads.count] }
-
-    /// Corners.
-    static let radius: CGFloat = 12
-
-    /// A title or big number (the web's --font-title): Orbitron for Synthwave (a size down,
-    /// it's wide), else Avenir Next Condensed.
-    static func title(_ size: CGFloat) -> Font {
-        switch id {
-        case .synthwave: .custom("Orbitron-ExtraBold", size: size * 0.8)
-        default: .custom("AvenirNextCondensed-Bold", size: size)
-        }
-    }
+    static func hit(_ pad: Int) -> Color { self.pad(pad).mixed(with: ivory, 0.45) }
 
     enum Numeral { case accent, beat, tempo }
 
@@ -272,31 +235,5 @@ struct ThemedBackground: View {
             }
         }
         .ignoresSafeArea()
-    }
-}
-
-/// A control's surface in the theme, behind a label: a rounded face that fills with the accent
-/// when lit (glowing for Synthwave).
-/// `primary` is the accent key (Play); `lit` fills it with a colour (Record).
-struct KeyBackground: View {
-    var primary = false
-    var pressed = false
-    var lit: Color? = nil
-    var round = false
-
-    var body: some View {
-        let p = Theme.current
-        let shape = RoundedRectangle(cornerRadius: round ? 200 : Theme.radius)
-        let fill = lit ?? (primary || pressed ? p.brass : p.wood3)
-        shape.fill(fill)
-            .overlay(shape.stroke(p.grain.opacity(primary || lit != nil ? 0 : 0.8), lineWidth: 1))
-            .shadow(color: p.look == .glow && (primary || lit != nil || pressed) ? fill.opacity(0.65) : .clear, radius: 10)
-    }
-
-    /// The label's colour on this background.
-    static func text(primary: Bool = false, pressed: Bool = false, lit: Color? = nil) -> Color {
-        let p = Theme.current
-        if lit != nil { return p.onDanger }
-        return primary || pressed ? p.onAccent : p.brassHi
     }
 }

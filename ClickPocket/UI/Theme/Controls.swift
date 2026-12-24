@@ -1,41 +1,5 @@
 import SwiftUI
 
-/// The theme's button: a rounded face (glowing for Synthwave). `primary` is the accent key
-/// (Play); `lit` fills it with a colour (Record while recording).
-struct KeyButtonStyle: ButtonStyle {
-    var primary = false
-    var lit: Color? = nil
-    var round = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        Key(configuration: configuration, primary: primary, lit: lit, round: round)
-    }
-
-    private struct Key: View {
-        let configuration: Configuration
-        let primary: Bool
-        let lit: Color?
-        let round: Bool
-        @Environment(\.isEnabled) private var enabled
-
-        var body: some View {
-            let pressed = configuration.isPressed
-            configuration.label
-                .padding(.horizontal, round ? 0 : 12)
-                .padding(.vertical, round ? 0 : 6)
-                .foregroundStyle(KeyBackground.text(primary: primary, pressed: pressed, lit: lit))
-                .background(KeyBackground(primary: primary, pressed: pressed, lit: lit, round: round))
-                .scaleEffect(pressed ? 0.96 : 1)
-                .opacity(enabled ? 1 : 0.4)
-                .animation(.easeOut(duration: 0.1), value: pressed)
-        }
-    }
-}
-
-extension ButtonStyle where Self == KeyButtonStyle {
-    static var key: KeyButtonStyle { KeyButtonStyle() }
-}
-
 /// One of a few choices, as words: the chosen one bold and bright, the others dim. `size`
 /// scales as `style` does.
 struct WordChoice<Value: Hashable>: View {
@@ -224,72 +188,84 @@ private struct SidewaysPan: UIGestureRecognizerRepresentable {
     }
 }
 
-/// A switch in the theme: a track with a knob.
-struct KeyToggleStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        let p = Theme.current
-        let on = configuration.isOn
-        HStack {
-            configuration.label
-            Spacer()
-            Button { configuration.isOn.toggle() } label: {
-                Capsule().fill(on ? p.brass : p.wood3)
-                    .overlay(Capsule().stroke(p.grain.opacity(on ? 0 : 0.9), lineWidth: 1))
-                    .frame(width: 52, height: 32)
-                    .overlay(alignment: on ? .trailing : .leading) {
-                        Circle().fill(on ? p.onAccent.opacity(p.look == .glow ? 1 : 0.85) : p.ivory).frame(width: 26, height: 26).padding(3)
-                    }
-                    .shadow(color: p.look == .glow && on ? p.brass.opacity(0.7) : .clear, radius: 8)
-            }
-            .buttonStyle(.plain)
-            .animation(.easeOut(duration: 0.15), value: on)
-            .accessibilityHidden(true)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isToggle)
-        .accessibilityValue(on ? "On" : "Off")
-        .accessibilityAction { configuration.isOn.toggle() }
+/// A sheet's own Done, or what else finishes with it.
+struct SheetButton: View {
+    let title: String
+    let action: () -> Void
+
+    init(_ title: String, action: @escaping () -> Void) {
+        self.title = title
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) { Text(title).font(.ui(.body, .bold)).foregroundStyle(Theme.ivory) }
     }
 }
 
-/// A control's name.
-struct Legend: View {
+/// A sound's volume, from 0 to 1.
+struct VolumeRow: View {
+    let label: String
+    let volume: Double
+    let onChange: (Double) -> Void
+
+    var body: some View {
+        HStack {
+            Image(systemName: "speaker.fill").accessibilityHidden(true)
+            Fader(value: volume, range: 0...1, spoken: "\(Int((volume * 100).rounded())) percent", onChange: onChange)
+                .accessibilityLabel(label)
+            Image(systemName: "speaker.wave.3.fill").accessibilityHidden(true)
+        }
+        .foregroundStyle(Theme.dim)
+    }
+}
+
+/// The words over a section of a list, and under one.
+struct SectionHeader: View {
     let text: String
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text)
-            .font(.ui(.body))
-            .foregroundStyle(Theme.ivory)
+        Text(text).font(.ui(size: 15, relativeTo: .subheadline, .medium)).foregroundStyle(Theme.dim).textCase(nil)
     }
 }
 
-/// A number readout: Synthwave's glowing cyan Orbitron, else the theme's title face.
-struct Readout: View {
+struct SectionFooter: View {
     let text: String
-    let size: CGFloat
+    init(_ text: String) { self.text = text }
 
     var body: some View {
-        switch Theme.id {
-        case .synthwave:
-            Text(text).font(.custom("Orbitron-Bold", size: size * 0.78)).monospacedDigit()
-                .foregroundStyle(Color(hex: 0x2DE2E6))
-                .shadow(color: Color(hex: 0x2DE2E6).opacity(0.6), radius: size / 10)
-        default:
-            Text(text).font(Theme.title(size)).monospacedDigit().foregroundStyle(Theme.ivory)
-        }
+        Text(text).font(.ui(.footnote)).foregroundStyle(Theme.dim).listRowSeparator(.hidden)
+    }
+}
+
+/// A row's parts side by side, or one under another at the largest text sizes, where words
+/// would break.
+struct SheetRow<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var textSize
+    var spacing: CGFloat = 8
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                                                  : AnyLayout(HStackLayout(spacing: spacing))
+        layout { content }
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 extension View {
-    /// A Form or List on the theme's background, its rows on the theme's panels.
+    /// A list on the page's colour, its rows with no panels of their own.
     func themedList() -> some View {
-        scrollContentBackground(.hidden)
-            .background(ThemedBackground())
+        listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(Theme.ground.ignoresSafeArea())
     }
 
-    /// A Form or List section's rows on the theme's panel.
+    /// A list section's rows: nothing behind them, and a faint line between.
     func themedRows() -> some View {
-        listRowBackground(Theme.wood3.opacity(0.6))
+        listRowBackground(Color.clear)
+            .listRowSeparatorTint(Theme.dim.opacity(0.28))
+            .listSectionSeparator(.hidden, edges: .top)
     }
 }

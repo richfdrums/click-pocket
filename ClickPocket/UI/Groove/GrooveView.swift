@@ -34,17 +34,20 @@ struct GrooveView: View {
             case .steps:
                 StepGrid(bar: shownBar, compact: compact)
             case .pads:
-                if hintBelow { hint.fixedSize(horizontal: false, vertical: true).padding(.bottom, 4) }
+                // The largest text needs the room more: the marks on the pads say the same.
+                if hintBelow && !textSize.isAccessibilitySize { hint.fixedSize(horizontal: false, vertical: true).padding(.bottom, 4) }
                 CountRow(groove: model.groove, compact: compact)
-                PadGrid()
+                PadGrid(hint: textSize.isAccessibilitySize ? Self.padHint : nil)
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .padding(.horizontal, FrameMetrics.margin)
     }
 
+    private static let padHint = "Top is hard, bottom is soft"
+
     private var hint: some View {
-        Text("Top is hard, bottom is soft")
+        Text(Self.padHint)
             .font(.ui(size: 14, relativeTo: .footnote, .medium))
             .foregroundStyle(Theme.dim)
             .lineLimit(1)

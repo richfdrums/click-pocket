@@ -67,7 +67,7 @@ struct StepGrid: View {
         let step = bar * groove.stepsPerBar + s
         let velocity = groove.hit(pad: pad, step: step)
         return StepMark(velocity: velocity, onBeat: s % groove.stepsPerPulse == 0, layout: layout,
-                        color: Theme.pad(pad).mixed(with: Theme.ivory, 0.45))
+                        color: Theme.hit(pad))
             .contentShape(Rectangle())
             .onTapGesture { model.updateGroove { $0.cycle(pad: pad, step: step) } }
             .accessibilityElement()
@@ -89,20 +89,29 @@ private struct Playhead: View {
 
     var body: some View {
         TimelineView(.animation(paused: !model.isPlaying)) { _ in
-            let groove = model.groove
             if let now = model.playingStep(), now.bar == bar {
-                VStack(spacing: 0) {
-                    ForEach(0..<Groove.padCount, id: \.self) { pad in
-                        StepMark(velocity: groove.hit(pad: pad, step: bar * groove.stepsPerBar + now.step),
-                                 onBeat: true, live: true, layout: layout, color: Theme.live)
-                    }
-                }
-                .background(RoundedRectangle(cornerRadius: 6).fill(Theme.live.opacity(0.22)))
-                .offset(x: CGFloat(now.step) * layout.cell)
+                PlayingColumn(now: now, groove: model.groove, layout: layout)
             }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// The column of the step playing `now`.
+struct PlayingColumn: View {
+    let now: (bar: Int, step: Int)
+    let groove: Groove
+    let layout: StepLayout
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(0..<Groove.padCount, id: \.self) { pad in
+                StepMark(velocity: groove.hit(pad: pad, step: now.bar * groove.stepsPerBar + now.step), onBeat: true, live: true, layout: layout, color: Theme.live)
+            }
+        }
+        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.live.opacity(0.22)))
+        .offset(x: CGFloat(now.step) * layout.cell)
     }
 }
 
@@ -137,17 +146,12 @@ struct PadSheet: View {
     var body: some View {
         let p = model.groove.pads[pad]
         NavigationStack {
-            Form {
+            List {
                 Section {
-                SoundPicker(selection: Binding(get: { p.sound }, set: { s in model.updateGroove { $0.pads[pad].sound = s } }))
-                HStack {
-                    Image(systemName: "speaker.fill").foregroundStyle(Theme.dim)
-                    Fader(value: p.volume, range: 0...1) { v in model.updateGroove { $0.pads[pad].volume = v } }
-                        .accessibilityLabel("Volume")
-                    Image(systemName: "speaker.wave.3.fill").foregroundStyle(Theme.dim)
-                }
-                Button("Clear this row", role: .destructive) { model.updateGroove { $0.clear(pad: pad) } }
-                    .foregroundStyle(Theme.danger)
+                    SoundPicker(selection: Binding(get: { p.sound }, set: { s in model.updateGroove { $0.pads[pad].sound = s } }))
+                    VolumeRow(label: "Volume", volume: p.volume) { v in model.updateGroove { $0.pads[pad].volume = v } }
+                    Button("Clear this row", role: .destructive) { model.updateGroove { $0.clear(pad: pad) } }
+                        .foregroundStyle(Theme.danger)
                 }
                 .themedRows()
             }
@@ -155,7 +159,7 @@ struct PadSheet: View {
             .navigationTitle("Pad \(pad + 1)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { SheetButton("Done") { dismiss() } }
             }
         }
     }
@@ -187,24 +191,27 @@ struct SoundList: View {
         List {
             Section {
                 Button("Import samples…", systemImage: "square.and.arrow.down") { importing = true }
-                    .foregroundStyle(Theme.brassHi)
+                    .foregroundStyle(Theme.ivory)
             } footer: {
-                Text("Tap a sound to hear it. Import audio files or whole folders (a pack). You can also copy them into ClickPocket › Samples in the Files app, under On My iPhone.")
-                    .foregroundStyle(Theme.dim)
+                SectionFooter("Tap a sound to hear it. Import audio files or whole folders (a pack). You can also copy them into ClickPocket › Samples in the Files app, under On My iPhone.")
             }
             .themedRows()
             ForEach(mine.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }, id: \.self) { folder in
-                Section(folder.isEmpty ? "My samples" : "My samples · \(folder)") {
+                Section {
                     ForEach(mine[folder] ?? []) { row($0) }
                         .onDelete { offsets in
                             for i in offsets { if let s = mine[folder]?[i] { model.samples.delete(s.id) } }
                         }
+                } header: {
+                    SectionHeader(folder.isEmpty ? "My samples" : "My samples · \(folder)")
                 }
                 .themedRows()
             }
             ForEach([SoundInfo.Section.kit, .percussion, .electronic, .click], id: \.self) { section in
-                Section(section.title) {
+                Section {
                     ForEach(SoundCatalog.sounds(in: section)) { row($0) }
+                } header: {
+                    SectionHeader(section.title)
                 }
                 .themedRows()
             }
@@ -235,7 +242,7 @@ struct SoundList: View {
             HStack {
                 Text(info.name).foregroundStyle(Theme.ivory)
                 Spacer()
-                if info.id == selection { Image(systemName: "checkmark").foregroundStyle(Theme.brassHi) }
+                if info.id == selection { Image(systemName: "checkmark").foregroundStyle(Theme.ivory) }
             }
         }
         .accessibilityAddTraits(info.id == selection ? .isSelected : [])

@@ -29,7 +29,8 @@ struct RootView: View {
                     .frame(maxHeight: .infinity, alignment: .top)
                     .opacity(showSettings ? 0 : 1)
                     .allowsHitTesting(!showSettings)
-                    .accessibilityHidden(showSettings)
+                    // Not `accessibilityHidden(showSettings)`: false would show what's hidden inside.
+                    .accessibilityHidden(true, isEnabled: showSettings)
                     .overlay(alignment: .top) { settings(metrics, in: geo) }
                 Transport(metrics: metrics, showSounds: { sheet = .sounds })
             }
@@ -44,7 +45,7 @@ struct RootView: View {
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .library: LibrarySheet()
-            case .sounds: SoundsSheet().presentationDetents([.medium, .large])
+            case .sounds: SoundsSheet().presentationDetents([.fraction(0.65), .large])
             case .theme: ThemeSheet().presentationDetents([.medium, .large])
             }
         }
@@ -120,6 +121,8 @@ struct RootView: View {
             if showSettings {
                 SettingsPanel(metrics: metrics, sentenceFocus: $onPanelSentence) { setSettings(false) }
                     .layoutPriority(1)
+                    // Its rows slide with it, rather than waiting in place for it.
+                    .geometryGroup()
                     .transition(reduceMotion ? .opacity : .offset(y: -geo.size.height))
                 count(metrics)
                     .padding(.horizontal, FrameMetrics.margin)
