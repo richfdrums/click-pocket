@@ -36,47 +36,6 @@ extension ButtonStyle where Self == KeyButtonStyle {
     static var key: KeyButtonStyle { KeyButtonStyle() }
 }
 
-/// One of a few choices, as a row of keys: the chosen one filled with the accent.
-struct KeySegmented<Value: Hashable>: View {
-    @Binding var selection: Value
-    let options: [Value]
-    let label: (Value) -> String
-    var height: CGFloat = 36
-
-    var body: some View {
-        let p = Theme.current
-        HStack(spacing: 2) {
-            ForEach(options, id: \.self) { option in
-                let on = option == selection
-                Button { selection = option } label: {
-                    Text(label(option))
-                        .font(.ui(.subheadline, .semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .frame(maxWidth: .infinity, minHeight: height)
-                        .foregroundStyle(on ? p.onAccent : p.ivory)
-                        .background { segment(on) }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
-        }
-        .padding(2)
-        .background {
-            RoundedRectangle(cornerRadius: Theme.radius + 2).fill(p.wood3.opacity(0.7))
-                .overlay(RoundedRectangle(cornerRadius: Theme.radius + 2).stroke(p.grain.opacity(0.8), lineWidth: 1))
-        }
-        .animation(.easeOut(duration: 0.12), value: selection)
-    }
-
-    private func segment(_ on: Bool) -> some View {
-        let p = Theme.current
-        return RoundedRectangle(cornerRadius: Theme.radius).fill(on ? p.brass : .clear)
-            .shadow(color: p.look == .glow && on ? p.brass.opacity(0.7) : .clear, radius: 8)
-    }
-}
-
 /// One of a few choices, as words: the chosen one bold and bright, the others dim. `size`
 /// scales as `style` does.
 struct WordChoice<Value: Hashable>: View {
@@ -98,7 +57,7 @@ struct WordChoice<Value: Hashable>: View {
     }
 }
 
-/// A choice as a word, underlined too when `on` where `underlined`.
+/// A choice as a word, underlined too when `on` where `underlined`, and lit while it's `live`.
 struct WordButton: View {
     let text: String
     let on: Bool
@@ -106,17 +65,18 @@ struct WordButton: View {
     let style: Font.TextStyle
     var alignment: Alignment = .center
     var underlined = false
+    var live = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(text)
-                .font(.ui(size: size, relativeTo: style, on ? .bold : .medium)).monospacedDigit()
-                .foregroundStyle(on ? Theme.ivory : Theme.dim)
+                .font(.ui(size: size, relativeTo: style, on || live ? .bold : .medium)).monospacedDigit()
+                .foregroundStyle(live ? Theme.live : on ? Theme.ivory : Theme.dim)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .overlay(alignment: .bottom) {
-                    if underlined && on { Capsule().fill(Theme.ivory).frame(height: 2).offset(y: 4) }
+                    if underlined && on { Capsule().fill(live ? Theme.live : Theme.ivory).frame(height: 2).offset(y: 4) }
                 }
                 .frame(minWidth: 44, minHeight: 44, alignment: alignment)
                 .contentShape(Rectangle())

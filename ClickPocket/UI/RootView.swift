@@ -58,20 +58,25 @@ struct RootView: View {
         }
     }
 
+    /// The pads never scroll: it would delay hits.
+    private var padsStay: Bool { model.mode == .groove && surface == .pads }
+
     /// Everything above the tempo.
     @ViewBuilder
     private func upper(_ metrics: FrameMetrics) -> some View {
-        // The pads never scroll: it would delay hits.
-        let padsStay = model.mode == .groove && surface == .pads
-        if metrics.scrolls {
+        if metrics.scrolls && padsStay {
             VStack(spacing: 0) {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        top(metrics)
-                        if !padsStay { middle(metrics) }
-                    }
+                // It takes what it needs, down to the pads' least height.
+                MoreBelowScroll { top(metrics) }
+                    .layoutPriority(1)
+                middle(metrics).padding(.top, 8)
+            }
+        } else if metrics.scrolls {
+            ScrollView {
+                VStack(spacing: 0) {
+                    top(metrics)
+                    middle(metrics)
                 }
-                if padsStay { middle(metrics).padding(.top, 8) }
             }
         } else {
             VStack(spacing: 0) {
@@ -86,7 +91,8 @@ struct RootView: View {
         Header(showFullScreen: { showFullScreen = true }, showTheme: { sheet = .theme })
         PresetRow { sheet = .library }
         Button { setSettings(true) } label: {
-            HStack(spacing: 12) {
+            // Above pads that stay, only the first line may be in sight: the chevron is on it.
+            HStack(alignment: metrics.scrolls && padsStay ? .firstTextBaseline : .center, spacing: 12) {
                 SettingsSentence(words: model.settingsWords, metrics: metrics)
                 Image(systemName: "chevron.down").font(.system(size: 16, weight: .medium)).foregroundStyle(Theme.dim)
                     .frame(width: 22)
@@ -104,7 +110,7 @@ struct RootView: View {
     private func middle(_ metrics: FrameMetrics) -> some View {
         switch model.mode {
         case .click: BasicClickView(scrolls: metrics.scrolls)
-        case .groove: GrooveView(surface: $surface)
+        case .groove: GrooveView(surface: $surface, compact: metrics.compact)
         }
     }
 
@@ -132,9 +138,7 @@ struct RootView: View {
             return CountRow(beats: click.meter.beats, stepsPerBeat: click.subdivision.stepsPerPulse, swing: click.swing,
                             gapsBefore: click.groupStarts.subtracting([0]), compact: metrics.compact)
         case .groove:
-            let groove = model.groove
-            return CountRow(beats: groove.meter.beats, stepsPerBeat: groove.stepsPerPulse, swing: groove.swing,
-                            compact: metrics.compact)
+            return CountRow(groove: model.groove, compact: metrics.compact)
         }
     }
 
@@ -145,6 +149,33 @@ struct RootView: View {
             // VoiceOver goes to the sentence that's now in sight, unless a sheet has come up.
             guard sheet == nil, !showFullScreen else { return }
             if show { onPanelSentence = true } else { onSentence = true }
+        }
+    }
+}
+
+/// A scroll view no taller than its content, which fades out at the bottom while there's more
+/// of it below.
+private struct MoreBelowScroll<Content: View>: View {
+    @ViewBuilder let content: Content
+    @State private var height: CGFloat = 0
+    @State private var more = false
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 0) { content }
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
+        }
+        .frame(maxHeight: height > 0 ? height : nil)
+        .onScrollGeometryChange(for: Bool.self) { $0.contentSize.height - $0.visibleRect.maxY > 1 } action: { _, more in
+            self.more = more
+        }
+        .scrollIndicatorsFlash(onAppear: true)
+        .mask {
+            VStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, more ? .clear : .black], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 32)
+            }
         }
     }
 }

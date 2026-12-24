@@ -1,113 +1,130 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The pattern as a grid: a row per pad, a column per step, one bar at a time. Tap a step to
-/// go empty → hard → medium → soft → empty; tap a pad's name for its sound and volume. The
-/// step playing is outlined.
+/// The pattern as a grid, one bar at a time: a row per pad, a column per step, under the count.
+/// Tap a step to go empty → hard → medium → soft → empty; tap a pad's name for its sound and
+/// volume. The column playing is lit.
 struct StepGrid: View {
     @Environment(AppModel.self) private var model
-    @State private var bar = 0
     @State private var editingPad: Int?
-
-    static let labelWidth: CGFloat = 58
-    static let rowHeight: CGFloat = 34
+    let bar: Int
+    let compact: Bool
 
     var body: some View {
         let groove = model.groove
         let perBar = groove.stepsPerBar
-        let shownBar = min(bar, groove.bars - 1)
-        VStack(spacing: 8) {
-            if groove.bars > 1 {
-                KeySegmented(selection: $bar, options: Array(0..<groove.bars), label: { "Bar \($0 + 1)" }, height: 30)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityLabel("Bar shown")
-            }
-            GeometryReader { geo in
-                let cell = max(14, (geo.size.width - Self.labelWidth) / CGFloat(perBar))
+        GeometryReader { geo in
+            let layout = StepLayout(steps: perBar, width: geo.size.width)
+            HStack(alignment: .bottom, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(0..<Groove.padCount, id: \.self) { name($0, of: groove) }
+                }
                 ScrollView(.horizontal, showsIndicators: false) {
-                    VStack(spacing: 4) {
-                        ForEach(0..<Groove.padCount, id: \.self) { pad in
-                            HStack(spacing: 0) {
-                                Button { editingPad = pad } label: {
-                                    Text(groove.pads[pad].sound.shortName)
-                                        .font(.ui(.caption, .bold))
-                                        .lineLimit(1).minimumScaleFactor(0.75)
-                                        .frame(width: Self.labelWidth - 4, height: Self.rowHeight, alignment: .leading)
-                                }
-                                .foregroundStyle(Theme.ivory)
-                                .padding(.trailing, 4)
-                                .accessibilityLabel("\(groove.pads[pad].sound.name) pad settings")
-                                ForEach(0..<perBar, id: \.self) { s in
-                                    let step = shownBar * perBar + s
-                                    StepCell(velocity: groove.hit(pad: pad, step: step),
-                                             beatStart: s % groove.stepsPerPulse == 0, color: Theme.pad(pad))
-                                        .frame(width: cell, height: Self.rowHeight)
-                                        .contentShape(Rectangle())
-                                        .onTapGesture { model.updateGroove { $0.cycle(pad: pad, step: step) } }
-                                        .accessibilityElement()
-                                        .accessibilityLabel("\(groove.pads[pad].sound.name), step \(s + 1)")
-                                        .accessibilityValue(groove.hit(pad: pad, step: step).map { "\($0)" } ?? "empty")
-                                        .accessibilityAddTraits(.isButton)
-                                        .accessibilityAction { model.updateGroove { $0.cycle(pad: pad, step: step) } }
+                    VStack(spacing: 0) {
+                        CountRow(groove: groove, compact: compact, overSteps: true)
+                        VStack(spacing: 0) {
+                            ForEach(0..<Groove.padCount, id: \.self) { pad in
+                                HStack(spacing: 0) {
+                                    ForEach(0..<perBar, id: \.self) { s in
+                                        step(s, of: pad, in: groove, layout)
+                                    }
                                 }
                             }
                         }
+                        .overlay(alignment: .topLeading) { Playhead(bar: bar, layout: layout) }
                     }
-                    .overlay(alignment: .topLeading) { Playhead(bar: shownBar, cell: cell) }
+                    .frame(width: layout.width)
                 }
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                // A wider pattern runs off the edge of the screen, so it's clear there's more.
+                .contentMargins(.trailing, FrameMetrics.margin, for: .scrollContent)
+                .padding(.trailing, -FrameMetrics.margin)
             }
-            .frame(height: CGFloat(Groove.padCount) * (Self.rowHeight + 4))
         }
+        .frame(height: CountRow.height(compact: compact) + StepLayout.height)
         .sheet(item: Binding(get: { editingPad.map(PadRef.init) }, set: { editingPad = $0?.id })) { ref in
             PadSheet(pad: ref.id).presentationDetents([.medium])
         }
+    }
+
+    private func name(_ pad: Int, of groove: Groove) -> some View {
+        let sound = groove.pads[pad].sound
+        return Button { editingPad = pad } label: {
+            Text(sound.shortName)
+                .font(.ui(size: 14, relativeTo: .footnote, .semibold))
+                .lineLimit(1).minimumScaleFactor(StepLayout.nameScale)
+                .foregroundStyle(Theme.ivory)
+                .padding(.trailing, 3)
+                .frame(width: StepLayout.nameWidth, height: StepLayout.rowHeight, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.quiet)
+        .accessibilityLabel("\(sound.name) pad settings")
+        .accessibilityShowsLargeContentViewer { Text(sound.shortName) }
+    }
+
+    private func step(_ s: Int, of pad: Int, in groove: Groove, _ layout: StepLayout) -> some View {
+        let step = bar * groove.stepsPerBar + s
+        let velocity = groove.hit(pad: pad, step: step)
+        return StepMark(velocity: velocity, onBeat: s % groove.stepsPerPulse == 0, layout: layout,
+                        color: Theme.pad(pad).mixed(with: Theme.ivory, 0.45))
+            .contentShape(Rectangle())
+            .onTapGesture { model.updateGroove { $0.cycle(pad: pad, step: step) } }
+            .accessibilityElement()
+            .accessibilityLabel("\(groove.pads[pad].sound.name), step \(s + 1)")
+            .accessibilityValue(velocity.map { "\($0)" } ?? "empty")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { model.updateGroove { $0.cycle(pad: pad, step: step) } }
     }
 }
 
 struct PadRef: Identifiable { let id: Int }
 
-/// Outlines the column playing, when it's in the bar shown.
+/// Lights the column playing, when it's in the bar shown: a wash, with bigger marks over the
+/// ones there.
 private struct Playhead: View {
     @Environment(AppModel.self) private var model
     let bar: Int
-    let cell: CGFloat
+    let layout: StepLayout
 
     var body: some View {
         TimelineView(.animation(paused: !model.isPlaying)) { _ in
             let groove = model.groove
-            if let at = model.currentPosition(), !at.silent, ((at.bar % groove.bars) + groove.bars) % groove.bars == bar {
-                let step = min(Int(at.pulse * Double(groove.stepsPerPulse)), groove.stepsPerBar - 1)
-                RoundedRectangle(cornerRadius: 4)
-                    .strokeBorder(Theme.playhead, lineWidth: 2)
-                    .shadow(color: Theme.look == .glow ? Theme.playhead : .clear, radius: 6)
-                    .frame(width: cell, height: CGFloat(Groove.padCount) * (StepGrid.rowHeight + 4) - 4)
-                    .offset(x: StepGrid.labelWidth + CGFloat(step) * cell)
-                    .allowsHitTesting(false)
+            if let now = model.playingStep(), now.bar == bar {
+                VStack(spacing: 0) {
+                    ForEach(0..<Groove.padCount, id: \.self) { pad in
+                        StepMark(velocity: groove.hit(pad: pad, step: bar * groove.stepsPerBar + now.step),
+                                 onBeat: true, live: true, layout: layout, color: Theme.live)
+                    }
+                }
+                .background(RoundedRectangle(cornerRadius: 6).fill(Theme.live.opacity(0.22)))
+                .offset(x: CGFloat(now.step) * layout.cell)
             }
         }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
-private struct StepCell: View {
+/// A step: a mark as tall as the hit is hard, or a dot when it's empty.
+private struct StepMark: View {
     let velocity: Groove.Velocity?
-    let beatStart: Bool
-    /// The pad's colour, which a hit fills with.
+    let onBeat: Bool
+    var live = false
+    let layout: StepLayout
     let color: Color
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 4)
-            .fill(velocity == nil ? Theme.ivory.opacity(beatStart ? 0.14 : 0.07) : color.opacity(opacity))
-            .shadow(color: Theme.look == .glow && velocity != nil ? color.opacity(0.8 * opacity) : .clear, radius: 5)
-            .padding(1.5)
-    }
-
-    private var opacity: Double {
-        switch velocity {
-        case .hard: return 1
-        case .medium: return 0.65
-        case .soft: return 0.35
-        case nil: return 0
+        Group {
+            if let velocity {
+                let size = layout.hit(velocity, live: live)
+                RoundedRectangle(cornerRadius: 6).fill(color).frame(width: size.width, height: size.height)
+            } else {
+                let size = StepLayout.dot(onBeat: onBeat, live: live)
+                Circle().fill(live ? color : Theme.dim.opacity(onBeat ? 0.85 : 0.55)).frame(width: size, height: size)
+            }
         }
+        .frame(width: layout.cell, height: StepLayout.rowHeight)
     }
 }
 

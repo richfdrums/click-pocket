@@ -9,6 +9,9 @@ struct CountRow: View {
     let stepsPerBeat: Int
     let swing: Double
     var gapsBefore: Set<Int> = []
+    /// Whether it heads the step grid's columns: a beat's number is over its first step, even
+    /// where only the beats show.
+    var overSteps = false
     let compact: Bool
 
     var body: some View {
@@ -21,6 +24,7 @@ struct CountRow: View {
             let showsSteps = room / CGFloat(beats * stepsPerBeat) >= 16
             let steps = showsSteps ? stepsPerBeat : 1
             let column = room / CGFloat(beats * steps)
+            let shift = overSteps && !showsSteps ? (column / CGFloat(stepsPerBeat) - column) / 2 : 0
             TimelineView(.animation(paused: !model.isPlaying)) { _ in
                 // Nothing lights during a gap click's silent bars.
                 let at = model.isPlaying ? model.currentPosition().flatMap { $0.silent ? nil : $0 } : nil
@@ -31,17 +35,20 @@ struct CountRow: View {
                         CountStep(text: step % steps == 0 ? "\(beat + 1)" : Self.syllables(steps)[step % steps - 1],
                                   onBeat: step % steps == 0, lit: step == now, column: column,
                                   beatSize: tight ? 12 : 15, liveSize: compact ? 26 : 30)
+                            .offset(x: shift)
                             .padding(.leading, step % steps == 0 && gapsBefore.contains(beat) ? gap : 0)
                     }
                 }
                 .frame(maxHeight: .infinity)
             }
         }
-        .frame(height: compact ? 26 : 32)
+        .frame(height: Self.height(compact: compact))
         .dynamicTypeSize(.large)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
+
+    static func height(compact: Bool) -> CGFloat { compact ? 26 : 32 }
 
     /// What's said between two beats.
     static func syllables(_ stepsPerBeat: Int) -> [String] {
