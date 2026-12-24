@@ -62,6 +62,9 @@ struct Transport: View {
         Button { model.togglePlaying() } label: {
             Image(systemName: model.isPlaying ? "stop.fill" : "play.fill")
                 .font(.system(size: metrics.playSize * 0.4))
+                // Animating the swap has the first Play after an install compile shaders, which
+                // holds up the screen past beat 1.
+                .transaction { $0.animation = nil }
                 // A triangle looks centred a little right of its middle.
                 .offset(x: model.isPlaying ? 0 : metrics.playSize * 0.025)
                 .foregroundStyle(Theme.onLive)

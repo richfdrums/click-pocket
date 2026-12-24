@@ -41,6 +41,18 @@ struct SequencerTests {
         #expect(recorder.frames == (0..<1200).map { Int64($0) * 24_000 })
     }
 
+    /// Stop shuts the audio down, so no buffer comes to say the click has stopped.
+    @Test func playAgainForgetsWhereItWasUntilTheFirstBuffer() {
+        let (sequencer, _) = make(bpm: 120, BasicClick().pattern())
+        render(sequencer, frames: 60_000)
+        #expect(sequencer.playhead.withLock { $0.running })
+        sequencer.pause()
+        sequencer.reset()
+        #expect(!sequencer.playhead.withLock { $0.running })
+        render(sequencer, frames: 512)
+        #expect(sequencer.playhead.withLock { $0.running && $0.pulse == 0 })
+    }
+
     @Test func oddBufferSizesDontMoveHits() {
         let (sequencer, recorder) = make(44_100, bpm: 100, BasicClick().pattern())
         render(sequencer, frames: 44_100 * 60, chunk: 37)
