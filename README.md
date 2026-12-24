@@ -30,12 +30,12 @@ install it from Xcode, choosing the iPad as the run destination.
 
 ## Library
 
-The books button at the top opens the library. **Save as a new preset** saves everything about
+The row under **Click** and **Groove** at the top opens the library. **Save as a new preset** saves everything about
 the click in use: the mode, tempo, time signature, accents, subdivision and swing, the groove
 and its pads' sounds, and the gap click. Tap a preset to switch to it; if the click is playing
-it carries on, with the new pattern from the next bar. Under the buttons at the top, the name of
-the preset in use shows, with **edited** when it has changed; **Save** in the library writes the
-changes to it. Swipe a preset, or touch and hold it, to rename, duplicate or delete it.
+it carries on, with the new pattern from the next bar. That row shows the name of the preset in
+use, with **edited** when it has changed; **Save** in the library writes the changes to it. Touch
+and hold a preset to rename, duplicate or delete it, or swipe it to rename or delete it.
 
 The app always opens as you left it. Presets are kept in **ClickPocket › Library** in the Files
 app (`presets.json`), so you can back them up or copy them to another device.
@@ -62,10 +62,9 @@ plays, and a swung song sets the swing. Without a transcription, the preset is a
 
 ## Themes
 
-Tap the palette at the top right to pick a theme. They come from Stem Studio: **Rosewood**
-(the default), **Synthwave**, **Midnight**, **TG12345** and **Portastudio 244**. Each has its own
-controls, not only its colors: Synthwave glows, and the TG12345 and the Portastudio have
-hardware keys that press in, and faders. The theme is saved on each device.
+Tap the half-filled circle at the top right to pick a theme. They come from Stem Studio: **Rosewood**
+(the default), **Synthwave** and **Midnight**. Each has its own colors, and the theme is saved on each
+device.
 
 ## Sounds
 
@@ -107,7 +106,5 @@ The bundled samples, icon and font keep their own licenses, listed under Credits
 ## Credits
 
 - The drum kit and percussion samples: see [ClickPocket/Sounds/LICENSES.md](ClickPocket/Sounds/LICENSES.md) (CC0).
-- The library button's icon is [Material Icons](https://fonts.google.com/icons)' `library_music`,
-  under the Apache License 2.0.
 - Synthwave's Orbitron font is under the SIL Open Font License (`ClickPocket/Fonts`).
 - The app icon is drawn by `tools/make_icon.py` (`python3 -I tools/make_icon.py`, needs Pillow).

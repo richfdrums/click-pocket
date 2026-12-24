@@ -6,6 +6,7 @@ import SwiftUI
 /// Import saves it as a preset and switches to it.
 struct ImportGrooveView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var textSize
     let drums: DrumImport
     let onDone: () -> Void
     @State private var bar: Int?
@@ -26,8 +27,9 @@ struct ImportGrooveView: View {
                         .font(.ui(.subheadline)).foregroundStyle(Theme.dim)
                 }
                 if drums.hasDrums {
-                    Toggle(isOn: $twoBars) { Legend("Two bars") }
-                        .toggleStyle(KeyToggleStyle())
+                    Toggle("Two bars", isOn: $twoBars)
+                        // Ivory would hide its knob.
+                        .tint(Theme.dim)
                     if let bar {
                         GroovePreview(groove: drums.groove(bar: bar, twoBars: twoBars))
                             .frame(height: 64)
@@ -35,10 +37,9 @@ struct ImportGrooveView: View {
                     }
                 }
             } footer: {
-                Text(drums.hasDrums
+                SectionFooter(drums.hasDrums
                      ? "The groove uses the bar picked below\(twoBars ? " and the one after it" : ""). The bar most like the rest of the song is picked to start with."
                      : "This song's drums haven't been transcribed in Stem Studio, so this makes a click in its tempo and time signature.")
-                    .foregroundStyle(Theme.dim)
             }
             .themedRows()
 
@@ -46,7 +47,7 @@ struct ImportGrooveView: View {
                 Section {
                     ForEach(run) { b in row(b) }
                 } header: {
-                    Text(run.first?.section ?? "Bars").foregroundStyle(Theme.dim)
+                    SectionHeader(run.first?.section ?? "Bars")
                 }
                 .themedRows()
             }
@@ -56,11 +57,10 @@ struct ImportGrooveView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Import") {
+                SheetButton("Import") {
                     model.addImported(named: drums.song.title, setup: drums.setup(bar: bar, twoBars: twoBars))
                     onDone()
                 }
-                .bold()
             }
         }
     }
@@ -79,7 +79,7 @@ struct ImportGrooveView: View {
         return Button {
             bar = b.id
         } label: {
-            HStack(spacing: 12) {
+            SheetRow(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Bar \(b.id + 1)").foregroundStyle(Theme.ivory)
                     Text(!b.usable ? "\(b.beats) beat\(b.beats == 1 ? "" : "s"): not \(drums.meter.description)"
@@ -87,11 +87,13 @@ struct ImportGrooveView: View {
                          : b.alike > 0 ? "Like \(b.alike) other\(b.alike == 1 ? "" : "s")" : "Unlike the others")
                         .font(.ui(.caption)).foregroundStyle(Theme.dim)
                 }
-                .frame(width: 104, alignment: .leading)
-                GroovePreview(groove: drums.groove(bar: b.id, twoBars: false))
-                    .frame(height: 34)
-                    .opacity(b.usable ? 1 : 0.35)
-                Image(systemName: "checkmark").foregroundStyle(Theme.brassHi).opacity(selected ? 1 : 0)
+                .frame(width: textSize.isAccessibilitySize ? nil : 104, alignment: .leading)
+                HStack(spacing: 12) {
+                    GroovePreview(groove: drums.groove(bar: b.id, twoBars: false))
+                        .frame(height: 34)
+                        .opacity(b.usable ? 1 : 0.35)
+                    Image(systemName: "checkmark").foregroundStyle(Theme.ivory).opacity(selected ? 1 : 0)
+                }
             }
             .contentShape(Rectangle())
         }
@@ -100,7 +102,8 @@ struct ImportGrooveView: View {
     }
 }
 
-/// A groove in miniature: a row per pad that plays, a cell per step, lit in the pad's colour.
+/// A groove in miniature, drawn as the step grid is: a row per pad that plays, and a mark per
+/// hit in the pad's tint, as tall as it's hard.
 struct GroovePreview: View {
     let groove: Groove
 
@@ -109,15 +112,18 @@ struct GroovePreview: View {
             let rows = (0..<Groove.padCount).filter { pad in (0..<groove.stepCount).contains { groove.hit(pad: pad, step: $0) != nil } }
             guard !rows.isEmpty else { return }
             let w = size.width / CGFloat(groove.stepCount), h = size.height / CGFloat(rows.count)
+            func mark(_ step: Int, _ row: Int, _ size: CGSize, _ color: Color) {
+                let rect = CGRect(x: (CGFloat(step) + 0.5) * w - size.width / 2, y: (CGFloat(row) + 0.5) * h - size.height / 2,
+                                  width: size.width, height: size.height)
+                context.fill(Path(roundedRect: rect, cornerRadius: min(size.width, size.height) / 2), with: .color(color))
+            }
             for (r, pad) in rows.enumerated() {
                 for step in 0..<groove.stepCount {
-                    let rect = CGRect(x: CGFloat(step) * w + 0.5, y: CGFloat(r) * h + 0.5, width: max(1, w - 1), height: max(1, h - 1))
-                    let path = Path(roundedRect: rect, cornerRadius: min(2, w / 4))
                     if let v = groove.hit(pad: pad, step: step) {
-                        let alpha = v == .hard ? 1 : v == .medium ? 0.65 : 0.35
-                        context.fill(path, with: .color(Theme.pad(pad).opacity(alpha)))
-                    } else {
-                        context.fill(path, with: .color(Theme.ivory.opacity(step % groove.stepsPerPulse == 0 ? 0.12 : 0.06)))
+                        let tall: CGFloat = v == .hard ? 0.9 : v == .medium ? 0.55 : 0.25
+                        mark(step, r, CGSize(width: min(12, w * 0.68, max(3, h * 0.4)), height: max(1.5, h * tall)), Theme.hit(pad))
+                    } else if step % groove.stepsPerPulse == 0 {
+                        mark(step, r, CGSize(width: 2, height: 2), Theme.dim.opacity(0.85))
                     }
                 }
             }

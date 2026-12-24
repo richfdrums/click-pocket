@@ -34,29 +34,39 @@ struct LibrarySheet: View {
                 }
                 Section {
                     if let current = model.currentPreset {
-                        HStack {
+                        SheetRow {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(current.name).font(.ui(.headline))
+                                Text(current.name).font(.ui(.title2, .semibold)).foregroundStyle(Theme.ivory)
                                 Text(model.isEdited ? "Changed since it was saved" : "Saved")
-                                    .font(.ui(.caption)).foregroundStyle(model.isEdited ? Theme.brassHi : Theme.dim)
+                                    .font(.ui(.caption)).foregroundStyle(Theme.dim)
                             }
-                            Spacer()
-                            Button("Save") { model.saveChanges() }
-                                .buttonStyle(KeyButtonStyle(primary: model.isEdited))
-                                .disabled(!model.isEdited)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            Button { model.saveChanges() } label: {
+                                Text("Save").font(.ui(size: 18, relativeTo: .headline, .bold))
+                                    .foregroundStyle(Theme.ivory)
+                                    .fixedSize()
+                                    .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.quiet)
+                            .disabled(!model.isEdited)
                         }
                     }
                     Button {
                         name = library.freeName(model.currentPreset?.name ?? "\(model.bpm) BPM \(model.meter)")
                         naming = .new
                     } label: {
-                        Label("Save as a new preset…", systemImage: "plus.square.on.square")
+                        HStack {
+                            Text("Save as a new preset…")
+                            Spacer()
+                            Image(systemName: "plus").accessibilityHidden(true)
+                        }
                     }
-                    .foregroundStyle(Theme.brassHi)
+                    .foregroundStyle(Theme.ivory)
                 } header: {
-                    Text("In use").foregroundStyle(Theme.dim)
+                    SectionHeader("In use")
                 } footer: {
-                    Text(model.setup.summary).foregroundStyle(Theme.dim)
+                    SectionFooter(model.setup.summary)
                 }
                 .themedRows()
 
@@ -68,7 +78,9 @@ struct LibrarySheet: View {
                         row(preset)
                     }
                 } header: {
-                    Text("Presets").foregroundStyle(Theme.dim)
+                    SectionHeader("Presets")
+                } footer: {
+                    if !library.presets.isEmpty { SectionFooter("Hold a preset to rename, duplicate or delete it.") }
                 }
                 .themedRows()
 
@@ -88,10 +100,9 @@ struct LibrarySheet: View {
                     }
                     .disabled(reading)
                 } header: {
-                    Text("Import a song").foregroundStyle(Theme.dim)
+                    SectionHeader("Import a song")
                 } footer: {
-                    Text("A song becomes a preset in its tempo and time signature, and with its drums transcribed, a groove from one of its bars.")
-                        .foregroundStyle(Theme.dim)
+                    SectionFooter("A song becomes a preset in its tempo and time signature, and with its drums transcribed, a groove from one of its bars.")
                 }
                 .themedRows()
                 #endif
@@ -100,7 +111,7 @@ struct LibrarySheet: View {
             .navigationTitle("Library")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { SheetButton("Done") { dismiss() } }
             }
             .alert(naming == .new ? "New preset" : "Rename preset",
                    isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })) {
@@ -162,14 +173,14 @@ struct LibrarySheet: View {
                     Text(preset.setup.summary).font(.ui(.caption)).foregroundStyle(Theme.dim)
                 }
                 Spacer()
-                if isCurrent { Image(systemName: "checkmark").foregroundStyle(Theme.brassHi) }
+                if isCurrent { Image(systemName: "checkmark").foregroundStyle(Theme.ivory) }
             }
             .contentShape(Rectangle())
         }
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
         .swipeActions(edge: .trailing) {
             Button("Delete", systemImage: "trash") { deleting = preset }.tint(Theme.danger)
-            Button("Rename", systemImage: "pencil") { rename(preset) }.tint(Theme.grain)
+            Button("Rename", systemImage: "pencil") { rename(preset) }.tint(Theme.ground.mixed(with: Theme.dim, 0.35))
         }
         .contextMenu {
             Button("Rename", systemImage: "pencil") { rename(preset) }

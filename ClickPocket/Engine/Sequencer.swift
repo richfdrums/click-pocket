@@ -181,6 +181,8 @@ final class Sequencer: @unchecked Sendable {
 
     /// Plays the pattern from the top of the bar, starting with the next buffer.
     func reset() {
+        // Where it was before Stop says nothing about where it is now.
+        playhead.withLock { $0.running = false }
         pending.withLock { $0.reset = true }
     }
 

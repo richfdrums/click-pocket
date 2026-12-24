@@ -1,24 +1,45 @@
 import SwiftUI
 
-/// The pads, to play live: big coloured squares, three across, each in its own colour from the
-/// theme (the step grid's rows use the same ones). iPhones don't sense pressure, so how hard a
-/// hit is comes from where the pad is touched: near the top is hard, the middle medium, near
-/// the bottom soft. With Record on while playing, hits are written into the pattern on the
-/// nearest step.
+/// The pads, to play live: a block of six, three across, each tinted with its own colour from
+/// the theme (the step grid's rows use the same ones). iPhones don't sense pressure, so how
+/// hard a hit is comes from where the pad is touched: near the top is hard, the middle medium,
+/// near the bottom soft, as the marks on it show. With Record on while playing, hits are
+/// written into the pattern on the nearest step.
 struct PadGrid: View {
     @Environment(AppModel.self) private var model
+    /// What VoiceOver says of each pad, where it isn't on the screen.
+    var hint: String?
+
+    static let gap: CGFloat = 3
+    private static let columns = 3
+
+    /// As tall as the step grid, or with large text as short as this: each strength is then
+    /// still 33 points of the pad.
+    static let leastHeight: CGFloat = 200
+    /// How far a name may shrink at the largest text, so that it stays whole.
+    static let nameScale: CGFloat = 0.6
 
     var body: some View {
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 3)
-        LazyVGrid(columns: columns, spacing: 12) {
-            ForEach(0..<Groove.padCount, id: \.self) { pad in
-                PadButton(name: model.groove.pads[pad].sound.shortName, color: Theme.pad(pad)) { velocity in
-                    model.hitPad(pad, velocity: velocity)
+        VStack(spacing: Self.gap) {
+            ForEach(Array(stride(from: 0, to: Groove.padCount, by: Self.columns)), id: \.self) { first in
+                HStack(spacing: Self.gap) {
+                    ForEach(first..<(first + Self.columns), id: \.self) { pad in
+                        PadButton(name: model.groove.pads[pad].sound.shortName, color: Theme.pad(pad)) { velocity in
+                            model.hitPad(pad, velocity: velocity)
+                        }
+                        .accessibilityHint(hint ?? "")
+                    }
                 }
-                .aspectRatio(1, contentMode: .fit)
             }
         }
-        .padding(.top, 4)
+        .frame(minHeight: Self.leastHeight, maxHeight: StepLayout.height)
+        .clipShape(RoundedRectangle(cornerRadius: 22))
+    }
+
+    /// How hard a hit is, `y` down a pad `height` tall.
+    static func velocity(at y: CGFloat, height: CGFloat) -> Groove.Velocity {
+        let third = height / 3
+        return y < third ? .hard : y < 2 * third ? .medium : .soft
     }
 }
 
@@ -27,61 +48,79 @@ private struct PadButton: View {
     let color: Color
     let hit: (Groove.Velocity) -> Void
     @State private var down = false
-    @State private var flash = 0.0
+    @State private var hits = 0
 
     var body: some View {
         GeometryReader { geo in
-            face
-                .overlay(alignment: .bottomLeading) {
-                    Text(name).font(Theme.legendCaps ? .ui(.caption, .heavy) : .ui(.subheadline, .bold))
-                        .textCase(Theme.legendCaps ? .uppercase : nil)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                        .foregroundStyle(Theme.current.onPad)
-                        .padding(10)
+            let turn = PadFace.turn(color, ground: Theme.ground, ivory: Theme.ivory)
+            let marks = marks
+            Rectangle()
+                .fill(LinearGradient(colors: [PadFace.top, PadFace.bottom].map { Theme.ground.mixed(with: color, $0) },
+                                     startPoint: .top, endPoint: .bottom))
+                // Hit, it shows its full colour, which fades. What's on it is dark until ivory
+                // reads better: fading from one to the other would lose it on the way.
+                .keyframeAnimator(initialValue: 0.0, trigger: hits) { pad, flash in
+                    pad.overlay(color.opacity(flash)).overlay { marks.foregroundStyle(flash > turn ? Theme.ground : Theme.ivory) }
+                } keyframes: { _ in
+                    MoveKeyframe(1)
+                    LinearKeyframe(0, duration: 0.3, timingCurve: .easeOut)
                 }
-                .overlay(alignment: .topTrailing) {
-                    VStack(alignment: .trailing) { Text("hard"); Spacer(); Text("soft") }
-                        .font(.ui(.caption2, .semibold))
-                        .foregroundStyle(Theme.current.onPad.opacity(0.55))
-                        .padding(.horizontal, 8).padding(.vertical, 6)
-                }
-                .scaleEffect(down && Theme.look != .keys ? 0.96 : 1)
-                .offset(y: Theme.look == .keys && down ? 2 : 0)
-                .animation(.easeOut(duration: 0.08), value: down)
                 .contentShape(Rectangle())
                 .gesture(DragGesture(minimumDistance: 0).onChanged { g in
                     guard !down else { return }
                     down = true
-                    hit(Self.velocity(at: g.startLocation.y, height: geo.size.height))
-                    flash = 1
-                    withAnimation(.easeOut(duration: 0.3)) { flash = 0 }
+                    hit(PadGrid.velocity(at: g.startLocation.y, height: geo.size.height))
+                    hits += 1
                 }.onEnded { _ in down = false })
         }
         .accessibilityElement()
         .accessibilityLabel(name)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { hit(.medium) }
+        .accessibilityShowsLargeContentViewer { Text(name) }
     }
 
-    /// The pad's colour, flashing lighter when hit: a rounded square (glowing for Synthwave),
-    /// or a hardware key that sinks while held.
-    @ViewBuilder
-    private var face: some View {
-        let lit = color.mixed(with: .white, 0.5 * flash)
-        switch Theme.look {
-        case .keys:
-            KeyFace(face: lit, pressed: down, corner: 8)
-        case .plain, .glow:
-            RoundedRectangle(cornerRadius: 14)
-                .fill(LinearGradient(colors: [lit.mixed(with: .white, 0.12), lit, lit.mixed(with: .black, 0.12)],
-                                     startPoint: .top, endPoint: .bottom))
-                .shadow(color: Theme.look == .glow ? color.opacity(0.35 + 0.6 * flash) : .black.opacity(0.3),
-                        radius: Theme.look == .glow ? 8 + 10 * flash : 4, y: Theme.look == .glow ? 0 : 3)
+    /// The pad's name, and a mark in the middle of each third, longer where a hit is harder.
+    private var marks: some View {
+        Color.clear
+            .overlay(alignment: .bottomLeading) {
+                Text(name).font(.ui(size: 18, relativeTo: .headline, .semibold))
+                    .lineLimit(1).minimumScaleFactor(PadGrid.nameScale)
+                    .padding(.leading, 13).padding(.trailing, 23).padding(.bottom, 11)
+            }
+            .overlay(alignment: .trailing) {
+                VStack(spacing: 0) {
+                    ForEach([CGFloat(22), 14, 6], id: \.self) { length in
+                        Capsule().frame(width: 6, height: length).frame(maxHeight: .infinity)
+                    }
+                }
+                .opacity(0.6)
+                .padding(.trailing, 13)
+            }
+    }
+}
+
+/// A pad's colours: how much of its own is in the page's at rest, down the pad, and while a hit
+/// fades.
+enum PadFace {
+    static let top = 0.34, bottom = 0.14
+
+    /// How far a hit's flash has faded, from 1 to 0, when ivory begins to read better than the
+    /// page's colour, where the name is.
+    static func turn(_ color: Color, ground: Color, ivory: Color) -> Double {
+        let light = luminance(ivory) + 0.05, dark = luminance(ground) + 0.05
+        let rest = ground.mixed(with: color, bottom)
+        var low = 0.0, high = 1.0
+        for _ in 0..<10 {
+            let flash = (low + high) / 2, here = luminance(rest.mixed(with: color, flash)) + 0.05
+            if here / dark > light / here { high = flash } else { low = flash }
         }
+        return high
     }
 
-    static func velocity(at y: CGFloat, height: CGFloat) -> Groove.Velocity {
-        let third = height / 3
-        return y < third ? .hard : y < 2 * third ? .medium : .soft
+    /// WCAG's relative luminance.
+    static func luminance(_ color: Color) -> Double {
+        let c = color.resolve(in: EnvironmentValues())
+        return 0.2126 * Double(c.linearRed) + 0.7152 * Double(c.linearGreen) + 0.0722 * Double(c.linearBlue)
     }
 }
