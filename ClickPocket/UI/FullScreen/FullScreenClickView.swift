@@ -68,7 +68,7 @@ struct FullScreenClickView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.3)
             .frame(maxWidth: size.width * 0.92)
-            .foregroundStyle(frame?.downbeat == true ? Theme.accentOnBlack : .white)
+            .foregroundStyle(frame?.downbeat == true ? Theme.brassHi : .white)
             .shadow(color: Theme.look == .glow && frame != nil ? (frame!.downbeat ? Theme.brass : .white).opacity(0.6 * f) : .clear,
                     radius: 30)
             .opacity(frame == nil ? 0 : 0.3 + 0.7 * f)

@@ -3,7 +3,7 @@
 Approved by the user on 2026-12-23, from `mockups/a.html`, on these terms.
 
 - **Pad colors:** the six colors come back as subtle tints.
-- **Themes:** all five stay, as colors and type. TG12345 and Portastudio 244 lose their raised hardware keys.
+- **Themes:** Rosewood, Synthwave and Midnight stay, as colors and type. TG12345 and Portastudio 244 were to stay without their raised hardware keys, until Rich removed them on 2026-12-23.
 - **Accepted:** swing, subdivision and gap are one tap further away. Step cells stay about 20 pt wide at 14 steps.
 
 To solve before building:

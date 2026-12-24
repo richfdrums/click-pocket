@@ -2,7 +2,7 @@
 
 Everything here must still work, and be findable, after the redesign.
 
-**Global:** switch Click/Groove; open the library; choose a theme (5: Rosewood, Synthwave, Midnight, TG12345, Portastudio 244);
+**Global:** switch Click/Groove; open the library; choose a theme (3: Rosewood, Synthwave, Midnight; Rich removed TG12345 and Portastudio 244 on 2026-12-23);
 current preset name and "edited" state, tapping it opens the library; playback error alert.
 
 **Transport, both modes:** Play/Stop; BPM 20–300; − and + (tap for 1, hold to repeat); Tap tempo. The unit label names the note when the meter's unit isn't a quarter.

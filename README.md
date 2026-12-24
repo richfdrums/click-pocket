@@ -63,9 +63,8 @@ plays, and a swung song sets the swing. Without a transcription, the preset is a
 ## Themes
 
 Tap the palette at the top right to pick a theme. They come from Stem Studio: **Rosewood**
-(the default), **Synthwave**, **Midnight**, **TG12345** and **Portastudio 244**. Each has its own
-controls, not only its colors: Synthwave glows, and the TG12345 and the Portastudio have
-hardware keys that press in, and faders. The theme is saved on each device.
+(the default), **Synthwave** and **Midnight**. Each has its own colors, and Synthwave glows. The
+theme is saved on each device.
 
 ## Sounds
 

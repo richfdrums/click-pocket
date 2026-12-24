@@ -16,7 +16,7 @@ struct ClickPocketApp: App {
                 .tint(Theme.ivory)
                 .foregroundStyle(Theme.ivory)
                 .font(.ui(.body))
-                .preferredColorScheme(Theme.current.light ? .light : .dark)
+                .preferredColorScheme(.dark)
         }
         .onChange(of: phase) { _, now in
             if now != .active { model.saveNow() }

@@ -49,10 +49,10 @@ private struct Swatch: View {
             .frame(width: 64, height: 44)
             .overlay {
                 HStack(spacing: 5) {
-                    RoundedRectangle(cornerRadius: palette.look == .keys ? 3 : 6)
-                        .fill(palette.look == .keys ? palette.keyFace : palette.wood3)
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(palette.wood3)
                         .frame(width: 18, height: 18)
-                    RoundedRectangle(cornerRadius: palette.look == .keys ? 3 : 6)
+                    RoundedRectangle(cornerRadius: 6)
                         .fill(palette.brass)
                         .frame(width: 18, height: 18)
                         .shadow(color: palette.look == .glow ? palette.brass : .clear, radius: 5)

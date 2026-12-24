@@ -7,7 +7,7 @@ import UIKit
 // `Theme.x` as constants.
 
 enum ThemeID: String, CaseIterable, Identifiable {
-    case rosewood, synthwave, midnight, tg12345, porta244
+    case rosewood, synthwave, midnight
     var id: String { rawValue }
 
     var name: String {
@@ -15,8 +15,6 @@ enum ThemeID: String, CaseIterable, Identifiable {
         case .rosewood: "Rosewood"
         case .synthwave: "Synthwave"
         case .midnight: "Midnight"
-        case .tg12345: "TG12345"
-        case .porta244: "Portastudio 244"
         }
     }
 
@@ -25,8 +23,6 @@ enum ThemeID: String, CaseIterable, Identifiable {
         case .rosewood: "Warm wood and brass."
         case .synthwave: "Deep violet and neon."
         case .midnight: "Near-black, with a navy accent."
-        case .tg12345: "The EMI desk at Abbey Road: slate, coral-red and black knobs."
-        case .porta244: "The 80s Tascam 4-track: brushed aluminium and orange keys."
         }
     }
 }
@@ -35,7 +31,6 @@ enum ThemeID: String, CaseIterable, Identifiable {
 enum Look {
     case plain  // rounded (Rosewood, Midnight)
     case glow  // rounded, with neon glow (Synthwave)
-    case keys  // raised hardware keys that press in (the Portastudio, the TG12345)
 }
 
 struct Palette {
@@ -49,10 +44,8 @@ struct Palette {
     var pads: [Color]
     var onPad: Color
     var look: Look = .plain
-    var light = false
     /// The playhead's colour, else the accent.
     var playhead: Color? = nil
-    var keyFace = Color.clear, keyHi = Color.clear, keyLo = Color.clear, keyEdge = Color.clear
 }
 
 extension Palette {
@@ -63,8 +56,6 @@ extension Palette {
         case .rosewood: rosewood
         case .synthwave: synthwave
         case .midnight: midnight
-        case .tg12345: tg12345
-        case .porta244: porta244
         }
     }
 
@@ -95,32 +86,6 @@ extension Palette {
         live: Color(hex: 0x2DE2E6), onLive: Color(hex: 0x14062B),
         pads: hexes(0xFFD319, 0xFF3FA4, 0x2DE2E6, 0xFF901F, 0xA66BFF, 0x00F5D4), onPad: Color(hex: 0x14062B),
         look: .glow, playhead: Color(hex: 0x2DE2E6))
-
-    static let porta244 = Palette(
-        wood: Color(hex: 0xC3C6C9), wood2: Color(hex: 0xDCDFE1), wood3: Color(hex: 0xE9EBEC),
-        grain: Color(hex: 0x8F9398), ivory: Color(hex: 0x1A1B1D), dim: Color(hex: 0x51555B),
-        brass: Color(hex: 0xE0701C), brassHi: Color(hex: 0xB85508), brassLo: Color(hex: 0xA94F0C),
-        brassSh: Color(hex: 0x6B3006), danger: Color(hex: 0xB3211A),
-        onAccent: Color(hex: 0x1B0D02), onDanger: .white,
-        live: Color(hex: 0x9A4200), onLive: .white,
-        pads: hexes(0xC98A00, 0xD8402C, 0x1F6FC4, 0x2F9A3A, 0x7B4FCF, 0x138F86), onPad: .white,
-        look: .keys, light: true,
-        keyFace: Color(hex: 0xECEEEF), keyHi: .white.opacity(0.95), keyLo: Color(hex: 0x7D8186),
-        keyEdge: Color(hex: 0x7A7E83))
-
-    // The EMI desk at Abbey Road (colours sampled from photos of its Mk.II and MkIV).
-    static let tg12345 = Palette(
-        wood: Color(hex: 0x2B3237), wood2: Color(hex: 0x353D42), wood3: Color(hex: 0x475157),
-        grain: Color(hex: 0x5E666B), ivory: Color(hex: 0xECEEED), dim: Color(hex: 0xA3ABB0),
-        brass: Color(hex: 0xE04F4A), brassHi: Color(hex: 0xF47C74), brassLo: Color(hex: 0xA8332F),
-        brassSh: Color(hex: 0x5A1614), danger: Color(hex: 0xF0A830),
-        onAccent: .white, onDanger: Color(hex: 0x2A1800),
-        live: Color(hex: 0xFF8F86), onLive: Color(hex: 0x1C2226),
-        pads: hexes(0xE8C75C, 0xFF8A7A, 0x7CB6E4, 0x93D184, 0xC6A6E8, 0x80D4C6), onPad: Color(hex: 0x1C2226),
-        look: .keys,
-        // The keys are the desk's black knobs.
-        keyFace: Color(hex: 0x2A2C2E), keyHi: .white.opacity(0.18), keyLo: Color(hex: 0x101214),
-        keyEdge: Color(hex: 0x0C0D0E))
 }
 
 /// The theme in use, read by every view (the root view rebuilds when it changes).
@@ -135,34 +100,28 @@ enum Theme {
     static var ivory: Color { current.ivory }
     static var dim: Color { current.dim }
     static var brass: Color { current.brass }
-    /// The accent as text or a ring: lighter where the accent is dark (Midnight), darker on
-    /// the light 244.
+    /// The accent as text or a ring: lighter, as the accent can be dark (Midnight).
     static var brassHi: Color { current.brassHi }
     static var danger: Color { current.danger }
     static var onAccent: Color { current.onAccent }
     static var live: Color { current.live }
     static var onLive: Color { current.onLive }
-    /// The page, and a panel over it: a step lighter on the 244, whose darkest is too dark.
-    static var ground: Color { current.light ? current.wood2 : current.wood }
-    static var surface: Color { current.light ? current.wood3 : current.wood2 }
+    /// The page, and a panel over it.
+    static var ground: Color { current.wood }
+    static var surface: Color { current.wood2 }
     static var look: Look { current.look }
     static var playhead: Color { current.playhead ?? current.brassHi }
     /// Pad `i`'s colour.
     static func pad(_ i: Int) -> Color { current.pads[i % current.pads.count] }
-    /// The accent on black, for the full-screen count: the 244's text accent is too dark there.
-    static var accentOnBlack: Color { current.light ? current.brass : current.brassHi }
 
-    /// Corners: the hardware keys are nearly square.
-    static var radius: CGFloat { look == .keys ? 6 : 12 }
+    /// Corners.
+    static let radius: CGFloat = 12
 
     /// A title or big number (the web's --font-title): Orbitron for Synthwave (a size down,
-    /// it's wide), the Portastudio's condensed silkscreen, the TG12345's Gill Sans, else Avenir
-    /// Next Condensed.
+    /// it's wide), else Avenir Next Condensed.
     static func title(_ size: CGFloat) -> Font {
         switch id {
         case .synthwave: .custom("Orbitron-ExtraBold", size: size * 0.8)
-        case .porta244: .custom("HelveticaNeue-CondensedBold", size: size)
-        case .tg12345: .custom("GillSans-SemiBold", size: size)
         default: .custom("AvenirNextCondensed-Bold", size: size)
         }
     }
@@ -170,7 +129,7 @@ enum Theme {
     enum Numeral { case accent, beat, tempo }
 
     /// A big number: heavy for the accented beat, medium for the others, between them for the
-    /// tempo. Orbitron is wide, so it's a size down; Gill Sans is small, so a little up.
+    /// tempo. Orbitron is wide, so it's a size down.
     static func numeral(_ kind: Numeral, _ size: CGFloat) -> Font {
         let (name, scale) = numeralFace(kind)
         return .custom(name, fixedSize: size * scale)
@@ -198,13 +157,10 @@ enum Theme {
     private static func numeralFace(_ kind: Numeral) -> (name: String, scale: CGFloat) {
         let (accent, beat, tempo) = switch id {
         case .synthwave: ("Orbitron-ExtraBold", "Orbitron-Medium", "Orbitron-Bold")
-        case .tg12345: ("GillSans-Bold", "GillSans", "GillSans-SemiBold")
-        case .porta244: ("HelveticaNeue-Bold", "HelveticaNeue", "HelveticaNeue-Bold")
         default: ("AvenirNext-Heavy", "AvenirNext-Medium", "AvenirNext-DemiBold")
         }
         let scale: CGFloat = switch id {
         case .synthwave: kind == .tempo ? 0.86 : 0.74
-        case .tg12345: 1.06
         default: 1
         }
         let name = switch kind {
@@ -215,36 +171,21 @@ enum Theme {
         return (name, scale)
     }
 
-    /// The typeface for text (the web's --font): Avenir Next, the TG12345's Gill Sans, or the
-    /// Portastudio's Helvetica Neue.
-    static var family: String {
-        switch id {
-        case .tg12345: "Gill Sans"
-        case .porta244: "Helvetica Neue"
-        default: "Avenir Next"
-        }
-    }
+    /// The typeface for text (the web's --font).
+    static let family = "Avenir Next"
 
-    /// The navigation bars' titles and buttons in the theme's typeface (UIKit draws them).
+    /// The navigation bars' titles and buttons in the text typeface (UIKit draws them).
     @MainActor
     static func styleBars() {
-        let (regular, bold) = switch id {
-        case .tg12345: ("GillSans", "GillSans-SemiBold")
-        case .porta244: ("HelveticaNeue", "HelveticaNeue-Medium")
-        default: ("AvenirNext-Regular", "AvenirNext-DemiBold")
-        }
         let bar = UINavigationBar.appearance()
-        if let title = UIFont(name: bold, size: 17) { bar.titleTextAttributes = [.font: title] }
-        if let large = UIFont(name: bold, size: 34) { bar.largeTitleTextAttributes = [.font: large] }
+        if let title = UIFont(name: "AvenirNext-DemiBold", size: 17) { bar.titleTextAttributes = [.font: title] }
+        if let large = UIFont(name: "AvenirNext-DemiBold", size: 34) { bar.largeTitleTextAttributes = [.font: large] }
         for state: UIControl.State in [.normal, .highlighted] {
-            if let font = UIFont(name: regular, size: 17) {
+            if let font = UIFont(name: "AvenirNext-Regular", size: 17) {
                 UIBarButtonItem.appearance().setTitleTextAttributes([.font: font], for: state)
             }
         }
     }
-
-    /// A control's legend: silkscreened capitals on the hardware themes.
-    static var legendCaps: Bool { look == .keys }
 }
 
 /// The theme chosen on this device, remembered in UserDefaults. Changing it sets `Theme.current`.
@@ -253,6 +194,7 @@ final class ThemeStore {
     private(set) var id: ThemeID
     private static let key = "theme"
 
+    /// A theme that's gone, as TG12345 and Portastudio 244 are, opens in Rosewood.
     init() {
         // A `-theme synthwave` launch argument overrides it (for screenshots).
         id = ThemeID(rawValue: UserDefaults.standard.string(forKey: Self.key) ?? "") ?? .rosewood
@@ -292,11 +234,9 @@ extension Font {
         return font.weight(weight ?? (style == .headline ? .semibold : .regular))
     }
 
-    /// A size of the frame's own in the theme's typeface, scaling as `style` does. Gill Sans has
-    /// no medium, and would use its semibold.
+    /// A size of the frame's own in the theme's typeface, scaling as `style` does.
     static func ui(size: CGFloat, relativeTo style: Font.TextStyle, _ weight: Font.Weight) -> Font {
-        let weight = weight == .medium && Theme.id == .tg12345 ? .regular : weight
-        return Font.custom(Theme.family, size: size, relativeTo: style).weight(weight)
+        Font.custom(Theme.family, size: size, relativeTo: style).weight(weight)
     }
 }
 
@@ -335,62 +275,28 @@ struct ThemedBackground: View {
     }
 }
 
-/// A hardware key's face: lit from above, darker below, an edge, a highlight along the top and
-/// a shadow under it; pressed in, darker and sunk.
-struct KeyFace: View {
-    var face: Color
-    var pressed = false
-    var round = false
-    var corner: CGFloat = 6
-
-    var body: some View {
-        let p = Theme.current
-        let fill = LinearGradient(
-            colors: pressed ? [face.mixed(with: .black, 0.24), face, face.mixed(with: .white, 0.1)]
-                : [face.mixed(with: .white, 0.2), face, face.mixed(with: .black, 0.18)],
-            startPoint: .top, endPoint: .bottom)
-        let shape = RoundedRectangle(cornerRadius: round ? 200 : corner)
-        shape.fill(fill)
-            .overlay(shape.stroke(p.keyEdge, lineWidth: 1.5))
-            .overlay(alignment: .top) {
-                if !pressed { shape.stroke(p.keyHi, lineWidth: 1).mask(Rectangle().frame(height: 3).frame(maxHeight: .infinity, alignment: .top)) }
-            }
-            .shadow(color: pressed ? .clear : p.keyLo, radius: 0, y: 3)
-            .shadow(color: .black.opacity(pressed ? 0 : 0.3), radius: 4, y: 3)
-    }
-}
-
 /// A control's surface in the theme, behind a label: a rounded face that fills with the accent
-/// when lit (glowing for Synthwave), or a hardware key that sinks when pressed or latched.
+/// when lit (glowing for Synthwave).
 /// `primary` is the accent key (Play); `lit` fills it with a colour (Record).
 struct KeyBackground: View {
     var primary = false
     var pressed = false
-    var latched = false
     var lit: Color? = nil
     var round = false
 
     var body: some View {
         let p = Theme.current
         let shape = RoundedRectangle(cornerRadius: round ? 200 : Theme.radius)
-        switch p.look {
-        case .plain, .glow:
-            let fill = lit ?? (primary || pressed ? p.brass : p.wood3)
-            shape.fill(fill)
-                .overlay(shape.stroke(p.grain.opacity(primary || lit != nil ? 0 : 0.8), lineWidth: 1))
-                .shadow(color: p.look == .glow && (primary || lit != nil || pressed) ? fill.opacity(0.65) : .clear, radius: 10)
-        case .keys:
-            KeyFace(face: lit ?? (primary ? p.brass : p.keyFace), pressed: pressed || latched, round: round)
-        }
+        let fill = lit ?? (primary || pressed ? p.brass : p.wood3)
+        shape.fill(fill)
+            .overlay(shape.stroke(p.grain.opacity(primary || lit != nil ? 0 : 0.8), lineWidth: 1))
+            .shadow(color: p.look == .glow && (primary || lit != nil || pressed) ? fill.opacity(0.65) : .clear, radius: 10)
     }
 
     /// The label's colour on this background.
     static func text(primary: Bool = false, pressed: Bool = false, lit: Color? = nil) -> Color {
         let p = Theme.current
         if lit != nil { return p.onDanger }
-        switch p.look {
-        case .plain, .glow: return primary || pressed ? p.onAccent : p.brassHi
-        case .keys: return primary ? p.onAccent : p.ivory
-        }
+        return primary || pressed ? p.onAccent : p.brassHi
     }
 }

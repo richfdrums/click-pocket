@@ -33,8 +33,7 @@ private struct PadButton: View {
         GeometryReader { geo in
             face
                 .overlay(alignment: .bottomLeading) {
-                    Text(name).font(Theme.legendCaps ? .ui(.caption, .heavy) : .ui(.subheadline, .bold))
-                        .textCase(Theme.legendCaps ? .uppercase : nil)
+                    Text(name).font(.ui(.subheadline, .bold))
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .foregroundStyle(Theme.current.onPad)
                         .padding(10)
@@ -45,8 +44,7 @@ private struct PadButton: View {
                         .foregroundStyle(Theme.current.onPad.opacity(0.55))
                         .padding(.horizontal, 8).padding(.vertical, 6)
                 }
-                .scaleEffect(down && Theme.look != .keys ? 0.96 : 1)
-                .offset(y: Theme.look == .keys && down ? 2 : 0)
+                .scaleEffect(down ? 0.96 : 1)
                 .animation(.easeOut(duration: 0.08), value: down)
                 .contentShape(Rectangle())
                 .gesture(DragGesture(minimumDistance: 0).onChanged { g in
@@ -63,21 +61,14 @@ private struct PadButton: View {
         .accessibilityAction { hit(.medium) }
     }
 
-    /// The pad's colour, flashing lighter when hit: a rounded square (glowing for Synthwave),
-    /// or a hardware key that sinks while held.
-    @ViewBuilder
+    /// The pad's colour, flashing lighter when hit: a rounded square, glowing for Synthwave.
     private var face: some View {
         let lit = color.mixed(with: .white, 0.5 * flash)
-        switch Theme.look {
-        case .keys:
-            KeyFace(face: lit, pressed: down, corner: 8)
-        case .plain, .glow:
-            RoundedRectangle(cornerRadius: 14)
-                .fill(LinearGradient(colors: [lit.mixed(with: .white, 0.12), lit, lit.mixed(with: .black, 0.12)],
-                                     startPoint: .top, endPoint: .bottom))
-                .shadow(color: Theme.look == .glow ? color.opacity(0.35 + 0.6 * flash) : .black.opacity(0.3),
-                        radius: Theme.look == .glow ? 8 + 10 * flash : 4, y: Theme.look == .glow ? 0 : 3)
-        }
+        return RoundedRectangle(cornerRadius: 14)
+            .fill(LinearGradient(colors: [lit.mixed(with: .white, 0.12), lit, lit.mixed(with: .black, 0.12)],
+                                 startPoint: .top, endPoint: .bottom))
+            .shadow(color: Theme.look == .glow ? color.opacity(0.35 + 0.6 * flash) : .black.opacity(0.3),
+                    radius: Theme.look == .glow ? 8 + 10 * flash : 4, y: Theme.look == .glow ? 0 : 3)
     }
 
     static func velocity(at y: CGFloat, height: CGFloat) -> Groove.Velocity {

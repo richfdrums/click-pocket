@@ -1,6 +1,7 @@
 # ClickPocket "Quiet": build spec
 
 Drawn in `mockups/final.html`. Where the two differ, this file wins. Sizes are points.
+Rich removed the TG12345 and Portastudio 244 themes on 2026-12-23; the mockups still show them.
 The Engine, Sounds, Import logic and saved data don't change.
 
 ## 1. Rules
@@ -14,11 +15,11 @@ Add two stored values to `Palette` (`live`, `onLive`) and two computed ones on `
 
 | Role | Source | Used for |
 |---|---|---|
-| ground | `wood`; Portastudio `wood2` | page, sheets |
-| surface | `wood2`; Portastudio `wood3` | settings panel |
+| ground | `wood` | page, sheets |
+| surface | `wood2` | settings panel |
 | ivory, dim | existing | text and icons; labels, inactive choices, rules |
 | live, onLive | new | Play fill and glyph, live beat |
-| danger | existing; Portastudio changes | Record while on; destructive text in sheets |
+| danger | existing | Record while on; destructive text in sheets |
 | pads[i] | existing | tints, below |
 
 | Theme | live | onLive | danger |
@@ -26,8 +27,6 @@ Add two stored values to `Palette` (`live`, `onLive`) and two computed ones on `
 | Rosewood | D9A441 (= brass) | 2A1C0E | unchanged |
 | Midnight | **7FA3F5** new | 0B0B0D | unchanged |
 | Synthwave | 2DE2E6 (= playhead) | 14062B | unchanged |
-| TG12345 | **FF8F86** new | 1C2226 | unchanged (amber) |
-| Portastudio 244 | **9A4200** new | FFFFFF | C8281E becomes **B3211A** |
 
 Contrast, calculated. Each cell is on ground / on surface; the pad columns are the lowest of the six pads.
 
@@ -36,13 +35,11 @@ Contrast, calculated. Each cell is on ground / on surface; the pad columns are t
 | Rosewood | 13.9 / 12.6 | 6.3 / 5.7 | 7.6 / 6.9 | 5.6 / 5.1 | 7.4 | 5.9 | 7.0 | 3.6 |
 | Midnight | 16.7 / 15.6 | 6.1 / 5.7 | 7.9 / 7.4 | 6.6 / 6.2 | 7.9 | 7.0 | 7.7 | 4.2 |
 | Synthwave | 16.8 / 15.8 | 7.6 / 7.2 | 12.0 / 11.3 | 8.3 / 7.8 | 12.0 | 7.1 | 5.7 | 3.4 |
-| TG12345 | 11.2 / 9.5 | 5.6 / 4.8 | 5.9 / 5.0 | 6.4 / 5.5 | 7.3 | 5.1 | 5.7 | 3.1 |
-| Portastudio | 12.9 / 14.4 | 5.6 / 6.3 | 5.0 / 5.6 | 5.0 / 5.6 | 6.7 | 8.4 | 6.2 | 3.5 |
 
 At the bottom of Synthwave's gradient, dim is 5.7, live 9.1, danger 6.2. Don't put text on any other pair, and never lower text opacity except for disabled controls and while a button is pressed.
 
-- **Ground** is flat, except Synthwave: `wood` to 55%, 2C0A3F at 85%, 4A0D4A at 100%. Remove the Portastudio hairlines and the other gradients.
-- **Step mark**: `pad.mixed(with: ivory, 0.45)`. **Pad face**: vertical gradient, `ground.mixed(with: pad, 0.34)` to `ground.mixed(with: pad, 0.14)`; text ivory. **Pad flash**: the full `pad` color with `ground` text; Portastudio `pad.mixed(with: .black, 0.35)` with white text.
+- **Ground** is flat, except Synthwave: `wood` to 55%, 2C0A3F at 85%, 4A0D4A at 100%. Remove the other gradients.
+- **Step mark**: `pad.mixed(with: ivory, 0.45)`. **Pad face**: vertical gradient, `ground.mixed(with: pad, 0.34)` to `ground.mixed(with: pad, 0.14)`; text ivory. **Pad flash**: the full `pad` color with `ground` text.
 - **Hairline**: dim at 45%. **Fader track**: dim at 60%.
 
 ## 3. Type
@@ -67,8 +64,6 @@ Text scales. Add `Font.ui(size: CGFloat, relativeTo: Font.TextStyle, _ weight:)`
 |---|---|---|---|---|
 | Rosewood, Midnight | Avenir Next Heavy | Avenir Next Medium | Avenir Next DemiBold | 1 |
 | Synthwave | Orbitron ExtraBold | Orbitron Medium | Orbitron Bold | beats .74, BPM .86 |
-| TG12345 | Gill Sans Bold | Gill Sans | Gill Sans SemiBold | 1.06 |
-| Portastudio | Helvetica Neue Bold | Helvetica Neue | Helvetica Neue Bold | 1 |
 
 BPM: 112 regular, 76 compact, tracking -4.5%, monospaced digits, one line, minimum scale .7. Drop `legendCaps`.
 
@@ -112,18 +107,18 @@ Regular when the safe area is at least 725 tall, else compact. Side margin 24. H
 **Fitting it.** Text width is the screen less 82 (311 at 393, 293 at 375); in the panel beside Done, less 96 (297 and 279).
 - **Click:** if line 1 fits at full size, use it. If not, break it into two lines, never shrinking: "15/8 as 2+2+2+2+2+2+3," then "in 16ths, swung 62%" (or "beats only"). The gap is then line 3. Use `ViewThatFits(in: .horizontal)` with the two versions.
 - A third line makes the row 28 taller (compact 22), taken from the beat count. Three rows of beats still fit (section 5).
-- **Groove:** always one line, minimum scale .8, because the grid has no height to give. (Worst case: beside Done on a 375x812 phone, .83.)
+- **Groove:** always one line, minimum scale .8, because the grid has no height to give. (Worst case: beside Done on a 375x812 phone, .84.)
 - The panel applies the same rule by itself; its extra line makes the panel taller.
 
-Longest real strings, measured in every theme's typeface (Avenir Next / Gill Sans / Helvetica Neue):
+Longest real strings, measured in Avenir Next, every theme's typeface:
 
 | String | At 20 | At 18 | Result |
 |---|---|---|---|
-| 15/8 as 2+2+2+2+2+2+3, in 16ths, swung 75% | 441 / 387 / 424 | 397 / 348 / 382 | breaks |
-| 15/16 as 2+2+2+2+2+2+3 (longest first line) | 252 / 219 / 234 | 226 / 197 / 210 | fits everywhere |
-| 7/8 as 2+2+3, in 16ths, swung 75% | 326 / 287 / 321 | 294 / 259 / 289 | breaks where it doesn't fit |
-| Groove: 16/2 in quarters, 2 bars, swung 75% | 333 / 301 / 336 | 300 / 271 / 302 | scale .93 at worst, .88 beside Done |
-| Gap: play 16 bars, mute 16 | 249 / 218 / 243 | 224 / 197 / 218 | fits everywhere |
+| 15/8 as 2+2+2+2+2+2+3, in 16ths, swung 75% | 441 | 397 | breaks |
+| 15/16 as 2+2+2+2+2+2+3 (longest first line) | 252 | 226 | fits everywhere |
+| 7/8 as 2+2+3, in 16ths, swung 75% | 326 | 294 | breaks where it doesn't fit |
+| Groove: 16/2 in quarters, 2 bars, swung 75% | 333 | 300 | scale .93 at worst, .89 beside Done |
+| Gap: play 16 bars, mute 16 | 249 | 224 | fits everywhere |
 
 ## 5. Click: the count
 The Middle holds the count, vertically centered, and the tempo fader (44 tall) at its bottom.
@@ -217,7 +212,7 @@ Keep every sheet native, with its present content, order, swipe and hold actions
 | Sounds | Detents `.fraction(0.65)`, `.large`. Content as now. |
 | Pad, Sound list, Theme | Style only. Swatch: ground, "120" in ivory, a live dot. |
 | Import, Stem Studio browser | Style only. "Two bars" becomes a native `Toggle`. `GroovePreview` uses step-mark tints; velocity by height. |
-| Full screen | As now; no glow. Downbeat uses `live`, or `brass` for Portastudio (its live is too dark on black). |
+| Full screen | As now; no glow. Downbeat uses `live`. |
 
 ## 9. States
 
@@ -276,7 +271,7 @@ When the panel opens, focus goes to its sentence; closing returns focus to the s
 | `GrooveView`, `StepGrid`, `PadGrid` | Middle of Groove, restyled |
 | `KeySegmented` | `WordChoice` |
 | `Fader` | 2 pt track, 6x28 ivory marker, 44 tall; same gestures |
-| `KeyButtonStyle`, `KeyToggleStyle`, `KeyBackground`, `KeyFace`, `Legend`, `Readout`, `QuadrantWindow`, `Look`, `key*` colors | Deleted in the last slice |
+| `KeyButtonStyle`, `KeyToggleStyle`, `KeyBackground`, `Legend`, `Readout`, `Look` | Deleted in the last slice |
 | `LibraryMusic` asset | Deleted |
 
 Keep every launch argument (`-mode`, `-surface`, `-theme`, `-sheet library`, and in debug Stem Studio builds `-importServer` and `-importSong`), and add `-sheet settings` and `-sheet sounds` for screenshots. Themes still rebuild the root by `id`.
@@ -290,8 +285,8 @@ Each slice builds, passes the existing tests, and keeps every function reachable
    - Groove: the Steps/Pads switch and the pattern (up to 324 with its bar switch) stay fixed. Meter, resolution, bars, swing and gap move to a `ScrollView` below them. With no sentence yet, the Middle is 405 (compact 385), so 81 (61) or more shows. Don't put the pads in a scroll view: it would delay hits.
    - Click: meter, beats, subdivision, swing, gap and fader go in one `ScrollView`.
 
-   *Files:* `Theme/Theme.swift`, `Theme/Controls.swift`, new `Frame/Header.swift`, `Frame/Transport.swift`, `RootView`, `BasicClickView`, `GrooveView`, `ClickPocketApp` (tint becomes `ivory`). *Check:* every old control reachable, transport in the same place in both modes, five themes, 375x667.
+   *Files:* `Theme/Theme.swift`, `Theme/Controls.swift`, new `Frame/Header.swift`, `Frame/Transport.swift`, `RootView`, `BasicClickView`, `GrooveView`, `ClickPocketApp` (tint becomes `ivory`). *Check:* every old control reachable, transport in the same place in both modes, three themes, 375x667.
 2. **Settings.** Sentence, panel, count row; delete the controls it replaces and both temporary scroll views. The old pattern (324) then fits Groove's 334 or more. *Files:* new `Settings/SettingsSentence.swift`, `Settings/SettingsPanel.swift`, `Frame/CountRow.swift`, `RootView`, `BasicClickView`, `GrooveView`; delete `MeterSheet`, `GapControl`. *Test:* sentence text for every subdivision, unit, gap and swing case; the long strings in section 4 at 375 and 393.
 3. **The count.** *Files:* new `Basic/BeatCount.swift`, `Basic/BeatLayout.swift` (pure), `BasicClickView`. *Test:* row breaks for 1 to 16 beats, every grouping, including one beat and 3/8; cells at least 44 at 375 and 393 wide.
 4. **Groove.** *Files:* `GrooveView`, `StepGrid`, `PadGrid`. *Check:* 7/8, 4/4 16ths with 2 bars, 12/8 16ths scrolling, recording, gap silence.
-5. **Sheets, cleanup, accessibility.** *Files:* the sheets in section 8, `Theme.swift`, `Controls.swift`, `FullScreenClickView`, `Import/ImportGrooveView`, `Import/StemStudioBrowser`, assets; delete unused types. *Check:* VoiceOver, largest text, Reduce Motion, five themes, build with `STEM_STUDIO` on and off.
+5. **Sheets, cleanup, accessibility.** *Files:* the sheets in section 8, `Theme.swift`, `Controls.swift`, `FullScreenClickView`, `Import/ImportGrooveView`, `Import/StemStudioBrowser`, assets; delete unused types. *Check:* VoiceOver, largest text, Reduce Motion, three themes, build with `STEM_STUDIO` on and off.
