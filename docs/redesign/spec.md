@@ -155,6 +155,7 @@ Three rows, worst case (15 beats in 3s, with a three-line sentence, so the Middl
 
 **A cell**, top to bottom: numeral, syllable, beam. The whole cell is the target.
 - `A = min(96, cell * 1.2, rowHeight * .62)`; use `cell * .8` in place of 1.2 when the meter has 10 or more beats.
+- **Widths never touch.** Lit (1.15), the widest number in the meter, at its own level's size and in the theme's typeface, is at most `cell - 4` wide. If it isn't, shrink A for the whole meter until it is, so accents stay one size. Two neighbors are both enlarged while one fades, and must still read as two numbers.
 - **Accent**: A, heavy, ivory. **Normal**: .74A, medium, ivory. **Ghost**: .5A (min 16), medium, dim. **Mute**: no numeral; a dim bar .36A wide (min 12), .09A tall (min 4). All sit on one baseline.
 - **Syllable**, centered under its own numeral, 16 to 24, dim: 2 = "&", 3 = "& a", 4 = "e & a", off = none (keep no space). Shrink to fit the cell. In /8 the same signs mark its 16ths.
 - **Beam**: 2 pt hairline, inset 4 at each end, one per group.

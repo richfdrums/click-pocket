@@ -68,15 +68,15 @@ struct RootView: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         top(metrics)
-                        if !padsStay { middle }
+                        if !padsStay { middle(metrics) }
                     }
                 }
-                if padsStay { middle.padding(.top, 8) }
+                if padsStay { middle(metrics).padding(.top, 8) }
             }
         } else {
             VStack(spacing: 0) {
                 top(metrics)
-                middle
+                middle(metrics)
             }
         }
     }
@@ -101,9 +101,9 @@ struct RootView: View {
     }
 
     @ViewBuilder
-    private var middle: some View {
+    private func middle(_ metrics: FrameMetrics) -> some View {
         switch model.mode {
-        case .click: BasicClickView()
+        case .click: BasicClickView(scrolls: metrics.scrolls)
         case .groove: GrooveView(surface: $surface)
         }
     }

@@ -172,6 +172,30 @@ enum Theme {
     /// A big number: heavy for the accented beat, medium for the others, between them for the
     /// tempo. Orbitron is wide, so it's a size down; Gill Sans is small, so a little up.
     static func numeral(_ kind: Numeral, _ size: CGFloat) -> Font {
+        let (name, scale) = numeralFace(kind)
+        return .custom(name, fixedSize: size * scale)
+    }
+
+    /// How wide a number is in that face at size 1, its digits all one width.
+    static func numeralWidth(_ number: Int, _ kind: Numeral) -> CGFloat {
+        let (name, scale) = numeralFace(kind)
+        if let known = widths[name]?[number] { return known * scale }
+        // Measured large, where rounding doesn't show.
+        guard let face = UIFont(name: name, size: 100) else { return 0 }
+        let digits = face.fontDescriptor.addingAttributes([.featureSettings: [[
+            UIFontDescriptor.FeatureKey.type: kNumberSpacingType,
+            UIFontDescriptor.FeatureKey.selector: kMonospacedNumbersSelector,
+        ]]])
+        let text = NSAttributedString(string: "\(number)", attributes: [.font: UIFont(descriptor: digits, size: 100)])
+        let width = text.size().width / 100
+        widths[name, default: [:]][number] = width
+        return width * scale
+    }
+
+    /// The widths measured so far, by typeface: measuring is slow. Only views read them.
+    nonisolated(unsafe) private static var widths: [String: [Int: CGFloat]] = [:]
+
+    private static func numeralFace(_ kind: Numeral) -> (name: String, scale: CGFloat) {
         let (accent, beat, tempo) = switch id {
         case .synthwave: ("Orbitron-ExtraBold", "Orbitron-Medium", "Orbitron-Bold")
         case .tg12345: ("GillSans-Bold", "GillSans", "GillSans-SemiBold")
@@ -188,7 +212,7 @@ enum Theme {
         case .beat: beat
         case .tempo: tempo
         }
-        return .custom(name, fixedSize: size * scale)
+        return (name, scale)
     }
 
     /// The typeface for text (the web's --font): Avenir Next, the TG12345's Gill Sans, or the

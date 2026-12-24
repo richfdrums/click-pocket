@@ -37,16 +37,23 @@ struct Header: View {
 /// it opens the library.
 struct PresetRow: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var textSize
     let showLibrary: () -> Void
 
     var body: some View {
         let preset = model.currentPreset
+        // The largest text has no room beside the name, which wraps: the frame scrolls then.
+        let stacked = textSize.isAccessibilitySize
+        let words = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 8))
         Button(action: showLibrary) {
-            HStack(spacing: 8) {
+            HStack(alignment: stacked ? .firstTextBaseline : .center, spacing: 8) {
                 Image(systemName: "music.note.list").foregroundStyle(Theme.dim)
-                Text(preset?.name ?? "Library").foregroundStyle(Theme.ivory).lineLimit(1)
-                if model.isEdited {
-                    Text("edited").foregroundStyle(Theme.dim).fixedSize()
+                words {
+                    Text(preset?.name ?? "Library").foregroundStyle(Theme.ivory).lineLimit(stacked ? nil : 1)
+                        .multilineTextAlignment(.leading)
+                    if model.isEdited {
+                        Text("edited").foregroundStyle(Theme.dim).fixedSize()
+                    }
                 }
             }
             .font(.ui(size: 16, relativeTo: .callout, .medium))

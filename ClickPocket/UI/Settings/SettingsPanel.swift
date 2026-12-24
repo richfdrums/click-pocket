@@ -9,6 +9,8 @@ struct SettingsPanel: View {
     let metrics: FrameMetrics
     let sentenceFocus: AccessibilityFocusState<Bool>.Binding
     let close: () -> Void
+    /// Once it has slid in: a flash of the scroll indicators before that isn't seen.
+    @State private var isOpen = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -21,6 +23,8 @@ struct SettingsPanel: View {
                         rows
                     }
                 }
+                // It can open on the sentence alone: this shows there's more.
+                .scrollIndicatorsFlash(trigger: isOpen)
             } else {
                 HStack(spacing: 8) {
                     sentence
@@ -28,7 +32,7 @@ struct SettingsPanel: View {
                 }
                 ViewThatFits(in: .vertical) {
                     rows
-                    ScrollView { rows }.scrollIndicatorsFlash(onAppear: true)
+                    ScrollView { rows }.scrollIndicatorsFlash(trigger: isOpen)
                 }
             }
             grabber
@@ -39,6 +43,10 @@ struct SettingsPanel: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityAction(.escape, close)
+        .task {
+            try? await Task.sleep(for: .seconds(0.35))
+            isOpen = true
+        }
     }
 
     private var sentence: some View {
