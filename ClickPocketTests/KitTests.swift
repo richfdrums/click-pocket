@@ -186,6 +186,28 @@ struct DrumKitTests {
         for source in sources { #expect(credited.contains { source.hasPrefix($0 + "/") }, "\(source)") }
     }
 
+    /// A piece that's missing would silently play Tight's.
+    @Test(arguments: DrumKit.allCases.filter { $0 != .eightOhEight })
+    func aSampledKitHasEveryPieceWithItsFiles(_ kit: DrumKit) throws {
+        struct Manifest: Decodable {
+            struct Sound: Decodable {
+                let id: String
+                let layers: [[String]]
+            }
+            let sounds: [Sound]
+        }
+        let url = try #require(Bundle.main.url(forResource: "samples", withExtension: "json"))
+        let sounds = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: url)).sounds
+        for piece in DrumPiece.allCases {
+            let id = "\(kit.rawValue).\(piece.rawValue)"
+            let layers = sounds.first { $0.id == id }?.layers ?? []
+            #expect(!layers.isEmpty && layers.allSatisfy { !$0.isEmpty }, "\(id)")
+            for file in layers.joined() {
+                #expect(Bundle.main.url(forResource: file, withExtension: nil) != nil, "\(file)")
+            }
+        }
+    }
+
     @Test func theListHasEachDrumOnce() {
         #expect(SoundCatalog.sounds(in: .kit).map(\.id) == DrumPiece.allCases.map(\.id))
         #expect(SoundCatalog.builtIn.allSatisfy { $0.id.drumPiece == nil || $0.id.rawValue.hasPrefix("kit.") })

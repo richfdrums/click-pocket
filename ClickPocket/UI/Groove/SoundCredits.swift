@@ -20,10 +20,6 @@ struct SoundCredit: Identifiable {
 
     /// Which kit takes what from which library is decided by tools/make_samples.py.
     static let all = [
-        SoundCredit(library: "Big Rusty Drums", spoken: "Big Rusty Drums",
-                    lines: ["By Karoryfer Samples", "Tight, Boom bap, Jazz and Modern rock kits", "CC0 1.0"],
-                    source: URL(string: "https://github.com/sfzinstruments/karoryfer.big-rusty-drums")!,
-                    license: cc0, marker: SoundID("kit.kick")),
         SoundCredit(library: "Gogodze Phu Vol II", spoken: "Gogodze Phu",
                     lines: ["By Karoryfer Samples", "Tight and Boom bap kits", "CC0 1.0"],
                     source: URL(string: "https://github.com/sfzinstruments/karoryfer.gogodze-phu-vol-ii")!,

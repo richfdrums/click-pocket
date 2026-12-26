@@ -1,404 +1,209 @@
 {
  "sources": [
   {
-   "name": "Big Rusty Drums by Karoryfer",
-   "license": "CC0-1.0",
-   "url": "https://github.com/sfzinstruments/karoryfer.big-rusty-drums/tree/f07ce00df34a46b6b08375be56fe116cf15782bc"
-  },
-  {
    "name": "VCSL (Versilian Community Sample Library)",
    "license": "CC0-1.0",
    "url": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e"
+  },
+  {
+   "name": "Gogodze Phu Vol II by Karoryfer",
+   "license": "CC0-1.0",
+   "url": "https://github.com/sfzinstruments/karoryfer.gogodze-phu-vol-ii/tree/69a0274cdc39c99c3098cde1bc3789690de86d62"
+  },
+  {
+   "name": "Virtuosity Drums by Versilian Studios and Karoryfer",
+   "license": "CC0-1.0",
+   "url": "https://github.com/sfzinstruments/virtuosity_drums/tree/9f04cf9a734527edfbb0a4eee1f674e45bbf71bc"
+  },
+  {
+   "name": "MuldjordKit by Lars Muldjord, SFZ port by kinwie (mixed to mono, cut and leveled)",
+   "license": "CC-BY-4.0",
+   "url": "https://github.com/sfzinstruments/DrumGizmo.MuldjordKit/tree/fc165714974aa843125ce88597f341b31376e1d5"
+  }
+ ],
+ "kits": [
+  {
+   "id": "tight",
+   "name": "Tight",
+   "borrowed": [
+    {
+     "sound": "rimshot",
+     "from": "Gogodze Phu Vol II",
+     "how": "centre and cross-stick hits together"
+    },
+    {
+     "sound": "ride",
+     "from": "Virtuosity Drums",
+     "how": "shortened"
+    },
+    {
+     "sound": "rideBell",
+     "from": "Virtuosity Drums",
+     "how": "shortened"
+    },
+    {
+     "sound": "crash",
+     "from": "Virtuosity Drums",
+     "how": "shortened"
+    }
+   ]
+  },
+  {
+   "id": "bap",
+   "name": "Boom bap",
+   "borrowed": [
+    {
+     "sound": "kick",
+     "from": "Virtuosity Drums",
+     "how": "through the sampler"
+    },
+    {
+     "sound": "tomHigh",
+     "from": "Virtuosity Drums",
+     "how": "through the sampler"
+    },
+    {
+     "sound": "tomFloor",
+     "from": "Virtuosity Drums",
+     "how": "through the sampler"
+    },
+    {
+     "sound": "ride",
+     "from": "Virtuosity Drums",
+     "how": "through the sampler"
+    },
+    {
+     "sound": "rideBell",
+     "from": "Virtuosity Drums",
+     "how": "through the sampler"
+    },
+    {
+     "sound": "crash",
+     "from": "Virtuosity Drums",
+     "how": "through the sampler"
+    },
+    {
+     "sound": "snare",
+     "from": "Gogodze Phu Vol II",
+     "how": "through the sampler"
+    },
+    {
+     "sound": "crossStick",
+     "from": "Gogodze Phu Vol II",
+     "how": "through the sampler"
+    },
+    {
+     "sound": "hatClosed",
+     "from": "Gogodze Phu Vol II",
+     "how": "through the sampler"
+    },
+    {
+     "sound": "hatTight",
+     "from": "Gogodze Phu Vol II",
+     "how": "through the sampler"
+    },
+    {
+     "sound": "hatHalf",
+     "from": "Gogodze Phu Vol II",
+     "how": "through the sampler"
+    },
+    {
+     "sound": "hatOpen",
+     "from": "Gogodze Phu Vol II",
+     "how": "through the sampler"
+    },
+    {
+     "sound": "hatPedal",
+     "from": "Gogodze Phu Vol II",
+     "how": "through the sampler"
+    },
+    {
+     "sound": "rimshot",
+     "from": "Gogodze Phu Vol II",
+     "how": "centre and cross-stick together, through the sampler"
+    },
+    {
+     "sound": "tomMid",
+     "from": "Virtuosity Drums",
+     "how": "high tom tuned down, through the sampler"
+    }
+   ]
+  },
+  {
+   "id": "jazz",
+   "name": "Jazz",
+   "borrowed": [
+    {
+     "sound": "tomMid",
+     "from": "Virtuosity Drums",
+     "how": "high tom tuned down 3.5 semitones"
+    },
+    {
+     "sound": "hatTight",
+     "from": "Virtuosity Drums",
+     "how": "closed hi-hat, shortened"
+    }
+   ]
+  },
+  {
+   "id": "modern",
+   "name": "Modern rock",
+   "borrowed": [
+    {
+     "sound": "rimshot",
+     "from": "MuldjordKit",
+     "how": "snare, with a Virtuosity Drums cross-stick on top"
+    },
+    {
+     "sound": "crossStick",
+     "from": "Virtuosity Drums",
+     "how": "cross-stick"
+    },
+    {
+     "sound": "hatTight",
+     "from": "MuldjordKit",
+     "how": "closed hi-hat, shortened"
+    },
+    {
+     "sound": "hatHalf",
+     "from": "MuldjordKit",
+     "how": "open hi-hat, shortened"
+    },
+    {
+     "sound": "hatPedal",
+     "from": "MuldjordKit",
+     "how": "closed hi-hat, shortened and darkened"
+    }
+   ]
+  },
+  {
+   "id": "808",
+   "name": "808",
+   "borrowed": [
+    {
+     "sound": "rimshot",
+     "from": "808",
+     "how": "rim with a little snare"
+    },
+    {
+     "sound": "crossStick",
+     "from": "808",
+     "how": "rim"
+    },
+    {
+     "sound": "ride",
+     "from": "808",
+     "how": "cymbal"
+    },
+    {
+     "sound": "rideBell",
+     "from": "808",
+     "how": "cowbell"
+    }
+   ]
   }
  ],
  "sounds": [
-  {
-   "id": "kit.kick",
-   "name": "Kick",
-   "short": "Kick",
-   "section": "kit",
-   "layers": [
-    [
-     "kit.kick-v1-1.caf",
-     "kit.kick-v1-2.caf",
-     "kit.kick-v1-3.caf",
-     "kit.kick-v1-4.caf"
-    ],
-    [
-     "kit.kick-v2-1.caf",
-     "kit.kick-v2-2.caf",
-     "kit.kick-v2-3.caf",
-     "kit.kick-v2-4.caf"
-    ],
-    [
-     "kit.kick-v3-1.caf",
-     "kit.kick-v3-2.caf",
-     "kit.kick-v3-3.caf",
-     "kit.kick-v3-4.caf"
-    ]
-   ]
-  },
-  {
-   "id": "kit.snare",
-   "name": "Snare",
-   "short": "Snare",
-   "section": "kit",
-   "layers": [
-    [
-     "kit.snare-v1-1.caf",
-     "kit.snare-v1-2.caf",
-     "kit.snare-v1-3.caf",
-     "kit.snare-v1-4.caf"
-    ],
-    [
-     "kit.snare-v2-1.caf",
-     "kit.snare-v2-2.caf",
-     "kit.snare-v2-3.caf",
-     "kit.snare-v2-4.caf"
-    ],
-    [
-     "kit.snare-v3-1.caf",
-     "kit.snare-v3-2.caf",
-     "kit.snare-v3-3.caf",
-     "kit.snare-v3-4.caf"
-    ]
-   ]
-  },
-  {
-   "id": "kit.rimshot",
-   "name": "Rimshot",
-   "short": "Rim",
-   "section": "kit",
-   "layers": [
-    [
-     "kit.rimshot-v1-1.caf",
-     "kit.rimshot-v1-2.caf",
-     "kit.rimshot-v1-3.caf",
-     "kit.rimshot-v1-4.caf"
-    ],
-    [
-     "kit.rimshot-v2-1.caf",
-     "kit.rimshot-v2-2.caf",
-     "kit.rimshot-v2-3.caf",
-     "kit.rimshot-v2-4.caf"
-    ],
-    [
-     "kit.rimshot-v3-1.caf",
-     "kit.rimshot-v3-2.caf",
-     "kit.rimshot-v3-3.caf",
-     "kit.rimshot-v3-4.caf"
-    ]
-   ]
-  },
-  {
-   "id": "kit.crossStick",
-   "name": "Cross-stick",
-   "short": "X-stick",
-   "section": "kit",
-   "layers": [
-    [
-     "kit.crossStick-v1-1.caf",
-     "kit.crossStick-v1-2.caf",
-     "kit.crossStick-v1-3.caf",
-     "kit.crossStick-v1-4.caf"
-    ],
-    [
-     "kit.crossStick-v2-1.caf",
-     "kit.crossStick-v2-2.caf",
-     "kit.crossStick-v2-3.caf",
-     "kit.crossStick-v2-4.caf"
-    ],
-    [
-     "kit.crossStick-v3-1.caf",
-     "kit.crossStick-v3-2.caf",
-     "kit.crossStick-v3-3.caf",
-     "kit.crossStick-v3-4.caf"
-    ]
-   ]
-  },
-  {
-   "id": "kit.hatClosed",
-   "name": "Closed hi-hat",
-   "short": "HH",
-   "section": "kit",
-   "layers": [
-    [
-     "kit.hatClosed-v1-1.caf",
-     "kit.hatClosed-v1-2.caf",
-     "kit.hatClosed-v1-3.caf",
-     "kit.hatClosed-v1-4.caf"
-    ],
-    [
-     "kit.hatClosed-v2-1.caf",
-     "kit.hatClosed-v2-2.caf",
-     "kit.hatClosed-v2-3.caf",
-     "kit.hatClosed-v2-4.caf"
-    ],
-    [
-     "kit.hatClosed-v3-1.caf",
-     "kit.hatClosed-v3-2.caf",
-     "kit.hatClosed-v3-3.caf",
-     "kit.hatClosed-v3-4.caf"
-    ]
-   ]
-  },
-  {
-   "id": "kit.hatTight",
-   "name": "Tight hi-hat",
-   "short": "HH tight",
-   "section": "kit",
-   "layers": [
-    [
-     "kit.hatTight-v1-1.caf",
-     "kit.hatTight-v1-2.caf",
-     "kit.hatTight-v1-3.caf",
-     "kit.hatTight-v1-4.caf"
-    ],
-    [
-     "kit.hatTight-v2-1.caf",
-     "kit.hatTight-v2-2.caf",
-     "kit.hatTight-v2-3.caf",
-     "kit.hatTight-v2-4.caf"
-    ],
-    [
-     "kit.hatTight-v3-1.caf",
-     "kit.hatTight-v3-2.caf",
-     "kit.hatTight-v3-3.caf",
-     "kit.hatTight-v3-4.caf"
-    ]
-   ]
-  },
-  {
-   "id": "kit.hatHalf",
-   "name": "Half-open hi-hat",
-   "short": "HH half",
-   "section": "kit",
-   "layers": [
-    [
-     "kit.hatHalf-v1-1.caf",
-     "kit.hatHalf-v1-2.caf",
-     "kit.hatHalf-v1-3.caf",
-     "kit.hatHalf-v1-4.caf"
-    ],
-    [
-     "kit.hatHalf-v2-1.caf",
-     "kit.hatHalf-v2-2.caf",
-     "kit.hatHalf-v2-3.caf",
-     "kit.hatHalf-v2-4.caf"
-    ],
-    [
-     "kit.hatHalf-v3-1.caf",
-     "kit.hatHalf-v3-2.caf",
-     "kit.hatHalf-v3-3.caf",
-     "kit.hatHalf-v3-4.caf"
-    ]
-   ]
-  },
-  {
-   "id": "kit.hatOpen",
-   "name": "Open hi-hat",
-   "short": "OH",
-   "section": "kit",
-   "layers": [
-    [
-     "kit.hatOpen-v1-1.caf",
-     "kit.hatOpen-v1-2.caf",
-     "kit.hatOpen-v1-3.caf",
-     "kit.hatOpen-v1-4.caf"
-    ],
-    [
-     "kit.hatOpen-v2-1.caf",
-     "kit.hatOpen-v2-2.caf",
-     "kit.hatOpen-v2-3.caf",
-     "kit.hatOpen-v2-4.caf"
-    ],
-    [
-     "kit.hatOpen-v3-1.caf",
-     "kit.hatOpen-v3-2.caf",
-     "kit.hatOpen-v3-3.caf",
-     "kit.hatOpen-v3-4.caf"
-    ]
-   ]
-  },
-  {
-   "id": "kit.hatPedal",
-   "name": "Pedal hi-hat",
-   "short": "HH foot",
-   "section": "kit",
-   "layers": [
-    [
-     "kit.hatPedal-v1-1.caf",
-     "kit.hatPedal-v1-2.caf",
-     "kit.hatPedal-v1-3.caf",
-     "kit.hatPedal-v1-4.caf"
-    ],
-    [
-     "kit.hatPedal-v2-1.caf",
-     "kit.hatPedal-v2-2.caf",
-     "kit.hatPedal-v2-3.caf",
-     "kit.hatPedal-v2-4.caf"
-    ],
-    [
-     "kit.hatPedal-v3-1.caf",
-     "kit.hatPedal-v3-2.caf",
-     "kit.hatPedal-v3-3.caf",
-     "kit.hatPedal-v3-4.caf"
-    ]
-   ]
-  },
-  {
-   "id": "kit.tomHigh",
-   "name": "High tom",
-   "short": "Tom 1",
-   "section": "kit",
-   "layers": [
-    [
-     "kit.tomHigh-v1-1.caf",
-     "kit.tomHigh-v1-2.caf",
-     "kit.tomHigh-v1-3.caf",
-     "kit.tomHigh-v1-4.caf"
-    ],
-    [
-     "kit.tomHigh-v2-1.caf",
-     "kit.tomHigh-v2-2.caf",
-     "kit.tomHigh-v2-3.caf",
-     "kit.tomHigh-v2-4.caf"
-    ],
-    [
-     "kit.tomHigh-v3-1.caf",
-     "kit.tomHigh-v3-2.caf",
-     "kit.tomHigh-v3-3.caf",
-     "kit.tomHigh-v3-4.caf"
-    ]
-   ]
-  },
-  {
-   "id": "kit.tomMid",
-   "name": "Mid tom",
-   "short": "Tom 2",
-   "section": "kit",
-   "layers": [
-    [
-     "kit.tomMid-v1-1.caf",
-     "kit.tomMid-v1-2.caf",
-     "kit.tomMid-v1-3.caf",
-     "kit.tomMid-v1-4.caf"
-    ],
-    [
-     "kit.tomMid-v2-1.caf",
-     "kit.tomMid-v2-2.caf",
-     "kit.tomMid-v2-3.caf",
-     "kit.tomMid-v2-4.caf"
-    ],
-    [
-     "kit.tomMid-v3-1.caf",
-     "kit.tomMid-v3-2.caf",
-     "kit.tomMid-v3-3.caf",
-     "kit.tomMid-v3-4.caf"
-    ]
-   ]
-  },
-  {
-   "id": "kit.tomFloor",
-   "name": "Floor tom",
-   "short": "Floor",
-   "section": "kit",
-   "layers": [
-    [
-     "kit.tomFloor-v1-1.caf",
-     "kit.tomFloor-v1-2.caf",
-     "kit.tomFloor-v1-3.caf",
-     "kit.tomFloor-v1-4.caf"
-    ],
-    [
-     "kit.tomFloor-v2-1.caf",
-     "kit.tomFloor-v2-2.caf",
-     "kit.tomFloor-v2-3.caf",
-     "kit.tomFloor-v2-4.caf"
-    ],
-    [
-     "kit.tomFloor-v3-1.caf",
-     "kit.tomFloor-v3-2.caf",
-     "kit.tomFloor-v3-3.caf",
-     "kit.tomFloor-v3-4.caf"
-    ]
-   ]
-  },
-  {
-   "id": "kit.ride",
-   "name": "Ride",
-   "short": "Ride",
-   "section": "kit",
-   "layers": [
-    [
-     "kit.ride-v1-1.caf",
-     "kit.ride-v1-2.caf",
-     "kit.ride-v1-3.caf"
-    ],
-    [
-     "kit.ride-v2-1.caf",
-     "kit.ride-v2-2.caf",
-     "kit.ride-v2-3.caf"
-    ],
-    [
-     "kit.ride-v3-1.caf",
-     "kit.ride-v3-2.caf",
-     "kit.ride-v3-3.caf"
-    ]
-   ]
-  },
-  {
-   "id": "kit.rideBell",
-   "name": "Ride bell",
-   "short": "Bell",
-   "section": "kit",
-   "layers": [
-    [
-     "kit.rideBell-v1-1.caf",
-     "kit.rideBell-v1-2.caf",
-     "kit.rideBell-v1-3.caf",
-     "kit.rideBell-v1-4.caf"
-    ],
-    [
-     "kit.rideBell-v2-1.caf",
-     "kit.rideBell-v2-2.caf",
-     "kit.rideBell-v2-3.caf",
-     "kit.rideBell-v2-4.caf"
-    ],
-    [
-     "kit.rideBell-v3-1.caf",
-     "kit.rideBell-v3-2.caf",
-     "kit.rideBell-v3-3.caf",
-     "kit.rideBell-v3-4.caf"
-    ]
-   ]
-  },
-  {
-   "id": "kit.crash",
-   "name": "Crash",
-   "short": "Crash",
-   "section": "kit",
-   "layers": [
-    [
-     "kit.crash-v1-1.caf",
-     "kit.crash-v1-2.caf",
-     "kit.crash-v1-3.caf",
-     "kit.crash-v1-4.caf"
-    ],
-    [
-     "kit.crash-v2-1.caf",
-     "kit.crash-v2-2.caf",
-     "kit.crash-v2-3.caf",
-     "kit.crash-v2-4.caf"
-    ],
-    [
-     "kit.crash-v3-1.caf",
-     "kit.crash-v3-2.caf",
-     "kit.crash-v3-3.caf",
-     "kit.crash-v3-4.caf"
-    ]
-   ]
-  },
   {
    "id": "perc.shaker",
    "name": "Shaker",
@@ -861,6 +666,1389 @@
     ],
     [
      "perc.logLow-v3-1.caf"
+    ]
+   ]
+  },
+  {
+   "id": "tight.kick",
+   "name": "Kick",
+   "short": "Kick",
+   "section": "kit",
+   "layers": [
+    [
+     "tight.kick-v1-1.caf",
+     "tight.kick-v1-2.caf",
+     "tight.kick-v1-3.caf",
+     "tight.kick-v1-4.caf"
+    ],
+    [
+     "tight.kick-v2-1.caf",
+     "tight.kick-v2-2.caf",
+     "tight.kick-v2-3.caf",
+     "tight.kick-v2-4.caf"
+    ],
+    [
+     "tight.kick-v3-1.caf",
+     "tight.kick-v3-2.caf",
+     "tight.kick-v3-3.caf",
+     "tight.kick-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "tight.snare",
+   "name": "Snare",
+   "short": "Snare",
+   "section": "kit",
+   "layers": [
+    [
+     "tight.snare-v1-1.caf",
+     "tight.snare-v1-2.caf",
+     "tight.snare-v1-3.caf",
+     "tight.snare-v1-4.caf"
+    ],
+    [
+     "tight.snare-v2-1.caf",
+     "tight.snare-v2-2.caf",
+     "tight.snare-v2-3.caf",
+     "tight.snare-v2-4.caf"
+    ],
+    [
+     "tight.snare-v3-1.caf",
+     "tight.snare-v3-2.caf",
+     "tight.snare-v3-3.caf",
+     "tight.snare-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "tight.rimshot",
+   "name": "Rimshot",
+   "short": "Rim",
+   "section": "kit",
+   "layers": [
+    [
+     "tight.rimshot-v1-1.caf",
+     "tight.rimshot-v1-2.caf",
+     "tight.rimshot-v1-3.caf"
+    ],
+    [
+     "tight.rimshot-v2-1.caf",
+     "tight.rimshot-v2-2.caf",
+     "tight.rimshot-v2-3.caf"
+    ],
+    [
+     "tight.rimshot-v3-1.caf",
+     "tight.rimshot-v3-2.caf",
+     "tight.rimshot-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "tight.crossStick",
+   "name": "Cross-stick",
+   "short": "X-stick",
+   "section": "kit",
+   "layers": [
+    [
+     "tight.crossStick-v1-1.caf",
+     "tight.crossStick-v1-2.caf",
+     "tight.crossStick-v1-3.caf"
+    ],
+    [
+     "tight.crossStick-v2-1.caf",
+     "tight.crossStick-v2-2.caf",
+     "tight.crossStick-v2-3.caf"
+    ],
+    [
+     "tight.crossStick-v3-1.caf",
+     "tight.crossStick-v3-2.caf",
+     "tight.crossStick-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "tight.hatClosed",
+   "name": "Closed hi-hat",
+   "short": "HH",
+   "section": "kit",
+   "layers": [
+    [
+     "tight.hatClosed-v1-1.caf",
+     "tight.hatClosed-v1-2.caf",
+     "tight.hatClosed-v1-3.caf",
+     "tight.hatClosed-v1-4.caf"
+    ],
+    [
+     "tight.hatClosed-v2-1.caf",
+     "tight.hatClosed-v2-2.caf",
+     "tight.hatClosed-v2-3.caf",
+     "tight.hatClosed-v2-4.caf"
+    ],
+    [
+     "tight.hatClosed-v3-1.caf",
+     "tight.hatClosed-v3-2.caf",
+     "tight.hatClosed-v3-3.caf",
+     "tight.hatClosed-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "tight.hatTight",
+   "name": "Tight hi-hat",
+   "short": "HH tight",
+   "section": "kit",
+   "layers": [
+    [
+     "tight.hatTight-v1-1.caf",
+     "tight.hatTight-v1-2.caf",
+     "tight.hatTight-v1-3.caf",
+     "tight.hatTight-v1-4.caf"
+    ],
+    [
+     "tight.hatTight-v2-1.caf",
+     "tight.hatTight-v2-2.caf",
+     "tight.hatTight-v2-3.caf",
+     "tight.hatTight-v2-4.caf"
+    ],
+    [
+     "tight.hatTight-v3-1.caf",
+     "tight.hatTight-v3-2.caf",
+     "tight.hatTight-v3-3.caf",
+     "tight.hatTight-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "tight.hatHalf",
+   "name": "Half-open hi-hat",
+   "short": "HH half",
+   "section": "kit",
+   "layers": [
+    [
+     "tight.hatHalf-v1-1.caf",
+     "tight.hatHalf-v1-2.caf",
+     "tight.hatHalf-v1-3.caf",
+     "tight.hatHalf-v1-4.caf"
+    ],
+    [
+     "tight.hatHalf-v2-1.caf",
+     "tight.hatHalf-v2-2.caf",
+     "tight.hatHalf-v2-3.caf",
+     "tight.hatHalf-v2-4.caf"
+    ],
+    [
+     "tight.hatHalf-v3-1.caf",
+     "tight.hatHalf-v3-2.caf",
+     "tight.hatHalf-v3-3.caf",
+     "tight.hatHalf-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "tight.hatOpen",
+   "name": "Open hi-hat",
+   "short": "OH",
+   "section": "kit",
+   "layers": [
+    [
+     "tight.hatOpen-v1-1.caf",
+     "tight.hatOpen-v1-2.caf",
+     "tight.hatOpen-v1-3.caf"
+    ],
+    [
+     "tight.hatOpen-v2-1.caf",
+     "tight.hatOpen-v2-2.caf",
+     "tight.hatOpen-v2-3.caf"
+    ],
+    [
+     "tight.hatOpen-v3-1.caf",
+     "tight.hatOpen-v3-2.caf",
+     "tight.hatOpen-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "tight.hatPedal",
+   "name": "Pedal hi-hat",
+   "short": "HH foot",
+   "section": "kit",
+   "layers": [
+    [
+     "tight.hatPedal-v1-1.caf",
+     "tight.hatPedal-v1-2.caf",
+     "tight.hatPedal-v1-3.caf",
+     "tight.hatPedal-v1-4.caf"
+    ],
+    [
+     "tight.hatPedal-v2-1.caf",
+     "tight.hatPedal-v2-2.caf",
+     "tight.hatPedal-v2-3.caf",
+     "tight.hatPedal-v2-4.caf"
+    ],
+    [
+     "tight.hatPedal-v3-1.caf",
+     "tight.hatPedal-v3-2.caf",
+     "tight.hatPedal-v3-3.caf",
+     "tight.hatPedal-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "tight.tomHigh",
+   "name": "High tom",
+   "short": "Tom 1",
+   "section": "kit",
+   "layers": [
+    [
+     "tight.tomHigh-v1-1.caf",
+     "tight.tomHigh-v1-2.caf",
+     "tight.tomHigh-v1-3.caf"
+    ],
+    [
+     "tight.tomHigh-v2-1.caf",
+     "tight.tomHigh-v2-2.caf",
+     "tight.tomHigh-v2-3.caf"
+    ],
+    [
+     "tight.tomHigh-v3-1.caf",
+     "tight.tomHigh-v3-2.caf",
+     "tight.tomHigh-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "tight.tomMid",
+   "name": "Mid tom",
+   "short": "Tom 2",
+   "section": "kit",
+   "layers": [
+    [
+     "tight.tomMid-v1-1.caf",
+     "tight.tomMid-v1-2.caf",
+     "tight.tomMid-v1-3.caf"
+    ],
+    [
+     "tight.tomMid-v2-1.caf",
+     "tight.tomMid-v2-2.caf",
+     "tight.tomMid-v2-3.caf"
+    ],
+    [
+     "tight.tomMid-v3-1.caf",
+     "tight.tomMid-v3-2.caf",
+     "tight.tomMid-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "tight.tomFloor",
+   "name": "Floor tom",
+   "short": "Floor",
+   "section": "kit",
+   "layers": [
+    [
+     "tight.tomFloor-v1-1.caf",
+     "tight.tomFloor-v1-2.caf",
+     "tight.tomFloor-v1-3.caf"
+    ],
+    [
+     "tight.tomFloor-v2-1.caf",
+     "tight.tomFloor-v2-2.caf",
+     "tight.tomFloor-v2-3.caf"
+    ],
+    [
+     "tight.tomFloor-v3-1.caf",
+     "tight.tomFloor-v3-2.caf",
+     "tight.tomFloor-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "tight.ride",
+   "name": "Ride",
+   "short": "Ride",
+   "section": "kit",
+   "layers": [
+    [
+     "tight.ride-v1-1.caf",
+     "tight.ride-v1-2.caf",
+     "tight.ride-v1-3.caf",
+     "tight.ride-v1-4.caf"
+    ],
+    [
+     "tight.ride-v2-1.caf",
+     "tight.ride-v2-2.caf",
+     "tight.ride-v2-3.caf",
+     "tight.ride-v2-4.caf"
+    ],
+    [
+     "tight.ride-v3-1.caf",
+     "tight.ride-v3-2.caf",
+     "tight.ride-v3-3.caf",
+     "tight.ride-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "tight.rideBell",
+   "name": "Ride bell",
+   "short": "Bell",
+   "section": "kit",
+   "layers": [
+    [
+     "tight.rideBell-v1-1.caf",
+     "tight.rideBell-v1-2.caf",
+     "tight.rideBell-v1-3.caf"
+    ],
+    [
+     "tight.rideBell-v2-1.caf",
+     "tight.rideBell-v2-2.caf",
+     "tight.rideBell-v2-3.caf"
+    ],
+    [
+     "tight.rideBell-v3-1.caf",
+     "tight.rideBell-v3-2.caf",
+     "tight.rideBell-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "tight.crash",
+   "name": "Crash",
+   "short": "Crash",
+   "section": "kit",
+   "layers": [
+    [
+     "tight.crash-v1-1.caf",
+     "tight.crash-v1-2.caf",
+     "tight.crash-v1-3.caf",
+     "tight.crash-v1-4.caf"
+    ],
+    [
+     "tight.crash-v2-1.caf",
+     "tight.crash-v2-2.caf",
+     "tight.crash-v2-3.caf",
+     "tight.crash-v2-4.caf"
+    ],
+    [
+     "tight.crash-v3-1.caf",
+     "tight.crash-v3-2.caf",
+     "tight.crash-v3-3.caf",
+     "tight.crash-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "bap.kick",
+   "name": "Kick",
+   "short": "Kick",
+   "section": "kit",
+   "layers": [
+    [
+     "bap.kick-v1-1.caf",
+     "bap.kick-v1-2.caf"
+    ],
+    [
+     "bap.kick-v2-1.caf",
+     "bap.kick-v2-2.caf"
+    ],
+    [
+     "bap.kick-v3-1.caf",
+     "bap.kick-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "bap.snare",
+   "name": "Snare",
+   "short": "Snare",
+   "section": "kit",
+   "layers": [
+    [
+     "bap.snare-v1-1.caf",
+     "bap.snare-v1-2.caf"
+    ],
+    [
+     "bap.snare-v2-1.caf",
+     "bap.snare-v2-2.caf"
+    ],
+    [
+     "bap.snare-v3-1.caf",
+     "bap.snare-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "bap.rimshot",
+   "name": "Rimshot",
+   "short": "Rim",
+   "section": "kit",
+   "layers": [
+    [
+     "bap.rimshot-v1-1.caf",
+     "bap.rimshot-v1-2.caf"
+    ],
+    [
+     "bap.rimshot-v2-1.caf",
+     "bap.rimshot-v2-2.caf"
+    ],
+    [
+     "bap.rimshot-v3-1.caf",
+     "bap.rimshot-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "bap.crossStick",
+   "name": "Cross-stick",
+   "short": "X-stick",
+   "section": "kit",
+   "layers": [
+    [
+     "bap.crossStick-v1-1.caf",
+     "bap.crossStick-v1-2.caf"
+    ],
+    [
+     "bap.crossStick-v2-1.caf",
+     "bap.crossStick-v2-2.caf"
+    ],
+    [
+     "bap.crossStick-v3-1.caf",
+     "bap.crossStick-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "bap.hatClosed",
+   "name": "Closed hi-hat",
+   "short": "HH",
+   "section": "kit",
+   "layers": [
+    [
+     "bap.hatClosed-v1-1.caf",
+     "bap.hatClosed-v1-2.caf"
+    ],
+    [
+     "bap.hatClosed-v2-1.caf",
+     "bap.hatClosed-v2-2.caf"
+    ],
+    [
+     "bap.hatClosed-v3-1.caf",
+     "bap.hatClosed-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "bap.hatTight",
+   "name": "Tight hi-hat",
+   "short": "HH tight",
+   "section": "kit",
+   "layers": [
+    [
+     "bap.hatTight-v1-1.caf",
+     "bap.hatTight-v1-2.caf"
+    ],
+    [
+     "bap.hatTight-v2-1.caf",
+     "bap.hatTight-v2-2.caf"
+    ],
+    [
+     "bap.hatTight-v3-1.caf",
+     "bap.hatTight-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "bap.hatHalf",
+   "name": "Half-open hi-hat",
+   "short": "HH half",
+   "section": "kit",
+   "layers": [
+    [
+     "bap.hatHalf-v1-1.caf",
+     "bap.hatHalf-v1-2.caf"
+    ],
+    [
+     "bap.hatHalf-v2-1.caf",
+     "bap.hatHalf-v2-2.caf"
+    ],
+    [
+     "bap.hatHalf-v3-1.caf",
+     "bap.hatHalf-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "bap.hatOpen",
+   "name": "Open hi-hat",
+   "short": "OH",
+   "section": "kit",
+   "layers": [
+    [
+     "bap.hatOpen-v1-1.caf",
+     "bap.hatOpen-v1-2.caf"
+    ],
+    [
+     "bap.hatOpen-v2-1.caf",
+     "bap.hatOpen-v2-2.caf"
+    ],
+    [
+     "bap.hatOpen-v3-1.caf",
+     "bap.hatOpen-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "bap.hatPedal",
+   "name": "Pedal hi-hat",
+   "short": "HH foot",
+   "section": "kit",
+   "layers": [
+    [
+     "bap.hatPedal-v1-1.caf",
+     "bap.hatPedal-v1-2.caf"
+    ],
+    [
+     "bap.hatPedal-v2-1.caf",
+     "bap.hatPedal-v2-2.caf"
+    ],
+    [
+     "bap.hatPedal-v3-1.caf",
+     "bap.hatPedal-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "bap.tomHigh",
+   "name": "High tom",
+   "short": "Tom 1",
+   "section": "kit",
+   "layers": [
+    [
+     "bap.tomHigh-v1-1.caf",
+     "bap.tomHigh-v1-2.caf"
+    ],
+    [
+     "bap.tomHigh-v2-1.caf",
+     "bap.tomHigh-v2-2.caf"
+    ],
+    [
+     "bap.tomHigh-v3-1.caf",
+     "bap.tomHigh-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "bap.tomMid",
+   "name": "Mid tom",
+   "short": "Tom 2",
+   "section": "kit",
+   "layers": [
+    [
+     "bap.tomMid-v1-1.caf",
+     "bap.tomMid-v1-2.caf"
+    ],
+    [
+     "bap.tomMid-v2-1.caf",
+     "bap.tomMid-v2-2.caf"
+    ],
+    [
+     "bap.tomMid-v3-1.caf",
+     "bap.tomMid-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "bap.tomFloor",
+   "name": "Floor tom",
+   "short": "Floor",
+   "section": "kit",
+   "layers": [
+    [
+     "bap.tomFloor-v1-1.caf",
+     "bap.tomFloor-v1-2.caf"
+    ],
+    [
+     "bap.tomFloor-v2-1.caf",
+     "bap.tomFloor-v2-2.caf"
+    ],
+    [
+     "bap.tomFloor-v3-1.caf",
+     "bap.tomFloor-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "bap.ride",
+   "name": "Ride",
+   "short": "Ride",
+   "section": "kit",
+   "layers": [
+    [
+     "bap.ride-v1-1.caf",
+     "bap.ride-v1-2.caf"
+    ],
+    [
+     "bap.ride-v2-1.caf",
+     "bap.ride-v2-2.caf"
+    ],
+    [
+     "bap.ride-v3-1.caf",
+     "bap.ride-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "bap.rideBell",
+   "name": "Ride bell",
+   "short": "Bell",
+   "section": "kit",
+   "layers": [
+    [
+     "bap.rideBell-v1-1.caf",
+     "bap.rideBell-v1-2.caf"
+    ],
+    [
+     "bap.rideBell-v2-1.caf",
+     "bap.rideBell-v2-2.caf"
+    ],
+    [
+     "bap.rideBell-v3-1.caf",
+     "bap.rideBell-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "bap.crash",
+   "name": "Crash",
+   "short": "Crash",
+   "section": "kit",
+   "layers": [
+    [
+     "bap.crash-v1-1.caf",
+     "bap.crash-v1-2.caf"
+    ],
+    [
+     "bap.crash-v2-1.caf",
+     "bap.crash-v2-2.caf"
+    ],
+    [
+     "bap.crash-v3-1.caf",
+     "bap.crash-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "jazz.kick",
+   "name": "Kick",
+   "short": "Kick",
+   "section": "kit",
+   "layers": [
+    [
+     "jazz.kick-v1-1.caf",
+     "jazz.kick-v1-2.caf",
+     "jazz.kick-v1-3.caf",
+     "jazz.kick-v1-4.caf"
+    ],
+    [
+     "jazz.kick-v2-1.caf",
+     "jazz.kick-v2-2.caf",
+     "jazz.kick-v2-3.caf",
+     "jazz.kick-v2-4.caf"
+    ],
+    [
+     "jazz.kick-v3-1.caf",
+     "jazz.kick-v3-2.caf",
+     "jazz.kick-v3-3.caf",
+     "jazz.kick-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "jazz.snare",
+   "name": "Snare",
+   "short": "Snare",
+   "section": "kit",
+   "layers": [
+    [
+     "jazz.snare-v1-1.caf",
+     "jazz.snare-v1-2.caf",
+     "jazz.snare-v1-3.caf",
+     "jazz.snare-v1-4.caf"
+    ],
+    [
+     "jazz.snare-v2-1.caf",
+     "jazz.snare-v2-2.caf",
+     "jazz.snare-v2-3.caf",
+     "jazz.snare-v2-4.caf"
+    ],
+    [
+     "jazz.snare-v3-1.caf",
+     "jazz.snare-v3-2.caf",
+     "jazz.snare-v3-3.caf",
+     "jazz.snare-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "jazz.rimshot",
+   "name": "Rimshot",
+   "short": "Rim",
+   "section": "kit",
+   "layers": [
+    [
+     "jazz.rimshot-v1-1.caf",
+     "jazz.rimshot-v1-2.caf",
+     "jazz.rimshot-v1-3.caf"
+    ],
+    [
+     "jazz.rimshot-v2-1.caf",
+     "jazz.rimshot-v2-2.caf",
+     "jazz.rimshot-v2-3.caf"
+    ],
+    [
+     "jazz.rimshot-v3-1.caf",
+     "jazz.rimshot-v3-2.caf",
+     "jazz.rimshot-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "jazz.crossStick",
+   "name": "Cross-stick",
+   "short": "X-stick",
+   "section": "kit",
+   "layers": [
+    [
+     "jazz.crossStick-v1-1.caf",
+     "jazz.crossStick-v1-2.caf",
+     "jazz.crossStick-v1-3.caf"
+    ],
+    [
+     "jazz.crossStick-v2-1.caf",
+     "jazz.crossStick-v2-2.caf",
+     "jazz.crossStick-v2-3.caf"
+    ],
+    [
+     "jazz.crossStick-v3-1.caf",
+     "jazz.crossStick-v3-2.caf",
+     "jazz.crossStick-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "jazz.hatClosed",
+   "name": "Closed hi-hat",
+   "short": "HH",
+   "section": "kit",
+   "layers": [
+    [
+     "jazz.hatClosed-v1-1.caf",
+     "jazz.hatClosed-v1-2.caf",
+     "jazz.hatClosed-v1-3.caf",
+     "jazz.hatClosed-v1-4.caf"
+    ],
+    [
+     "jazz.hatClosed-v2-1.caf",
+     "jazz.hatClosed-v2-2.caf",
+     "jazz.hatClosed-v2-3.caf",
+     "jazz.hatClosed-v2-4.caf"
+    ],
+    [
+     "jazz.hatClosed-v3-1.caf",
+     "jazz.hatClosed-v3-2.caf",
+     "jazz.hatClosed-v3-3.caf",
+     "jazz.hatClosed-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "jazz.hatTight",
+   "name": "Tight hi-hat",
+   "short": "HH tight",
+   "section": "kit",
+   "layers": [
+    [
+     "jazz.hatTight-v1-1.caf",
+     "jazz.hatTight-v1-2.caf",
+     "jazz.hatTight-v1-3.caf",
+     "jazz.hatTight-v1-4.caf"
+    ],
+    [
+     "jazz.hatTight-v2-1.caf",
+     "jazz.hatTight-v2-2.caf",
+     "jazz.hatTight-v2-3.caf",
+     "jazz.hatTight-v2-4.caf"
+    ],
+    [
+     "jazz.hatTight-v3-1.caf",
+     "jazz.hatTight-v3-2.caf",
+     "jazz.hatTight-v3-3.caf",
+     "jazz.hatTight-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "jazz.hatHalf",
+   "name": "Half-open hi-hat",
+   "short": "HH half",
+   "section": "kit",
+   "layers": [
+    [
+     "jazz.hatHalf-v1-1.caf",
+     "jazz.hatHalf-v1-2.caf",
+     "jazz.hatHalf-v1-3.caf",
+     "jazz.hatHalf-v1-4.caf"
+    ],
+    [
+     "jazz.hatHalf-v2-1.caf",
+     "jazz.hatHalf-v2-2.caf",
+     "jazz.hatHalf-v2-3.caf",
+     "jazz.hatHalf-v2-4.caf"
+    ],
+    [
+     "jazz.hatHalf-v3-1.caf",
+     "jazz.hatHalf-v3-2.caf",
+     "jazz.hatHalf-v3-3.caf",
+     "jazz.hatHalf-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "jazz.hatOpen",
+   "name": "Open hi-hat",
+   "short": "OH",
+   "section": "kit",
+   "layers": [
+    [
+     "jazz.hatOpen-v1-1.caf",
+     "jazz.hatOpen-v1-2.caf",
+     "jazz.hatOpen-v1-3.caf"
+    ],
+    [
+     "jazz.hatOpen-v2-1.caf",
+     "jazz.hatOpen-v2-2.caf",
+     "jazz.hatOpen-v2-3.caf"
+    ],
+    [
+     "jazz.hatOpen-v3-1.caf",
+     "jazz.hatOpen-v3-2.caf",
+     "jazz.hatOpen-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "jazz.hatPedal",
+   "name": "Pedal hi-hat",
+   "short": "HH foot",
+   "section": "kit",
+   "layers": [
+    [
+     "jazz.hatPedal-v1-1.caf",
+     "jazz.hatPedal-v1-2.caf",
+     "jazz.hatPedal-v1-3.caf",
+     "jazz.hatPedal-v1-4.caf"
+    ],
+    [
+     "jazz.hatPedal-v2-1.caf",
+     "jazz.hatPedal-v2-2.caf",
+     "jazz.hatPedal-v2-3.caf",
+     "jazz.hatPedal-v2-4.caf"
+    ],
+    [
+     "jazz.hatPedal-v3-1.caf",
+     "jazz.hatPedal-v3-2.caf",
+     "jazz.hatPedal-v3-3.caf",
+     "jazz.hatPedal-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "jazz.tomHigh",
+   "name": "High tom",
+   "short": "Tom 1",
+   "section": "kit",
+   "layers": [
+    [
+     "jazz.tomHigh-v1-1.caf",
+     "jazz.tomHigh-v1-2.caf",
+     "jazz.tomHigh-v1-3.caf"
+    ],
+    [
+     "jazz.tomHigh-v2-1.caf",
+     "jazz.tomHigh-v2-2.caf",
+     "jazz.tomHigh-v2-3.caf"
+    ],
+    [
+     "jazz.tomHigh-v3-1.caf",
+     "jazz.tomHigh-v3-2.caf",
+     "jazz.tomHigh-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "jazz.tomMid",
+   "name": "Mid tom",
+   "short": "Tom 2",
+   "section": "kit",
+   "layers": [
+    [
+     "jazz.tomMid-v1-1.caf",
+     "jazz.tomMid-v1-2.caf",
+     "jazz.tomMid-v1-3.caf"
+    ],
+    [
+     "jazz.tomMid-v2-1.caf",
+     "jazz.tomMid-v2-2.caf",
+     "jazz.tomMid-v2-3.caf"
+    ],
+    [
+     "jazz.tomMid-v3-1.caf",
+     "jazz.tomMid-v3-2.caf",
+     "jazz.tomMid-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "jazz.tomFloor",
+   "name": "Floor tom",
+   "short": "Floor",
+   "section": "kit",
+   "layers": [
+    [
+     "jazz.tomFloor-v1-1.caf",
+     "jazz.tomFloor-v1-2.caf",
+     "jazz.tomFloor-v1-3.caf"
+    ],
+    [
+     "jazz.tomFloor-v2-1.caf",
+     "jazz.tomFloor-v2-2.caf",
+     "jazz.tomFloor-v2-3.caf"
+    ],
+    [
+     "jazz.tomFloor-v3-1.caf",
+     "jazz.tomFloor-v3-2.caf",
+     "jazz.tomFloor-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "jazz.ride",
+   "name": "Ride",
+   "short": "Ride",
+   "section": "kit",
+   "layers": [
+    [
+     "jazz.ride-v1-1.caf",
+     "jazz.ride-v1-2.caf",
+     "jazz.ride-v1-3.caf",
+     "jazz.ride-v1-4.caf"
+    ],
+    [
+     "jazz.ride-v2-1.caf",
+     "jazz.ride-v2-2.caf",
+     "jazz.ride-v2-3.caf",
+     "jazz.ride-v2-4.caf"
+    ],
+    [
+     "jazz.ride-v3-1.caf",
+     "jazz.ride-v3-2.caf",
+     "jazz.ride-v3-3.caf",
+     "jazz.ride-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "jazz.rideBell",
+   "name": "Ride bell",
+   "short": "Bell",
+   "section": "kit",
+   "layers": [
+    [
+     "jazz.rideBell-v1-1.caf",
+     "jazz.rideBell-v1-2.caf",
+     "jazz.rideBell-v1-3.caf"
+    ],
+    [
+     "jazz.rideBell-v2-1.caf",
+     "jazz.rideBell-v2-2.caf",
+     "jazz.rideBell-v2-3.caf"
+    ],
+    [
+     "jazz.rideBell-v3-1.caf",
+     "jazz.rideBell-v3-2.caf",
+     "jazz.rideBell-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "jazz.crash",
+   "name": "Crash",
+   "short": "Crash",
+   "section": "kit",
+   "layers": [
+    [
+     "jazz.crash-v1-1.caf",
+     "jazz.crash-v1-2.caf",
+     "jazz.crash-v1-3.caf",
+     "jazz.crash-v1-4.caf"
+    ],
+    [
+     "jazz.crash-v2-1.caf",
+     "jazz.crash-v2-2.caf",
+     "jazz.crash-v2-3.caf",
+     "jazz.crash-v2-4.caf"
+    ],
+    [
+     "jazz.crash-v3-1.caf",
+     "jazz.crash-v3-2.caf",
+     "jazz.crash-v3-3.caf",
+     "jazz.crash-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "modern.kick",
+   "name": "Kick",
+   "short": "Kick",
+   "section": "kit",
+   "layers": [
+    [
+     "modern.kick-v1-1.caf",
+     "modern.kick-v1-2.caf",
+     "modern.kick-v1-3.caf",
+     "modern.kick-v1-4.caf"
+    ],
+    [
+     "modern.kick-v2-1.caf",
+     "modern.kick-v2-2.caf",
+     "modern.kick-v2-3.caf",
+     "modern.kick-v2-4.caf"
+    ],
+    [
+     "modern.kick-v3-1.caf",
+     "modern.kick-v3-2.caf",
+     "modern.kick-v3-3.caf",
+     "modern.kick-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "modern.snare",
+   "name": "Snare",
+   "short": "Snare",
+   "section": "kit",
+   "layers": [
+    [
+     "modern.snare-v1-1.caf",
+     "modern.snare-v1-2.caf",
+     "modern.snare-v1-3.caf",
+     "modern.snare-v1-4.caf"
+    ],
+    [
+     "modern.snare-v2-1.caf",
+     "modern.snare-v2-2.caf",
+     "modern.snare-v2-3.caf",
+     "modern.snare-v2-4.caf"
+    ],
+    [
+     "modern.snare-v3-1.caf",
+     "modern.snare-v3-2.caf",
+     "modern.snare-v3-3.caf",
+     "modern.snare-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "modern.rimshot",
+   "name": "Rimshot",
+   "short": "Rim",
+   "section": "kit",
+   "layers": [
+    [
+     "modern.rimshot-v1-1.caf",
+     "modern.rimshot-v1-2.caf",
+     "modern.rimshot-v1-3.caf"
+    ],
+    [
+     "modern.rimshot-v2-1.caf",
+     "modern.rimshot-v2-2.caf",
+     "modern.rimshot-v2-3.caf"
+    ],
+    [
+     "modern.rimshot-v3-1.caf",
+     "modern.rimshot-v3-2.caf",
+     "modern.rimshot-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "modern.crossStick",
+   "name": "Cross-stick",
+   "short": "X-stick",
+   "section": "kit",
+   "layers": [
+    [
+     "modern.crossStick-v1-1.caf",
+     "modern.crossStick-v1-2.caf",
+     "modern.crossStick-v1-3.caf"
+    ],
+    [
+     "modern.crossStick-v2-1.caf",
+     "modern.crossStick-v2-2.caf",
+     "modern.crossStick-v2-3.caf"
+    ],
+    [
+     "modern.crossStick-v3-1.caf",
+     "modern.crossStick-v3-2.caf",
+     "modern.crossStick-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "modern.hatClosed",
+   "name": "Closed hi-hat",
+   "short": "HH",
+   "section": "kit",
+   "layers": [
+    [
+     "modern.hatClosed-v1-1.caf",
+     "modern.hatClosed-v1-2.caf",
+     "modern.hatClosed-v1-3.caf",
+     "modern.hatClosed-v1-4.caf"
+    ],
+    [
+     "modern.hatClosed-v2-1.caf",
+     "modern.hatClosed-v2-2.caf",
+     "modern.hatClosed-v2-3.caf",
+     "modern.hatClosed-v2-4.caf"
+    ],
+    [
+     "modern.hatClosed-v3-1.caf",
+     "modern.hatClosed-v3-2.caf",
+     "modern.hatClosed-v3-3.caf",
+     "modern.hatClosed-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "modern.hatTight",
+   "name": "Tight hi-hat",
+   "short": "HH tight",
+   "section": "kit",
+   "layers": [
+    [
+     "modern.hatTight-v1-1.caf",
+     "modern.hatTight-v1-2.caf",
+     "modern.hatTight-v1-3.caf",
+     "modern.hatTight-v1-4.caf"
+    ],
+    [
+     "modern.hatTight-v2-1.caf",
+     "modern.hatTight-v2-2.caf",
+     "modern.hatTight-v2-3.caf",
+     "modern.hatTight-v2-4.caf"
+    ],
+    [
+     "modern.hatTight-v3-1.caf",
+     "modern.hatTight-v3-2.caf",
+     "modern.hatTight-v3-3.caf",
+     "modern.hatTight-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "modern.hatHalf",
+   "name": "Half-open hi-hat",
+   "short": "HH half",
+   "section": "kit",
+   "layers": [
+    [
+     "modern.hatHalf-v1-1.caf",
+     "modern.hatHalf-v1-2.caf",
+     "modern.hatHalf-v1-3.caf"
+    ],
+    [
+     "modern.hatHalf-v2-1.caf",
+     "modern.hatHalf-v2-2.caf",
+     "modern.hatHalf-v2-3.caf"
+    ],
+    [
+     "modern.hatHalf-v3-1.caf",
+     "modern.hatHalf-v3-2.caf",
+     "modern.hatHalf-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "modern.hatOpen",
+   "name": "Open hi-hat",
+   "short": "OH",
+   "section": "kit",
+   "layers": [
+    [
+     "modern.hatOpen-v1-1.caf",
+     "modern.hatOpen-v1-2.caf",
+     "modern.hatOpen-v1-3.caf"
+    ],
+    [
+     "modern.hatOpen-v2-1.caf",
+     "modern.hatOpen-v2-2.caf",
+     "modern.hatOpen-v2-3.caf"
+    ],
+    [
+     "modern.hatOpen-v3-1.caf",
+     "modern.hatOpen-v3-2.caf",
+     "modern.hatOpen-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "modern.hatPedal",
+   "name": "Pedal hi-hat",
+   "short": "HH foot",
+   "section": "kit",
+   "layers": [
+    [
+     "modern.hatPedal-v1-1.caf",
+     "modern.hatPedal-v1-2.caf",
+     "modern.hatPedal-v1-3.caf",
+     "modern.hatPedal-v1-4.caf"
+    ],
+    [
+     "modern.hatPedal-v2-1.caf",
+     "modern.hatPedal-v2-2.caf",
+     "modern.hatPedal-v2-3.caf",
+     "modern.hatPedal-v2-4.caf"
+    ],
+    [
+     "modern.hatPedal-v3-1.caf",
+     "modern.hatPedal-v3-2.caf",
+     "modern.hatPedal-v3-3.caf",
+     "modern.hatPedal-v3-4.caf"
+    ]
+   ]
+  },
+  {
+   "id": "modern.tomHigh",
+   "name": "High tom",
+   "short": "Tom 1",
+   "section": "kit",
+   "layers": [
+    [
+     "modern.tomHigh-v1-1.caf",
+     "modern.tomHigh-v1-2.caf"
+    ],
+    [
+     "modern.tomHigh-v2-1.caf",
+     "modern.tomHigh-v2-2.caf"
+    ],
+    [
+     "modern.tomHigh-v3-1.caf",
+     "modern.tomHigh-v3-2.caf",
+     "modern.tomHigh-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "modern.tomMid",
+   "name": "Mid tom",
+   "short": "Tom 2",
+   "section": "kit",
+   "layers": [
+    [
+     "modern.tomMid-v1-1.caf",
+     "modern.tomMid-v1-2.caf"
+    ],
+    [
+     "modern.tomMid-v2-1.caf",
+     "modern.tomMid-v2-2.caf"
+    ],
+    [
+     "modern.tomMid-v3-1.caf",
+     "modern.tomMid-v3-2.caf",
+     "modern.tomMid-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "modern.tomFloor",
+   "name": "Floor tom",
+   "short": "Floor",
+   "section": "kit",
+   "layers": [
+    [
+     "modern.tomFloor-v1-1.caf",
+     "modern.tomFloor-v1-2.caf"
+    ],
+    [
+     "modern.tomFloor-v2-1.caf",
+     "modern.tomFloor-v2-2.caf"
+    ],
+    [
+     "modern.tomFloor-v3-1.caf",
+     "modern.tomFloor-v3-2.caf",
+     "modern.tomFloor-v3-3.caf"
+    ]
+   ]
+  },
+  {
+   "id": "modern.ride",
+   "name": "Ride",
+   "short": "Ride",
+   "section": "kit",
+   "layers": [
+    [
+     "modern.ride-v1-1.caf",
+     "modern.ride-v1-2.caf"
+    ],
+    [
+     "modern.ride-v2-1.caf",
+     "modern.ride-v2-2.caf"
+    ],
+    [
+     "modern.ride-v3-1.caf",
+     "modern.ride-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "modern.rideBell",
+   "name": "Ride bell",
+   "short": "Bell",
+   "section": "kit",
+   "layers": [
+    [
+     "modern.rideBell-v1-1.caf",
+     "modern.rideBell-v1-2.caf"
+    ],
+    [
+     "modern.rideBell-v2-1.caf",
+     "modern.rideBell-v2-2.caf"
+    ],
+    [
+     "modern.rideBell-v3-1.caf",
+     "modern.rideBell-v3-2.caf"
+    ]
+   ]
+  },
+  {
+   "id": "modern.crash",
+   "name": "Crash",
+   "short": "Crash",
+   "section": "kit",
+   "layers": [
+    [
+     "modern.crash-v1-1.caf",
+     "modern.crash-v1-2.caf"
+    ],
+    [
+     "modern.crash-v2-1.caf",
+     "modern.crash-v2-2.caf"
+    ],
+    [
+     "modern.crash-v3-1.caf",
+     "modern.crash-v3-2.caf"
     ]
    ]
   }

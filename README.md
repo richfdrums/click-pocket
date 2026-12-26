@@ -68,11 +68,13 @@ device.
 
 ## Sounds
 
-The groove pad's kit and percussion are real recordings from two free CC0 libraries: the drum
-kit from Karoryfer's Big Rusty Drums, and the percussion (shakers, cabasa, congas, bongos,
-cajón, claves, tambourine, cowbell and more) from VCSL. See
-[ClickPocket/Sounds/LICENSES.md](ClickPocket/Sounds/LICENSES.md). The click sounds and an 808
-kit are synthesized.
+The groove pad has five kits, chosen with the kit button above the groove and saved with it:
+**Tight**, **Boom bap**, **Jazz**, **Modern rock** and **808**. The first four are recordings;
+the 808 is synthesized, as are the click sounds. The percussion (shakers, congas, bongos,
+cajón, cowbell and more) is recorded too. The recordings come from Gogodze Phu Vol II,
+Virtuosity Drums and VCSL (CC0), and MuldjordKit by Lars Muldjord (CC BY 4.0). Credits are in
+the app (**Sound credits**, at the end of a sound list) and in
+[ClickPocket/Sounds/LICENSES.md](ClickPocket/Sounds/LICENSES.md).
 
 **Your own samples.** Any pad or click voice can play your own audio files (WAV, AIFF, CAF,
 MP3, M4A or FLAC), paid packs included. In a sound list, tap **Import samples…** and pick files
@@ -105,6 +107,7 @@ The bundled samples, icon and font keep their own licenses, listed under Credits
 
 ## Credits
 
-- The drum kit and percussion samples: see [ClickPocket/Sounds/LICENSES.md](ClickPocket/Sounds/LICENSES.md) (CC0).
+- The drum kit and percussion samples: see [ClickPocket/Sounds/LICENSES.md](ClickPocket/Sounds/LICENSES.md)
+  (CC0, and CC BY 4.0 for MuldjordKit).
 - Synthwave's Orbitron font is under the SIL Open Font License (`ClickPocket/Fonts`).
 - The app icon is drawn by `tools/make_icon.py` (`python3 -I tools/make_icon.py`, needs Pillow).

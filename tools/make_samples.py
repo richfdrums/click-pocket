@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Builds the app's sampled sounds (ClickPocket/Sounds/Samples) from these libraries:
 
-- Big Rusty Drums by Karoryfer (the current kit, CC0): https://github.com/sfzinstruments/karoryfer.big-rusty-drums
 - VCSL, the Versilian Community Sample Library (percussion, CC0): https://github.com/sgossner/VCSL
 - Gogodze Phu Vol II by Karoryfer (Tight and Boom bap, CC0)
 - Virtuosity Drums by Versilian Studios and Karoryfer (Jazz, Boom bap, Tight's cymbals, CC0)
@@ -36,17 +35,9 @@ import urllib.request
 import wave
 
 RATE = 48_000
-BRD = ("sfzinstruments/karoryfer.big-rusty-drums", "f07ce00df34a46b6b08375be56fe116cf15782bc", "Samples/")
 VCSL = ("sgossner/VCSL", "c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e", "")
 STRUCK = "Idiophones/Struck Idiophones/"
 DRUMS = "Membranophones/Struck Membranophones/"
-
-
-def brd(folder, stem, layers, mics, takes=(1, 2, 3, 4)):
-    """A Big Rusty Drums articulation: `folder` like 'snare_14/center', file stem like
-    'sn_center', `layers` the vl numbers soft to hard, `mics` {mic folder: gain}."""
-    return [[[(BRD, f"{folder}/{mic}/{stem}_vl{v}_rr{rr}.flac", gain) for mic, gain in mics.items()]
-             for rr in takes] for v in layers]
 
 
 def vcsl(folder, layers):
@@ -54,31 +45,8 @@ def vcsl(folder, layers):
     return [[[(VCSL, folder + name, 1.0)] for name in takes] for takes in layers]
 
 
-CLOSE_OH = {"cl": 1.0, "oh": 0.8}
 # id, name, short name, section, longest it may ring (s), layers
 SOUNDS = [
-    ("kit.kick", "Kick", "Kick", "kit", 1.2, brd("kick_24/kick", "k", [3, 7, 10], {"kick": 1.0, "oh": 0.7})),
-    ("kit.snare", "Snare", "Snare", "kit", 1.2,
-     brd("snare_14/center", "sn_center", [3, 7, 10], {"top": 1.0, "btm": 0.5, "oh": 0.8})),
-    ("kit.rimshot", "Rimshot", "Rim", "kit", 1.2,
-     brd("snare_14/rimshot", "sn_rims", [2, 4, 6], {"top": 1.0, "btm": 0.5, "oh": 0.8})),
-    ("kit.crossStick", "Cross-stick", "X-stick", "kit", 0.6,
-     brd("snare_14/sidestick", "sn_ss", [1, 3, 4], {"top": 1.0, "oh": 0.8})),
-    ("kit.hatClosed", "Closed hi-hat", "HH", "kit", 0.6, brd("hihat_14/cl", "ht_cl", [2, 4, 6], CLOSE_OH)),
-    ("kit.hatTight", "Tight hi-hat", "HH tight", "kit", 0.4, brd("hihat_14/tc", "ht_tc", [3, 6, 8], CLOSE_OH)),
-    ("kit.hatHalf", "Half-open hi-hat", "HH half", "kit", 1.2, brd("hihat_14/ho", "ht_ho", [1, 3, 4], CLOSE_OH)),
-    ("kit.hatOpen", "Open hi-hat", "OH", "kit", 2.0, brd("hihat_14/open", "ht_open", [2, 4, 6], CLOSE_OH)),
-    ("kit.hatPedal", "Pedal hi-hat", "HH foot", "kit", 0.5, brd("hihat_14/chik", "ht_chik", [2, 4, 5], CLOSE_OH)),
-    ("kit.tomHigh", "High tom", "Tom 1", "kit", 1.8,
-     brd("tom_14/center", "t14", [2, 4, 6], {"cl": 1.0, "oh": 0.8})),
-    ("kit.tomMid", "Mid tom", "Tom 2", "kit", 1.8,
-     brd("tom_15/center", "t15", [2, 5, 7], {"cl": 1.0, "oh": 0.8})),
-    ("kit.tomFloor", "Floor tom", "Floor", "kit", 2.0,
-     brd("tom_18/center", "t18", [3, 6, 8], {"cl": 1.0, "oh": 0.8})),
-    ("kit.ride", "Ride", "Ride", "kit", 3.0, brd("ride_22/rd", "rd", [3, 7, 10], CLOSE_OH, takes=(1, 2, 3))),
-    ("kit.rideBell", "Ride bell", "Bell", "kit", 3.0, brd("ride_22/bl", "rd_bl", [1, 3, 4], CLOSE_OH)),
-    ("kit.crash", "Crash", "Crash", "kit", 3.5, brd("crash_17/cr", "cr", [2, 4, 5], CLOSE_OH)),
-
     # A shaker's takes alternate down and up strokes, so 8ths and 16ths move like a real one.
     ("perc.shaker", "Shaker", "Shaker", "percussion", 0.5, vcsl(STRUCK + "Shaker, Small/", [
         ["Mid_ShakerHighFaster_Down_rr1.wav", "Mid_ShakerHighFaster_Up_rr1.wav",
@@ -158,7 +126,23 @@ MULD = ("sfzinstruments/DrumGizmo.MuldjordKit", "fc165714974aa843125ce88597f341b
         "DrumGizmo/MuldjordKit/Samples/")
 
 # id suffix, name, short name
-PIECES = [(sid[len("kit."):], name, short) for (sid, name, short, section, _, _) in SOUNDS if section == "kit"]
+PIECES = [
+    ("kick", "Kick", "Kick"),
+    ("snare", "Snare", "Snare"),
+    ("rimshot", "Rimshot", "Rim"),
+    ("crossStick", "Cross-stick", "X-stick"),
+    ("hatClosed", "Closed hi-hat", "HH"),
+    ("hatTight", "Tight hi-hat", "HH tight"),
+    ("hatHalf", "Half-open hi-hat", "HH half"),
+    ("hatOpen", "Open hi-hat", "OH"),
+    ("hatPedal", "Pedal hi-hat", "HH foot"),
+    ("tomHigh", "High tom", "Tom 1"),
+    ("tomMid", "Mid tom", "Tom 2"),
+    ("tomFloor", "Floor tom", "Floor"),
+    ("ride", "Ride", "Ride"),
+    ("rideBell", "Ride bell", "Bell"),
+    ("crash", "Crash", "Crash"),
+]
 
 # The mix every kit follows: how loud each piece's hard hit is, in dB of K-weighted level
 # (the loudest 100 ms), relative to the kick at LOUDNESS. One table for all kits, so switching
@@ -776,9 +760,7 @@ def main():
         shutil.rmtree(scratch)
     order = [s[0] for s in SOUNDS] + [f"{kit}.{p[0]}" for (kit, _, _) in KITS for p in PIECES]
     sounds = sorted(entries.values(), key=lambda e: order.index(e["id"]) if e["id"] in order else len(order))
-    sources = [{"name": "Big Rusty Drums by Karoryfer", "license": "CC0-1.0",
-                "url": f"https://github.com/{BRD[0]}/tree/{BRD[1]}"},
-               {"name": "VCSL (Versilian Community Sample Library)", "license": "CC0-1.0",
+    sources = [{"name": "VCSL (Versilian Community Sample Library)", "license": "CC0-1.0",
                 "url": f"https://github.com/{VCSL[0]}/tree/{VCSL[1]}"},
                {"name": "Gogodze Phu Vol II by Karoryfer", "license": "CC0-1.0",
                 "url": f"https://github.com/{GOGO[0]}/tree/{GOGO[1]}"},
