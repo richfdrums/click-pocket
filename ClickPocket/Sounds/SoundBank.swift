@@ -73,21 +73,38 @@ final class SoundBank: @unchecked Sendable {
         return Resolved(slot: layer.slot, takes: layer.takes, gain: gain)
     }
 
+    /// What `sound` has to be decoded from, or nil if it's in the bank already (or there's no
+    /// such sound). With `decode` and `insert` this loads a sound without holding up the main
+    /// thread, which `resolve` would.
+    func undecoded(_ sound: SoundID) -> SoundInfo.Source? {
+        loaded[sound] == nil ? source(sound) : nil
+    }
+
     /// Whether `sound` loaded (it's in the bank and not silent).
     func isLoaded(_ sound: SoundID) -> Bool { !(loaded[sound]?.isEmpty ?? true) }
 
     private func load(_ sound: SoundID) -> [Layer] {
         if let layers = loaded[sound] { return layers }
-        var decoded: [[[Float]]] = []
-        switch source(sound) {
-        case .synth(let kind)?:
-            decoded = [[Synth.render(kind, sampleRate: sampleRate)]]
-        case .files(let layers)?:
-            decoded = layers.map { takes in takes.compactMap { Self.decode($0, sampleRate: sampleRate) } }
-            if decoded.contains(where: \.isEmpty) { decoded = [] }
-        case nil:
-            break
+        insert(sound, source(sound).map { Self.decode($0, sampleRate: sampleRate) } ?? [])
+        return loaded[sound] ?? []
+    }
+
+    /// Every layer's takes. Empty if a layer couldn't be read. Safe on any thread.
+    static func decode(_ source: SoundInfo.Source, sampleRate: Double) -> [[[Float]]] {
+        switch source {
+        case .synth(let kind):
+            return [[Synth.render(kind, sampleRate: sampleRate)]]
+        case .synth808(let piece):
+            return [[Synth808.render(piece, sampleRate: sampleRate)]]
+        case .files(let layers):
+            let decoded = layers.map { takes in takes.compactMap { decode($0, sampleRate: sampleRate) } }
+            return decoded.contains(where: \.isEmpty) ? [] : decoded
         }
+    }
+
+    /// Puts a decoded sound in the bank, unless it's there already.
+    func insert(_ sound: SoundID, _ decoded: [[[Float]]]) {
+        guard loaded[sound] == nil else { return }
         var layers: [Layer] = []
         let needed = decoded.reduce(0) { $0 + $1.count }
         if needed > 0, used + needed <= Self.capacity {
@@ -102,7 +119,6 @@ final class SoundBank: @unchecked Sendable {
             }
         }
         loaded[sound] = layers
-        return layers
     }
 
     /// A file as mono samples at `sampleRate` (channels mixed down), at most `longestSample`

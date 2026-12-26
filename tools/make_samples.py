@@ -7,7 +7,7 @@
 - Virtuosity Drums by Versilian Studios and Karoryfer (Jazz, Boom bap, Tight's cymbals, CC0)
 - MuldjordKit by Lars Muldjord, SFZ port by kinwie (Modern rock, CC BY 4.0)
 
-The 808 kit is synthesized here (--render-808), by a recipe to be ported to Synth.swift.
+The app synthesizes the 808 kit (Synth808.swift); --render-808 renders the same recipe here.
 The new kits (tight, bap, jazz, modern) are leveled to one shared mix (MIX), so that
 switching kit doesn't jump in volume; see build_kit.
 
@@ -495,7 +495,7 @@ def build_kit(kit, spec, args, scratch):
     return entries
 
 
-# ---- The 808, synthesized: simple enough to port to Synth.swift line by line ---------------
+# ---- The 808, synthesized: the same recipe as ClickPocket/Sounds/Synth808.swift -------------
 
 METAL = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0]
 
@@ -540,7 +540,19 @@ class BandPass:
 
 
 def square(f, t):
-    return 1.0 if math.sin(2 * math.pi * f * t) >= 0 else -1.0
+    """A square wave with its two jumps a period smoothed over a sample each side (PolyBLEP),
+    which takes most of the aliasing out."""
+    phase, step = f * t % 1, f / RATE
+
+    def blep(p):
+        if p < step:
+            x = p / step
+            return x + x - x * x - 1
+        if p > 1 - step:
+            x = (p - 1) / step
+            return x * x + x + x + 1
+        return 0.0
+    return (1.0 if phase < 0.5 else -1.0) + blep(phase) - blep((phase + 0.5) % 1)
 
 
 def sine(f, t):
@@ -640,9 +652,9 @@ SYNTH_808 = {
 # Each sound's peak (make() leaves it at 1). Measured once, so that the 808 sits in the same
 # MIX as the sampled kits, and written down so the Swift port needs no measuring. After
 # changing a recipe, set its value to None to measure it again.
-PEAK_808 = {"kick": 0.407, "snare": 0.618, "rimshot": 0.89, "crossStick": 0.517, "hatClosed": 0.312,
-            "hatTight": 0.366, "hatHalf": 0.265, "hatOpen": 0.297, "hatPedal": 0.21, "tomHigh": 0.324,
-            "tomMid": 0.312, "tomFloor": 0.317, "ride": 0.242, "rideBell": 0.337, "crash": 0.376}
+PEAK_808 = {"kick": 0.407, "snare": 0.618, "rimshot": 0.89, "crossStick": 0.517, "hatClosed": 0.315,
+            "hatTight": 0.392, "hatHalf": 0.285, "hatOpen": 0.319, "hatPedal": 0.227, "tomHigh": 0.324,
+            "tomMid": 0.312, "tomFloor": 0.317, "ride": 0.232, "rideBell": 0.338, "crash": 0.361}
 
 
 def render_808(folder, scratch):

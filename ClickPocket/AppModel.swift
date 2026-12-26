@@ -33,6 +33,7 @@ final class AppModel {
     private(set) var presetID: UUID?
 
     @ObservationIgnored private let engine = ClickEngine()
+    @ObservationIgnored private let kits = KitSwitch(.tight)
     @ObservationIgnored private var taps = TapTempo()
     @ObservationIgnored private var saveTask: Task<Void, Never>?
 
@@ -47,6 +48,7 @@ final class AppModel {
             presetID = current.presetID
             engine.setGap(gap)
         }
+        followKit()
         engine.setTempo(Double(bpm))
         engine.setPattern(activePattern)
         engine.onStopped = { [weak self] in
@@ -63,7 +65,20 @@ final class AppModel {
     /// The meter of whichever mode is showing.
     var meter: Meter { mode == .click ? click.meter : groove.meter }
 
-    private var activePattern: Pattern { mode == .click ? click.pattern() : groove.pattern() }
+    private var activePattern: Pattern { mode == .click ? click.pattern() : groove.pattern(in: kits.sounding) }
+
+    /// Sets the groove's kit. It's saved at once; the engine moves to it when it's loaded.
+    func setKit(_ kit: DrumKit) { updateGroove { $0.kit = kit } }
+
+    /// Has the engine play the groove's kit, loading it first so nothing stalls.
+    private func followKit() {
+        let kit = groove.kit
+        let missing = engine.unloaded(groove.sounds(in: kit))
+        kits.follow(kit, load: missing.isEmpty ? nil : { [engine] in await engine.load(missing) }) { [weak self] in
+            guard let self, self.mode == .groove else { return }
+            self.engine.setPattern(self.activePattern)
+        }
+    }
 
     func setMode(_ new: Mode) {
         guard new != mode else { return }
@@ -101,7 +116,8 @@ final class AppModel {
         change(&new)
         guard new != groove else { return }
         groove = new
-        if mode == .groove { engine.setPattern(new.pattern()) }
+        followKit()
+        if mode == .groove { engine.setPattern(activePattern) }
         changed()
     }
 
@@ -171,6 +187,7 @@ final class AppModel {
         mode = s.mode
         click = s.click
         groove = s.groove
+        followKit()
         engine.setPattern(activePattern)
         if s.bpm != bpm {
             bpm = s.bpm
@@ -209,16 +226,17 @@ final class AppModel {
             if secondsAhead > engine.renderLead { return }
         }
         do {
-            try engine.trigger(p.sound, velocity: velocity, gain: Float(p.volume), choke: p.sound.chokeGroup)
+            let sound = kits.sounding.sound(for: p.sound)
+            try engine.trigger(sound, velocity: velocity, gain: Float(p.volume), choke: sound.chokeGroup)
         } catch {
             errorMessage = "The pad couldn't play: \(error.localizedDescription)"
         }
     }
 
-    /// Plays a sound once, as when choosing one.
+    /// Plays a sound once, as when choosing one: in Groove, a drum from the groove's kit.
     func preview(_ sound: SoundID, volume: Double = 1) {
         do {
-            try engine.trigger(sound, velocity: .hard, gain: Float(volume))
+            try engine.trigger(mode == .groove ? kits.sounding.sound(for: sound) : sound, velocity: .hard, gain: Float(volume))
         } catch {
             errorMessage = "The sound couldn't play: \(error.localizedDescription)"
         }

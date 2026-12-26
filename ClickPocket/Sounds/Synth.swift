@@ -212,7 +212,7 @@ enum Synth {
     private static func sine(_ f: Double, _ t: Double) -> Double { sin(2 * .pi * f * t) }
 
     /// Seeded white noise, so a sound is the same every launch.
-    private struct Noise {
+    struct Noise {
         private var state: UInt32 = 0x1234_5678
         mutating func next() -> Double {
             state = state &* 1_664_525 &+ 1_013_904_223
@@ -220,7 +220,7 @@ enum Synth {
         }
     }
 
-    private struct HighPass {
+    struct HighPass {
         private let a: Double
         private var lastIn = 0.0, lastOut = 0.0
         init(cutoff: Double, sampleRate: Double) {

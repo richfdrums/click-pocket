@@ -3,7 +3,9 @@ import Foundation
 /// A sound, by a name that stays the same from build to build, so it can be saved:
 /// - the synthesized click sounds: "woodblockHigh", "beep", …
 /// - the synthesized electronic kit: "elec.kick", …
-/// - the sampled kit and percussion: "kit.snare", "perc.cabasa", … (Samples/samples.json)
+/// - the drum kit: "kit.snare", …, played by the groove's kit (DrumKit), else by Tight
+/// - a particular kit's drum: "jazz.snare", "808.kick", …, which patterns use and nothing saves
+/// - percussion: "perc.cabasa", … (Samples/samples.json)
 /// - the user's own samples: "user:" and the file's path in Documents/Samples
 ///
 /// Any pad or click voice can use any of them.
@@ -23,7 +25,7 @@ struct SoundID: RawRepresentable, Codable, Hashable, Identifiable, Sendable {
     static let hihat = SoundID(Synth.Kind.hihat)
     static let click = SoundID(Synth.Kind.click)
 
-    // The sampled kit.
+    // The drum kit.
     static let kick = SoundID("kit.kick")
     static let snare = SoundID("kit.snare")
     static let crossStick = SoundID("kit.crossStick")
@@ -49,15 +51,19 @@ struct SoundID: RawRepresentable, Codable, Hashable, Identifiable, Sendable {
         rawValue.hasPrefix(Self.userPrefix) ? String(rawValue.dropFirst(Self.userPrefix.count)) : nil
     }
 
+    /// The drum this is, in any kit ("kit.snare", "jazz.snare"); nil for other sounds.
+    var drumPiece: DrumPiece? {
+        let parts = rawValue.split(separator: ".", maxSplits: 1)
+        guard parts.count == 2, parts[0] == "kit" || DrumKit(rawValue: String(parts[0])) != nil else { return nil }
+        return DrumPiece(rawValue: String(parts[1]))
+    }
+
     /// Hits in the same group cut each other off, as hi-hats do: closing the hats (a closed or
     /// pedal hit) stops an open one ringing, and a new open hit takes over from the last. 0 is
     /// none. Only the groove uses it; the click's sounds never choke.
-    var chokeGroup: Int32 { Self.hats.contains(self) ? 1 : 0 }
+    var chokeGroup: Int32 { drumPiece?.isHat == true || Self.electronicHats.contains(self) ? 1 : 0 }
 
-    private static let hats: Set<SoundID> = [
-        .hatClosed, .hatOpen, SoundID("kit.hatTight"), SoundID("kit.hatHalf"), SoundID("kit.hatPedal"),
-        SoundID(Synth.Kind.hatClosed), SoundID(Synth.Kind.hatOpen),
-    ]
+    private static let electronicHats: Set<SoundID> = [SoundID(Synth.Kind.hatClosed), SoundID(Synth.Kind.hatOpen)]
 
     var info: SoundInfo? { SoundCatalog.info(self) }
     var name: String { info?.name ?? "Missing sound" }
@@ -82,6 +88,7 @@ struct SoundInfo: Identifiable, Sendable {
 
     enum Source: Sendable {
         case synth(Synth.Kind)
+        case synth808(DrumPiece)
         /// Velocity layers, soft to hard, each with takes the engine plays in turn.
         case files([[URL]])
     }
@@ -97,7 +104,8 @@ struct SoundInfo: Identifiable, Sendable {
 
 /// Every sound the app has, and the user's samples by their path.
 enum SoundCatalog {
-    /// The click sounds, then the sampled kit and percussion, then the electronic kit.
+    /// The sounds there are to choose from: the click sounds, then the drum kit (its pieces
+    /// once, playing Tight's) and percussion, then the old electronic kit.
     static let builtIn: [SoundInfo] = {
         let clicks = Synth.Kind.clickSounds.map { k in
             SoundInfo(id: SoundID(k), name: k.name, shortName: k.shortName, section: .click, source: .synth(k))
@@ -108,7 +116,19 @@ enum SoundCatalog {
         return clicks + sampled() + electronic
     }()
 
-    private static let byID = Dictionary(uniqueKeysWithValues: builtIn.map { ($0.id, $0) })
+    /// Each other kit's drums, which a groove plays but no list offers.
+    static let kitSounds: [SoundInfo] = DrumKit.allCases.filter { $0 != .tight }.flatMap { kit in
+        DrumPiece.allCases.compactMap { piece -> SoundInfo? in
+            guard let listed = builtIn.first(where: { $0.id == piece.id }) else { return nil }
+            let id = kit.ownID(piece)
+            let source: SoundInfo.Source? = kit == .eightOhEight ? .synth808(piece) : manifest[id]?.source
+            return source.map {
+                SoundInfo(id: id, name: listed.name, shortName: listed.shortName, section: .kit, source: $0)
+            }
+        }
+    }
+
+    private static let byID = Dictionary(uniqueKeysWithValues: (builtIn + kitSounds).map { ($0.id, $0) })
 
     static func info(_ id: SoundID) -> SoundInfo? {
         if let path = id.userPath { return userInfo(path) }
@@ -130,8 +150,24 @@ enum SoundCatalog {
                          folder: folder, source: .files([[url]]))
     }
 
-    /// samples.json, written by tools/make_samples.py with the sample files.
+    /// The drum kit and percussion. A piece is offered as "kit.*", and sounds as Tight's where
+    /// samples.json has Tight, else as the "kit.*" it has itself.
     private static func sampled() -> [SoundInfo] {
+        let drums = DrumPiece.allCases.compactMap { piece -> SoundInfo? in
+            guard let found = manifest[SoundID("tight." + piece.rawValue)] ?? manifest[piece.id] else { return nil }
+            return SoundInfo(id: piece.id, name: found.name, shortName: found.shortName, section: .kit,
+                             source: found.source)
+        }
+        let percussion = manifestOrder.compactMap { manifest[$0] }.filter { $0.section == .percussion }
+        return drums + percussion
+    }
+
+    private static let manifestSounds = readManifest()
+    private static let manifestOrder = manifestSounds.map(\.id)
+    private static let manifest = Dictionary(uniqueKeysWithValues: manifestSounds.map { ($0.id, $0) })
+
+    /// samples.json, written by tools/make_samples.py with the sample files.
+    private static func readManifest() -> [SoundInfo] {
         struct Manifest: Decodable {
             struct Sound: Decodable {
                 let id, name, short, section: String

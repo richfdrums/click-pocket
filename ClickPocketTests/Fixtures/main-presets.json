@@ -1,0 +1,698 @@
+{
+  "presets" : [
+    {
+      "id" : "685BAA48-EE7E-4880-8CBA-828EC91E70C3",
+      "modified" : "2026-12-26T17:49:56Z",
+      "name" : "Click with drums",
+      "setup" : {
+        "bpm" : 80,
+        "click" : {
+          "accent" : {
+            "sound" : "kit.snare",
+            "volume" : 0.9
+          },
+          "beat" : {
+            "sound" : "elec.kick",
+            "volume" : 0.7
+          },
+          "grouping" : [
+
+          ],
+          "levels" : [
+            "accent",
+            "normal",
+            "normal",
+            "normal",
+            "normal"
+          ],
+          "meter" : {
+            "beats" : 5,
+            "unit" : 4
+          },
+          "subdivision" : 1,
+          "subdivisionVoice" : {
+            "sound" : "hihat",
+            "volume" : 0.6
+          },
+          "swing" : 0.5
+        },
+        "gap" : {
+          "isOn" : false,
+          "muteBars" : 2,
+          "playBars" : 2
+        },
+        "groove" : {
+          "bars" : 1,
+          "hits" : [
+            [
+              3,
+              null,
+              null,
+              null,
+              3,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              3,
+              null,
+              null,
+              null,
+              3,
+              null
+            ],
+            [
+              3,
+              2,
+              3,
+              2,
+              3,
+              2,
+              3,
+              2
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "meter" : {
+            "beats" : 4,
+            "unit" : 4
+          },
+          "pads" : [
+            {
+              "sound" : "kit.kick",
+              "volume" : 1
+            },
+            {
+              "sound" : "kit.snare",
+              "volume" : 0.9
+            },
+            {
+              "sound" : "kit.hatClosed",
+              "volume" : 0.7
+            },
+            {
+              "sound" : "perc.shaker",
+              "volume" : 0.6
+            },
+            {
+              "sound" : "perc.cowbell",
+              "volume" : 0.6
+            },
+            {
+              "sound" : "perc.conga",
+              "volume" : 0.8
+            }
+          ],
+          "stepsPerPulse" : 2,
+          "swing" : 0.5
+        },
+        "mode" : "click"
+      }
+    },
+    {
+      "id" : "B464A619-D1D9-4A30-A077-110BD8FC56AB",
+      "modified" : "2026-12-26T17:49:56Z",
+      "name" : "Mixed sounds",
+      "setup" : {
+        "bpm" : 118,
+        "click" : {
+          "accent" : {
+            "sound" : "woodblockHigh",
+            "volume" : 1
+          },
+          "beat" : {
+            "sound" : "woodblock",
+            "volume" : 0.8
+          },
+          "grouping" : [
+
+          ],
+          "levels" : [
+            "accent",
+            "normal",
+            "normal",
+            "normal"
+          ],
+          "meter" : {
+            "beats" : 4,
+            "unit" : 4
+          },
+          "subdivision" : 1,
+          "subdivisionVoice" : {
+            "sound" : "hihat",
+            "volume" : 0.6
+          },
+          "swing" : 0.5
+        },
+        "gap" : {
+          "isOn" : false,
+          "muteBars" : 2,
+          "playBars" : 2
+        },
+        "groove" : {
+          "bars" : 1,
+          "hits" : [
+            [
+              3,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              3,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              3,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              3,
+              null,
+              null,
+              null
+            ],
+            [
+              3,
+              null,
+              2,
+              null,
+              3,
+              null,
+              2,
+              null,
+              3,
+              null,
+              2,
+              null,
+              3,
+              null,
+              2,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              2,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "meter" : {
+            "beats" : 4,
+            "unit" : 4
+          },
+          "pads" : [
+            {
+              "sound" : "kit.rimshot",
+              "volume" : 0.5
+            },
+            {
+              "sound" : "kit.hatPedal",
+              "volume" : 0.55
+            },
+            {
+              "sound" : "elec.kick",
+              "volume" : 0.6
+            },
+            {
+              "sound" : "elec.hatOpen",
+              "volume" : 0.65
+            },
+            {
+              "sound" : "elec.clap",
+              "volume" : 0.7
+            },
+            {
+              "sound" : "user:Pack\/Snare 1.wav",
+              "volume" : 0.75
+            }
+          ],
+          "stepsPerPulse" : 4,
+          "swing" : 0.5
+        },
+        "mode" : "groove"
+      }
+    },
+    {
+      "id" : "BA6AD701-3A15-4BD6-8A7A-8A9457DE607C",
+      "modified" : "2026-12-26T17:49:56Z",
+      "name" : "Rock two bars",
+      "setup" : {
+        "bpm" : 96,
+        "click" : {
+          "accent" : {
+            "sound" : "woodblockHigh",
+            "volume" : 1
+          },
+          "beat" : {
+            "sound" : "woodblock",
+            "volume" : 0.8
+          },
+          "grouping" : [
+
+          ],
+          "levels" : [
+            "accent",
+            "normal",
+            "normal",
+            "normal"
+          ],
+          "meter" : {
+            "beats" : 4,
+            "unit" : 4
+          },
+          "subdivision" : 1,
+          "subdivisionVoice" : {
+            "sound" : "hihat",
+            "volume" : 0.6
+          },
+          "swing" : 0.5
+        },
+        "gap" : {
+          "isOn" : false,
+          "muteBars" : 2,
+          "playBars" : 2
+        },
+        "groove" : {
+          "bars" : 2,
+          "hits" : [
+            [
+              3,
+              null,
+              null,
+              null,
+              3,
+              null,
+              null,
+              null,
+              3,
+              null,
+              null,
+              null,
+              3,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              3,
+              null,
+              null,
+              null,
+              3,
+              null,
+              null,
+              null,
+              3,
+              null,
+              null,
+              null,
+              3,
+              null
+            ],
+            [
+              3,
+              2,
+              3,
+              2,
+              3,
+              2,
+              3,
+              2,
+              3,
+              2,
+              3,
+              2,
+              3,
+              2,
+              3,
+              2
+            ],
+            [
+              null,
+              null,
+              null,
+              3,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "meter" : {
+            "beats" : 4,
+            "unit" : 4
+          },
+          "pads" : [
+            {
+              "sound" : "kit.kick",
+              "volume" : 1
+            },
+            {
+              "sound" : "kit.snare",
+              "volume" : 0.9
+            },
+            {
+              "sound" : "kit.hatClosed",
+              "volume" : 0.7
+            },
+            {
+              "sound" : "perc.shaker",
+              "volume" : 0.6
+            },
+            {
+              "sound" : "perc.cowbell",
+              "volume" : 0.6
+            },
+            {
+              "sound" : "perc.conga",
+              "volume" : 0.8
+            }
+          ],
+          "stepsPerPulse" : 2,
+          "swing" : 0.5
+        },
+        "mode" : "groove"
+      }
+    },
+    {
+      "id" : "922EAD90-38BF-4340-AC6F-4D95F74332F0",
+      "modified" : "2026-12-26T17:49:56Z",
+      "name" : "Seven",
+      "setup" : {
+        "bpm" : 132,
+        "click" : {
+          "accent" : {
+            "sound" : "woodblockHigh",
+            "volume" : 1
+          },
+          "beat" : {
+            "sound" : "woodblock",
+            "volume" : 0.8
+          },
+          "grouping" : [
+
+          ],
+          "levels" : [
+            "accent",
+            "normal",
+            "normal",
+            "normal"
+          ],
+          "meter" : {
+            "beats" : 4,
+            "unit" : 4
+          },
+          "subdivision" : 1,
+          "subdivisionVoice" : {
+            "sound" : "hihat",
+            "volume" : 0.6
+          },
+          "swing" : 0.5
+        },
+        "gap" : {
+          "isOn" : true,
+          "muteBars" : 1,
+          "playBars" : 3
+        },
+        "groove" : {
+          "bars" : 1,
+          "hits" : [
+            [
+              3,
+              null,
+              null,
+              null,
+              3,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              3,
+              null,
+              null,
+              null,
+              3,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              3,
+              2,
+              3,
+              2,
+              3,
+              2,
+              3,
+              2,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "meter" : {
+            "beats" : 7,
+            "unit" : 8
+          },
+          "pads" : [
+            {
+              "sound" : "kit.kick",
+              "volume" : 1
+            },
+            {
+              "sound" : "kit.snare",
+              "volume" : 0.9
+            },
+            {
+              "sound" : "kit.hatClosed",
+              "volume" : 0.7
+            },
+            {
+              "sound" : "perc.shaker",
+              "volume" : 0.6
+            },
+            {
+              "sound" : "perc.cowbell",
+              "volume" : 0.6
+            },
+            {
+              "sound" : "perc.conga",
+              "volume" : 0.8
+            }
+          ],
+          "stepsPerPulse" : 2,
+          "swing" : 0.6
+        },
+        "mode" : "groove"
+      }
+    }
+  ],
+  "version" : 1
+}

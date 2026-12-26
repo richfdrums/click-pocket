@@ -39,6 +39,8 @@ struct Groove: Codable, Equatable {
     /// Steps per pulse: the grid's resolution, one for the whole pattern.
     private(set) var stepsPerPulse = 2
     var swing = 0.5
+    /// The kit the drum pads play. Pads keep the same ids whatever it is.
+    var kit = DrumKit.tight
     var pads: [Pad] = [
         Pad(sound: .kick, volume: 1), Pad(sound: .snare, volume: 0.9), Pad(sound: .hatClosed, volume: 0.7),
         Pad(sound: SoundID("perc.shaker"), volume: 0.6), Pad(sound: SoundID("perc.cowbell"), volume: 0.6),
@@ -55,6 +57,19 @@ struct Groove: Codable, Equatable {
         hits[0][4] = .hard
         hits[1][2] = .hard
         hits[1][6] = .hard
+    }
+
+    /// Written out because a file from before kits has no `kit`, and one from a newer version
+    /// may name a kit this one doesn't have: both play Tight, with everything else kept.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        meter = try c.decode(Meter.self, forKey: .meter)
+        bars = try c.decode(Int.self, forKey: .bars)
+        stepsPerPulse = try c.decode(Int.self, forKey: .stepsPerPulse)
+        swing = try c.decode(Double.self, forKey: .swing)
+        kit = (try? c.decodeIfPresent(DrumKit.self, forKey: .kit)) ?? .tight
+        pads = try c.decode([Pad].self, forKey: .pads)
+        hits = try c.decode([[Velocity?]].self, forKey: .hits)
     }
 
     var stepsPerBar: Int { meter.beats * stepsPerPulse }
@@ -173,13 +188,19 @@ struct Groove: Codable, Equatable {
         return best
     }
 
-    func pattern() -> Pattern {
+    /// What the pads play with `kit`.
+    func sounds(in kit: DrumKit) -> [SoundID] { pads.map { kit.sound(for: $0.sound) } }
+
+    /// The pattern with `sounding`'s drums: the groove's own kit, unless the engine hasn't
+    /// loaded that one yet.
+    func pattern(in sounding: DrumKit? = nil) -> Pattern {
+        let sounds = sounds(in: sounding ?? kit)
         var events: [Pattern.Event] = []
         for (pad, row) in hits.enumerated() {
             for (step, v) in row.enumerated() {
                 guard let v else { continue }
-                events.append(.init(offset: offset(ofStep: step), sound: pads[pad].sound,
-                                    gain: Float(pads[pad].volume), velocity: v, choke: pads[pad].sound.chokeGroup))
+                events.append(.init(offset: offset(ofStep: step), sound: sounds[pad],
+                                    gain: Float(pads[pad].volume), velocity: v, choke: sounds[pad].chokeGroup))
             }
         }
         let beats = Double(meter.beats)
