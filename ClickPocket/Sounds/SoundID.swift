@@ -5,7 +5,8 @@ import Foundation
 /// - the synthesized electronic kit: "elec.kick", …
 /// - the drum kit: "kit.snare", …, played by the groove's kit (DrumKit), else by Tight
 /// - a particular kit's drum: "jazz.snare", "808.kick", …, which patterns use and nothing saves
-/// - percussion: "perc.cabasa", … (Samples/samples.json)
+/// - percussion: "perc.cabasa", … (Samples/samples.json), and "808.clap", synthesized, which
+///   is saved as itself and stays the same in every kit
 /// - the user's own samples: "user:" and the file's path in Documents/Samples
 ///
 /// Any pad or click voice can use any of them.
@@ -37,6 +38,9 @@ struct SoundID: RawRepresentable, Codable, Hashable, Identifiable, Sendable {
     static let ride = SoundID("kit.ride")
     static let crash = SoundID("kit.crash")
 
+    /// The 808's clap: percussion, not a drum of its kit.
+    static let clap808 = SoundID("808.clap")
+
     init(_ kind: Synth.Kind) {
         rawValue = Synth.Kind.clickSounds.contains(kind) ? kind.rawValue : "elec." + kind.rawValue
     }
@@ -66,8 +70,8 @@ struct SoundID: RawRepresentable, Codable, Hashable, Identifiable, Sendable {
     private static let electronicHats: Set<SoundID> = [SoundID(Synth.Kind.hatClosed), SoundID(Synth.Kind.hatOpen)]
 
     /// An electronic sound the 808 replaced: kept for what's saved with it, and no longer
-    /// offered. The clap stays, as percussion.
-    var isOldElectronic: Bool { rawValue.hasPrefix("elec.") && self != SoundID(Synth.Kind.clap) }
+    /// offered.
+    var isOldElectronic: Bool { rawValue.hasPrefix("elec.") }
 
     var info: SoundInfo? { SoundCatalog.info(self) }
     var name: String { info?.name ?? "Missing sound" }
@@ -93,6 +97,7 @@ struct SoundInfo: Identifiable, Sendable {
     enum Source: Sendable {
         case synth(Synth.Kind)
         case synth808(DrumPiece)
+        case clap808
         /// Velocity layers, soft to hard, each with takes the engine plays in turn.
         case files([[URL]])
     }
@@ -109,22 +114,21 @@ struct SoundInfo: Identifiable, Sendable {
 /// Every sound the app has, and the user's samples by their path.
 enum SoundCatalog {
     /// The sounds there are: the click sounds, then the drum kit (its pieces once, playing
-    /// Tight's) and percussion, with the 808 clap after the hand claps, then the old electronic
+    /// Tight's) and percussion, with "808 clap" after the hand claps, then the old electronic
     /// sounds.
     static let builtIn: [SoundInfo] = {
         let clicks = Synth.Kind.clickSounds.map { k in
             SoundInfo(id: SoundID(k), name: k.name, shortName: k.shortName, section: .click, source: .synth(k))
         }
         let electronic = Synth.Kind.allCases.filter { !Synth.Kind.clickSounds.contains($0) }.map { k in
-            SoundInfo(id: SoundID(k), name: k.name, shortName: k.shortName,
-                      section: SoundID(k).isOldElectronic ? .electronic : .percussion, source: .synth(k))
+            SoundInfo(id: SoundID(k), name: k.name, shortName: k.shortName, section: .electronic, source: .synth(k))
         }
         var sounds = clicks + sampled()
-        if let clap = electronic.first(where: { $0.section == .percussion }) {
-            let after = sounds.firstIndex { $0.id == SoundID("perc.clap") }.map { $0 + 1 } ?? sounds.endIndex
-            sounds.insert(clap, at: after)
-        }
-        return sounds + electronic.filter { $0.section == .electronic }
+        let clap = SoundInfo(id: .clap808, name: "808 clap", shortName: "808 clap", section: .percussion,
+                             source: .clap808)
+        let after = sounds.firstIndex { $0.id == SoundID("perc.clap") }.map { $0 + 1 } ?? sounds.endIndex
+        sounds.insert(clap, at: after)
+        return sounds + electronic
     }()
 
     /// Each other kit's drums, which a groove plays but no list offers.

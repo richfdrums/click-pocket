@@ -31,6 +31,27 @@ enum Synth808 {
         return samples.map { Float($0 * peak) }
     }
 
+    /// The machine's hand clap, which is percussion and no kit piece: noise through a band
+    /// around 1.2 kHz, opened by three quick bursts 11 or 12 ms apart and then a fourth that
+    /// dies away more slowly into a quiet tail. It stops at 0.6 s, where the tail is over 40 dB
+    /// down, so it doesn't run into the next beats.
+    static func renderClap(sampleRate sr: Double) -> [Float] {
+        var noise = Synth.Noise()
+        var hp = Biquad(.highPass, 300, q: 0.9, sampleRate: sr)
+        var bp = Biquad(.bandPass, 1_170, q: 1.7, sampleRate: sr)
+        let samples = make(0.6, sr) { t in
+            var envelope = 0.0
+            for start in [0, 0.011, 0.023] where t >= start { envelope += 1.88 * exp(-(t - start) / 0.003) }
+            let d = t - 0.031
+            if d >= 0 { envelope += exp(-d / 0.0235) + 0.065 * exp(-d / 0.12) + 0.02 * exp(-d / 0.34) }
+            return bp.process(hp.process(noise.next())) * envelope
+        }
+        return samples.map { Float($0 * clapPeak) }
+    }
+
+    /// As loud as the 808's snare, by the loudest 100 ms (K-weighted).
+    private static let clapPeak = 0.757
+
     /// How loud each piece is, so the 808 sits in the same mix as the sampled kits.
     private static func peak(_ piece: DrumPiece) -> Double {
         switch piece {

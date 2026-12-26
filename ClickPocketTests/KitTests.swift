@@ -74,6 +74,17 @@ final class SavedKitTests {
         #expect(Library(folder: folder).preset(id)?.setup == setup)
     }
 
+    @Test(arguments: DrumKit.allCases)
+    func the808ClapIsSavedAsItself(_ kit: DrumKit) throws {
+        var setup = Setup()
+        setup.groove.kit = kit
+        setup.groove.pads[1].sound = .clap808
+        let id = Library(folder: folder).add("Clap", setup: setup).id
+        let text = try String(contentsOf: folder.appending(path: "presets.json"), encoding: .utf8)
+        #expect(text.contains("\"808.clap\""))
+        #expect(Library(folder: folder).preset(id)?.setup == setup)
+    }
+
     @Test func kitNamesInFiles() {
         #expect(DrumKit.allCases.map(\.rawValue) == ["tight", "bap", "jazz", "modern", "808"])
     }
@@ -164,13 +175,43 @@ struct DrumKitTests {
         #expect(g.kitPreview(in: .eightOhEight).map(\.sound.rawValue) == ["808.kick", "808.snare", "808.hatClosed"])
     }
 
-    @Test func the808ClapIsPercussionAndTheRestOfElectronicIsOld() {
-        let percussion = SoundCatalog.sounds(in: .percussion).map(\.id.rawValue)
-        let claps = percussion.firstIndex(of: "perc.clap")
-        #expect(claps.map { percussion[$0 + 1] } == "elec.clap")
-        #expect(SoundID("elec.clap").name == "808 clap" && SoundID("elec.clap").shortName == "808 clap")
-        #expect(!SoundID("elec.clap").isOldElectronic && SoundID("elec.kick").isOldElectronic)
+    @Test func the808ClapIsPercussionAndEveryElectronicSoundIsOld() {
+        let percussion = SoundCatalog.sounds(in: .percussion).map(\.id)
+        let claps = percussion.firstIndex(of: SoundID("perc.clap"))
+        #expect(claps.map { percussion[$0 + 1] } == .clap808)
+        #expect(SoundID.clap808.rawValue == "808.clap")
+        #expect(SoundID.clap808.name == "808 clap" && SoundID.clap808.shortName == "808 clap")
+        #expect(!SoundID.clap808.isOldElectronic)
+
+        // The clap it replaced: still there for what's saved with it, and no longer offered.
+        let old = SoundID("elec.clap")
+        #expect(old.name == "Electronic clap" && old.shortName == "E clap")
+        #expect(old.isOldElectronic && old.info?.section == .electronic)
+        #expect(!percussion.contains(old))
+        #expect(SoundCatalog.sounds(in: .electronic).contains { $0.id == old })
         #expect(SoundCatalog.sounds(in: .electronic).allSatisfy { $0.id.isOldElectronic })
+    }
+
+    @Test(arguments: DrumKit.allCases)
+    func the808ClapIsTheSameInEveryKit(_ kit: DrumKit) {
+        #expect(SoundID.clap808.drumPiece == nil && SoundID.clap808.chokeGroup == 0)
+        #expect(kit.sound(for: .clap808) == .clap808)
+        #expect(!SoundCatalog.kitSounds.contains { $0.id == .clap808 })
+        var g = Groove()
+        g.kit = kit
+        g.pads[1].sound = .clap808
+        #expect(g.pattern().events.contains { $0.sound == .clap808 })
+        #expect(!g.kitPreview(in: kit).contains { $0.sound == .clap808 })
+    }
+
+    @Test(arguments: [44_100.0, 48_000.0])
+    func the808ClapRenders(_ rate: Double) throws {
+        let source = try #require(SoundID.clap808.info?.source)
+        let samples = try #require(SoundBank.decode(source, sampleRate: rate).first?.first)
+        #expect(samples.count == Int(0.6 * rate))
+        #expect(samples.allSatisfy { $0.isFinite && abs($0) <= 0.9 })
+        #expect(samples.contains { abs($0) > 0.1 })
+        #expect(abs(samples.last ?? 1) < 0.001)
     }
 
     /// The credits match the libraries the bundled samples.json says it was made from.

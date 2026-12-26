@@ -96,6 +96,8 @@ final class SoundBank: @unchecked Sendable {
             return [[Synth.render(kind, sampleRate: sampleRate)]]
         case .synth808(let piece):
             return [[Synth808.render(piece, sampleRate: sampleRate)]]
+        case .clap808:
+            return [[Synth808.renderClap(sampleRate: sampleRate)]]
         case .files(let layers):
             let decoded = layers.map { takes in takes.compactMap { decode($0, sampleRate: sampleRate) } }
             return decoded.contains(where: \.isEmpty) ? [] : decoded
