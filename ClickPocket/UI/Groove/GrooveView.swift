@@ -31,12 +31,15 @@ struct GrooveView: View {
                 }
             }
             .frame(height: FrameMetrics.rowHeight)
+            .hiddenUnderKitPanel()
             switch surface {
             case .steps:
                 StepGrid(bar: shownBar, compact: compact, openedPad: openedPad)
             case .pads:
                 // The largest text needs the room more: the marks on the pads say the same.
-                if hintBelow && !textSize.isAccessibilitySize { hint.fixedSize(horizontal: false, vertical: true).padding(.bottom, 4) }
+                if hintBelow && !textSize.isAccessibilitySize {
+                    hint.fixedSize(horizontal: false, vertical: true).padding(.bottom, 4).hiddenUnderKitPanel()
+                }
                 CountRow(groove: model.groove, compact: compact)
                 PadGrid(hint: textSize.isAccessibilitySize ? Self.padHint : nil)
             }

@@ -97,9 +97,10 @@ final class AppModel {
     private func followKit() {
         let kit = groove.kit
         // With no drum on a pad, the preview's aren't among the groove's.
-        let sounds = groove.sounds(in: kit) + groove.kitPreview(in: kit).map(\.sound)
-        let missing = engine.unloaded(sounds)
-        kits.follow(kit, sounds: Set(sounds), load: missing.isEmpty ? nil : { [engine] in await engine.load(missing) }) { [weak self] in
+        // Each once: two pads can share a drum, and the preview's are mostly the pads'.
+        let sounds = Set(groove.sounds(in: kit) + groove.kitPreview(in: kit).map(\.sound))
+        let missing = engine.unloaded(Array(sounds))
+        kits.follow(kit, sounds: sounds, load: missing.isEmpty ? nil : { [engine] in await engine.load(missing) }) { [weak self] in
             guard let self, self.mode == .groove else { return }
             self.engine.setPattern(self.activePattern)
         }

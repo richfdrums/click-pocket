@@ -16,8 +16,11 @@ struct RootView: View {
     @State private var showKit = UserDefaults.standard.string(forKey: "sheet") == "kit"
     /// The height of the header, preset row and sentence, which the kit panel covers.
     @State private var topHeight: CGFloat = 0
+    /// Where the kit panel starts and how tall it is, for what it covers past that.
+    @State private var upperY: CGFloat = 0
+    @State private var panelHeight: CGFloat = 0
     @AccessibilityFocusState private var onKitButton: Bool
-    @AccessibilityFocusState private var onChosenKit: Bool
+    @AccessibilityFocusState private var onKit: DrumKit?
     @AccessibilityFocusState private var onSentence: Bool
     @AccessibilityFocusState private var onPanelSentence: Bool
 
@@ -38,6 +41,8 @@ struct RootView: View {
                     .accessibilityHidden(true, isEnabled: showSettings)
                     .overlay(alignment: .top) { settings(metrics, in: geo) }
                     .overlay(alignment: .top) { kitPanel(metrics, in: geo) }
+                    .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).minY }) { upperY = $0 }
+                    .environment(\.kitPanelBottom, showKit ? upperY + panelHeight : 0)
                 Transport(metrics: metrics, showSounds: { sheet = .sounds })
             }
             .frame(maxWidth: FrameMetrics.maxWidth)
@@ -165,13 +170,14 @@ struct RootView: View {
     private func kitPanel(_ metrics: FrameMetrics, in geo: GeometryProxy) -> some View {
         VStack(spacing: 0) {
             if showKit {
-                KitPanel(compact: metrics.compact, cover: topHeight, chosenFocus: $onChosenKit) { setKitPanel(false) }
+                KitPanel(compact: metrics.compact, cover: topHeight, focus: $onKit) { setKitPanel(false) }
                     .geometryGroup()
+                    .onGeometryChange(for: CGFloat.self, of: \.size.height) { panelHeight = $0 }
                     .transition(reduceMotion ? .opacity : .offset(y: -geo.size.height))
                     .task {
                         // Once it has slid in, or VoiceOver doesn't find it.
                         try? await Task.sleep(for: .seconds(0.35))
-                        onChosenKit = true
+                        onKit = model.groove.kit
                     }
             }
         }

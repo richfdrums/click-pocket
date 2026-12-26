@@ -102,6 +102,19 @@ final class AppKitTests {
         #expect(audio.triggered == [.kick, kick808])
     }
 
+    @Test func aKitSwitchLoadsEachSoundOnce() async throws {
+        let model = app()
+        model.setMode(.groove)
+        audio.undecoded = [kick808, SoundID("808.snare")]
+        model.updateGroove { $0.pads[5].sound = .kick }
+        model.setKit(.eightOhEight)
+        await settle()
+        #expect(audio.loads.count == 1)
+        #expect(audio.loads.first?.sounds.map(\.rawValue).sorted() == ["808.kick", "808.snare"])
+        try audio.finish(0)
+        await settle()
+    }
+
     @Test func editsDontRestartALoadButAChangedSoundIsLoadedFirst() async throws {
         let model = app()
         model.setMode(.groove)

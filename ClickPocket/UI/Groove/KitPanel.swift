@@ -9,7 +9,7 @@ struct KitPanel: View {
     let compact: Bool
     /// The height of what it covers.
     let cover: CGFloat
-    let chosenFocus: AccessibilityFocusState<Bool>.Binding
+    let focus: AccessibilityFocusState<DrumKit?>.Binding
     let close: () -> Void
 
     /// The columns: 327 in all, the width inside the margins at 375.
@@ -111,15 +111,28 @@ struct KitPanel: View {
         .accessibilityLabel(kit.name.spoken)
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityShowsLargeContentViewer { Text(kit.name) }
-        .modifier(Focused(on: on, focus: chosenFocus))
+        .accessibilityFocused(focus, equals: kit)
     }
+}
 
-    private struct Focused: ViewModifier {
-        let on: Bool
-        let focus: AccessibilityFocusState<Bool>.Binding
+extension EnvironmentValues {
+    /// How far down the screen the kit panel reaches, in global coordinates; 0 while it's shut.
+    @Entry var kitPanelBottom: CGFloat = 0
+}
 
-        func body(content: Content) -> some View {
-            if on { content.accessibilityFocused(focus) } else { content }
-        }
+extension View {
+    /// Hides from VoiceOver what's mostly under the kit panel. What shows stays in reach.
+    func hiddenUnderKitPanel() -> some View { modifier(HiddenUnderKitPanel()) }
+}
+
+private struct HiddenUnderKitPanel: ViewModifier {
+    @Environment(\.kitPanelBottom) private var bottom
+    @State private var middle = CGFloat.infinity
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).midY }) { middle = $0 }
+            // Not `accessibilityHidden(covered)`: false would show what's hidden inside.
+            .accessibilityHidden(true, isEnabled: middle < bottom)
     }
 }

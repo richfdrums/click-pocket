@@ -28,6 +28,7 @@ struct PadGrid: View {
                             model.hitPad(pad, velocity: velocity)
                         }
                         .accessibilityHint(hint ?? "")
+                        .hiddenUnderKitPanel()
                     }
                 }
             }

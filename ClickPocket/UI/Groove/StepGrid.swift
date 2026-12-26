@@ -30,6 +30,7 @@ struct StepGrid: View {
                                         step(s, of: pad, in: groove, layout)
                                     }
                                 }
+                                .hiddenUnderKitPanel()
                             }
                         }
                         .overlay(alignment: .topLeading) { Playhead(bar: bar, layout: layout) }
@@ -65,6 +66,7 @@ struct StepGrid: View {
         .buttonStyle(.quiet)
         .accessibilityLabel("\(sound.name) pad settings".spoken)
         .accessibilityShowsLargeContentViewer { Text(sound.shortName) }
+        .hiddenUnderKitPanel()
     }
 
     private func step(_ s: Int, of pad: Int, in groove: Groove, _ layout: StepLayout) -> some View {
