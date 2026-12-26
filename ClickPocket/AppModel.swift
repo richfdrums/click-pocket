@@ -257,8 +257,7 @@ final class AppModel {
     /// Plays a sound once, as when choosing one: in Groove, a drum from the groove's kit.
     func preview(_ sound: SoundID, volume: Double = 1) {
         do {
-            let heard = mode == .groove ? kits.sounding.sound(for: sound) : sound
-            try engine.trigger(heard, velocity: .hard, gain: Float(volume), choke: heard.chokeGroup)
+            try engine.trigger(mode == .groove ? kits.sounding.sound(for: sound) : sound, velocity: .hard, gain: Float(volume))
         } catch {
             errorMessage = "The sound couldn't play: \(error.localizedDescription)"
         }
