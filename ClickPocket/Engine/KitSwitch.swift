@@ -21,7 +21,13 @@ final class KitSwitch {
             await load()
             guard !Task.isCancelled, let self else { return }
             self.sounding = kit
+            self.task = nil
             switched()
         }
+    }
+
+    /// Returns once no kit is loading: after the last one asked for is sounding.
+    func settle() async {
+        while let task { await task.value }
     }
 }

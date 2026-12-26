@@ -22,7 +22,7 @@ meant for live use.
 | Full screen | Beat number only, in the Stem Studio click visualizer's style. It flashes or changes color on the downbeat. In /8 meters it counts every 8th (1–7 in 7/8). No count-in. |
 | Groove pad | 6 pads with swappable sounds, as big squares in the theme's colors (enough for a musical click; it isn't meant to rival a drum machine). Step grid and live pad recording with quantize, as iMaschine does. One resolution per pattern. Patterns are 1 or 2 bars. No variations, fills or "chance". The groove *is* the click: there is no separate guide click on top of it. |
 | Velocity | 3 levels on the grid (soft, medium, hard). Live recording records velocity and stores it as one of the 3 levels. |
-| Sounds | Synthesized click sounds made in code (beep, woodblock, rim, cowbell, hi-hat tick). For the groove pad, a sampled kit (Big Rusty Drums, CC0) and plenty of percussion (VCSL, CC0), with soft, medium and hard layers and takes that play in turn. An electronic kit is synthesized. The user can import their own samples, paid packs included; they stay on the phone, not in the repo. |
+| Sounds | Synthesized click sounds made in code (beep, woodblock, rim, cowbell, hi-hat tick). For the groove pad, a sampled kit (Big Rusty Drums, CC0) and plenty of percussion (VCSL, CC0), with soft, medium and hard layers and takes that play in turn. An 808 kit is synthesized; it replaced a basic electronic kit. The user can import their own samples, paid packs included; they stay on the phone, not in the repo. |
 | Look | Stem Studio's design language and themes: Rosewood (the default), Synthwave and Midnight, each with its own controls, fonts and effects, not only its colors. |
 | Library | A simple library of saved presets (name, tempo, time signature, pattern, sounds). Imports go into it. |
 | .stemstudio import | (a) a preset from the song's BPM and time signature, and (b) a groove pattern when the song has a drum transcription. Imports come from Stem Studio servers found on the network, or from a file picked in Files. |
@@ -162,8 +162,9 @@ Each milestone ends with something you can install and use.
   installed on a device at once (which affects you if Stem Studio's iPad app is on the same iPad).
   The account is now a paid Apple Developer Program one, so builds last a year and that limit is gone.
 - **Free samples:** licenses vary even for a private repo. We keep `Sounds/LICENSES.md`
-  listing each pack's source and license, and use only CC0 ones in the repo. Paid or other
-  packs come in as the user's own samples, on the phone only.
+  listing each pack's source and license, and use only CC0 ones, or CC BY ones with credit in
+  the app and there, in the repo. Paid or other packs come in as the user's own samples, on the
+  phone only.
 - **Timing in the render callback:** this is the hardest part to get right. Milestone 1 gets
   soak testing before anything is built on top of it.
 

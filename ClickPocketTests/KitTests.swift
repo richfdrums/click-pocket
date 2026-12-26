@@ -146,6 +146,46 @@ struct DrumKitTests {
         #expect(SoundID("elec.kick").chokeGroup == 0 && SoundID("user:kit.hatOpen").chokeGroup == 0)
     }
 
+    @Test func thePreviewIsTheDrumsOnPadsInPadOrder() {
+        var g = Groove()
+        g.pads[0].sound = SoundID("perc.conga")
+        g.pads[1].sound = .ride
+        g.pads[1].volume = 0.4
+        g.pads[2].sound = SoundID("elec.kick")
+        g.pads[3].sound = .kick
+        g.pads[4].sound = SoundID("user:kit.snare.wav")
+        g.pads[5].sound = .ride
+        let hits = g.kitPreview(in: .eightOhEight)
+        #expect(hits.map(\.sound.rawValue) == ["808.ride", "808.kick", "808.ride"])
+        #expect(hits.map(\.volume) == [0.4, g.pads[3].volume, g.pads[5].volume])
+        #expect(g.usesKitDrum)
+        for i in g.pads.indices { g.pads[i].sound = SoundID("perc.conga") }
+        #expect(!g.usesKitDrum)
+        #expect(g.kitPreview(in: .eightOhEight).map(\.sound.rawValue) == ["808.kick", "808.snare", "808.hatClosed"])
+    }
+
+    @Test func the808ClapIsPercussionAndTheRestOfElectronicIsOld() {
+        let percussion = SoundCatalog.sounds(in: .percussion).map(\.id.rawValue)
+        let claps = percussion.firstIndex(of: "perc.clap")
+        #expect(claps.map { percussion[$0 + 1] } == "elec.clap")
+        #expect(SoundID("elec.clap").name == "808 clap" && SoundID("elec.clap").shortName == "808 clap")
+        #expect(!SoundID("elec.clap").isOldElectronic && SoundID("elec.kick").isOldElectronic)
+        #expect(SoundCatalog.sounds(in: .electronic).allSatisfy { $0.id.isOldElectronic })
+    }
+
+    /// The credits match the libraries the bundled samples.json says it was made from.
+    @Test func theCreditsAreForWhatShips() throws {
+        struct Manifest: Decodable {
+            struct Source: Decodable { let url: String }
+            let sources: [Source]
+        }
+        let url = try #require(Bundle.main.url(forResource: "samples", withExtension: "json"))
+        let sources = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: url)).sources.map(\.url)
+        let credited = SoundCredit.shipped.map(\.source.absoluteString)
+        #expect(credited.count == sources.count)
+        for source in sources { #expect(credited.contains { source.hasPrefix($0 + "/") }, "\(source)") }
+    }
+
     @Test func theListHasEachDrumOnce() {
         #expect(SoundCatalog.sounds(in: .kit).map(\.id) == DrumPiece.allCases.map(\.id))
         #expect(SoundCatalog.builtIn.allSatisfy { $0.id.drumPiece == nil || $0.id.rawValue.hasPrefix("kit.") })
@@ -182,6 +222,27 @@ struct KitSwitchTests {
         finish?.resume()
         await settle()
         #expect(kits.sounding == .eightOhEight && switched == 0)
+    }
+
+    @Test func waitingForAKitOutlastsALaterChoice() async {
+        let kits = KitSwitch(.tight)
+        var finish: [CheckedContinuation<Void, Never>] = []
+        let load = { @MainActor in await withCheckedContinuation { finish.append($0) } }
+        kits.follow(.jazz, load: load) {}
+        var heard: DrumKit?
+        let waiting = Task {
+            await kits.settle()
+            heard = kits.sounding
+        }
+        await settle()
+        kits.follow(.bap, load: load) {}
+        await settle()
+        finish.first?.resume()
+        await settle()
+        #expect(heard == nil)
+        finish.last?.resume()
+        await waiting.value
+        #expect(heard == .bap)
     }
 
     @Test func aSoundLoadedAheadIsntDecodedAgain() {

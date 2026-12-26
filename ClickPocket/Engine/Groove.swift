@@ -191,6 +191,16 @@ struct Groove: Codable, Equatable {
     /// What the pads play with `kit`.
     func sounds(in kit: DrumKit) -> [SoundID] { pads.map { kit.sound(for: $0.sound) } }
 
+    /// Whether any pad is on a drum, which the kit then plays.
+    var usesKitDrum: Bool { pads.contains { $0.sound.rawValue.hasPrefix("kit.") } }
+
+    /// What's heard on choosing `kit` while stopped: its drums on the pads, in pad order, at
+    /// each pad's volume. With none on a pad: kick, snare and closed hi-hat.
+    func kitPreview(in kit: DrumKit) -> [(sound: SoundID, volume: Double)] {
+        let drums = pads.filter { $0.sound.rawValue.hasPrefix("kit.") }.map { (kit.sound(for: $0.sound), $0.volume) }
+        return drums.isEmpty ? [SoundID.kick, .snare, .hatClosed].map { (kit.sound(for: $0), 1) } : drums
+    }
+
     /// The pattern with `sounding`'s drums: the groove's own kit, unless the engine hasn't
     /// loaded that one yet.
     func pattern(in sounding: DrumKit? = nil) -> Pattern {

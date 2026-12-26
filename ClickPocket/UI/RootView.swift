@@ -13,6 +13,11 @@ struct RootView: View {
     @State private var surface = GrooveView.Surface(rawValue: UserDefaults.standard.string(forKey: "surface")?.capitalized ?? "") ?? .steps
     @State private var showFullScreen = false
     @State private var showSettings = UserDefaults.standard.string(forKey: "sheet") == "settings"
+    @State private var showKit = UserDefaults.standard.string(forKey: "sheet") == "kit"
+    /// The height of the header, preset row and sentence, which the kit panel covers.
+    @State private var topHeight: CGFloat = 0
+    @AccessibilityFocusState private var onKitButton: Bool
+    @AccessibilityFocusState private var onChosenKit: Bool
     @AccessibilityFocusState private var onSentence: Bool
     @AccessibilityFocusState private var onPanelSentence: Bool
 
@@ -32,6 +37,7 @@ struct RootView: View {
                     // Not `accessibilityHidden(showSettings)`: false would show what's hidden inside.
                     .accessibilityHidden(true, isEnabled: showSettings)
                     .overlay(alignment: .top) { settings(metrics, in: geo) }
+                    .overlay(alignment: .top) { kitPanel(metrics, in: geo) }
                 Transport(metrics: metrics, showSounds: { sheet = .sounds })
             }
             .frame(maxWidth: FrameMetrics.maxWidth)
@@ -49,8 +55,17 @@ struct RootView: View {
             case .theme: ThemeSheet().presentationDetents([.medium, .large])
             }
         }
-        .onChange(of: sheet) { if sheet != nil, showSettings { setSettings(false) } }
-        .onChange(of: showFullScreen) { if showFullScreen, showSettings { setSettings(false) } }
+        .onChange(of: sheet) {
+            guard sheet != nil else { return }
+            if showSettings { setSettings(false) }
+            if showKit { setKitPanel(false) }
+        }
+        .onChange(of: showFullScreen) {
+            guard showFullScreen else { return }
+            if showSettings { setSettings(false) }
+            if showKit { setKitPanel(false) }
+        }
+        .onChange(of: model.mode) { if showKit { setKitPanel(false) } }
         .fullScreenCover(isPresented: $showFullScreen) { FullScreenClickView() }
         .alert("Couldn't play", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.dismissError() } })) {
             Button("OK", role: .cancel) {}
@@ -89,8 +104,19 @@ struct RootView: View {
 
     @ViewBuilder
     private func top(_ metrics: FrameMetrics) -> some View {
+        VStack(spacing: 0) {
+            topRows(metrics)
+        }
+        .onGeometryChange(for: CGFloat.self, of: \.size.height) { topHeight = $0 }
+        // Under the kit panel. The grid and pads stay in use.
+        .allowsHitTesting(!showKit)
+        .accessibilityHidden(true, isEnabled: showKit)
+    }
+
+    @ViewBuilder
+    private func topRows(_ metrics: FrameMetrics) -> some View {
         Header(showFullScreen: { showFullScreen = true }, showTheme: { sheet = .theme })
-        PresetRow { sheet = .library }
+        PresetRow(kitFocus: $onKitButton, showKit: { setKitPanel(true) }, showLibrary: { sheet = .library })
         Button { setSettings(true) } label: {
             // Above pads that stay, only the first line may be in sight: the chevron is on it.
             HStack(alignment: metrics.scrolls && padsStay ? .firstTextBaseline : .center, spacing: 12) {
@@ -111,7 +137,8 @@ struct RootView: View {
     private func middle(_ metrics: FrameMetrics) -> some View {
         switch model.mode {
         case .click: BasicClickView(scrolls: metrics.scrolls)
-        case .groove: GrooveView(surface: $surface, compact: metrics.compact)
+        case .groove:
+            GrooveView(surface: $surface, compact: metrics.compact) { if showKit { setKitPanel(false) } }
         }
     }
 
@@ -131,6 +158,30 @@ struct RootView: View {
                     .offset(y: metrics.upperGap / 2)
                     .transition(.opacity)
             }
+        }
+    }
+
+    /// The kit panel, over the top of the frame and no further down than the tempo.
+    private func kitPanel(_ metrics: FrameMetrics, in geo: GeometryProxy) -> some View {
+        VStack(spacing: 0) {
+            if showKit {
+                KitPanel(compact: metrics.compact, cover: topHeight, chosenFocus: $onChosenKit) { setKitPanel(false) }
+                    .geometryGroup()
+                    .transition(reduceMotion ? .opacity : .offset(y: -geo.size.height))
+                    .task {
+                        // Once it has slid in, or VoiceOver doesn't find it.
+                        try? await Task.sleep(for: .seconds(0.35))
+                        onChosenKit = true
+                    }
+            }
+        }
+    }
+
+    private func setKitPanel(_ show: Bool) {
+        withAnimation(.easeOut(duration: reduceMotion ? 0.15 : 0.3)) {
+            showKit = show
+        } completion: {
+            if !show, sheet == nil, !showFullScreen { onKitButton = true }
         }
     }
 

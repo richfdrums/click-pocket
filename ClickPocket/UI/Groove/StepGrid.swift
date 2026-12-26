@@ -9,6 +9,7 @@ struct StepGrid: View {
     @State private var editingPad: Int?
     let bar: Int
     let compact: Bool
+    var openedPad: () -> Void = {}
 
     var body: some View {
         let groove = model.groove
@@ -49,7 +50,10 @@ struct StepGrid: View {
 
     private func name(_ pad: Int, of groove: Groove) -> some View {
         let sound = groove.pads[pad].sound
-        return Button { editingPad = pad } label: {
+        return Button {
+            openedPad()
+            editingPad = pad
+        } label: {
             Text(sound.shortName)
                 .font(.ui(size: 14, relativeTo: .footnote, .semibold))
                 .lineLimit(1).minimumScaleFactor(StepLayout.nameScale)
@@ -59,7 +63,7 @@ struct StepGrid: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.quiet)
-        .accessibilityLabel("\(sound.name) pad settings")
+        .accessibilityLabel("\(sound.name) pad settings".spoken)
         .accessibilityShowsLargeContentViewer { Text(sound.shortName) }
     }
 
@@ -71,7 +75,7 @@ struct StepGrid: View {
             .contentShape(Rectangle())
             .onTapGesture { model.updateGroove { $0.cycle(pad: pad, step: step) } }
             .accessibilityElement()
-            .accessibilityLabel("\(groove.pads[pad].sound.name), step \(s + 1)")
+            .accessibilityLabel("\(groove.pads[pad].sound.name), step \(s + 1)".spoken)
             .accessibilityValue(velocity.map { "\($0)" } ?? "empty")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { model.updateGroove { $0.cycle(pad: pad, step: step) } }
@@ -148,7 +152,8 @@ struct PadSheet: View {
         NavigationStack {
             List {
                 Section {
-                    SoundPicker(selection: Binding(get: { p.sound }, set: { s in model.updateGroove { $0.pads[pad].sound = s } }))
+                    SoundPicker(selection: Binding(get: { p.sound }, set: { s in model.updateGroove { $0.pads[pad].sound = s } }),
+                                kit: model.groove.kit)
                     VolumeRow(label: "Volume", volume: p.volume) { v in model.updateGroove { $0.pads[pad].volume = v } }
                     Button("Clear this row", role: .destructive) { model.updateGroove { $0.clear(pad: pad) } }
                         .foregroundStyle(Theme.danger)
@@ -168,23 +173,40 @@ struct PadSheet: View {
 /// The sound in use, opening the list of every sound to choose another.
 struct SoundPicker: View {
     @Binding var selection: SoundID
+    /// The kit whose drums the list offers, and what it says under them.
+    let kit: DrumKit
+    var kitFooter: String?
 
     var body: some View {
         NavigationLink {
-            SoundList(selection: $selection)
+            SoundList(selection: $selection, kit: kit, kitFooter: kitFooter)
         } label: {
             LabeledContent("Sound", value: selection.name)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Sound")
+                .accessibilityValue(selection.name.spoken)
         }
     }
 }
 
-/// Every sound: the kit, percussion, the electronic kit, the click sounds, then the user's own
-/// samples by folder. Tapping one chooses it and plays it.
+/// The sounds to choose from: the user's own samples by folder, the kit's drums, percussion and
+/// the click sounds, then who recorded them. Tapping one chooses it and plays it.
 struct SoundList: View {
     @Environment(AppModel.self) private var model
     @Binding var selection: SoundID
+    let kit: DrumKit
+    let kitFooter: String?
+    /// The old electronic sound in use when the list opened, which stays listed to go back to.
+    @State private var old: SoundID?
     @State private var importing = false
     @State private var imported: String?
+
+    init(selection: Binding<SoundID>, kit: DrumKit, kitFooter: String?) {
+        _selection = selection
+        self.kit = kit
+        self.kitFooter = kitFooter
+        _old = State(initialValue: selection.wrappedValue.isOldElectronic ? selection.wrappedValue : nil)
+    }
 
     var body: some View {
         let mine = Dictionary(grouping: model.samples.sounds, by: \.folder)
@@ -207,14 +229,25 @@ struct SoundList: View {
                 }
                 .themedRows()
             }
-            ForEach([SoundInfo.Section.kit, .percussion, .electronic, .click], id: \.self) { section in
+            if let info = old?.info {
                 Section {
-                    ForEach(SoundCatalog.sounds(in: section)) { row($0) }
+                    row(info)
                 } header: {
-                    SectionHeader(section.title)
+                    SectionHeader("Old electronic sound")
+                } footer: {
+                    SectionFooter("The 808 kit replaced these. This one keeps playing until you choose another.")
+                        .accessibilityLabel("The 808 kit replaced these. This one keeps playing until you choose another.".spoken)
                 }
                 .themedRows()
             }
+            section("\(kit.name) kit", .kit, footer: kitFooter)
+            section(SoundInfo.Section.percussion.title, .percussion)
+            section(SoundInfo.Section.click.title, .click)
+            Section {
+                NavigationLink("Sound credits") { SoundCredits() }
+                    .foregroundStyle(Theme.ivory)
+            }
+            .themedRows()
         }
         .themedList()
         .navigationTitle("Sound")
@@ -234,6 +267,17 @@ struct SoundList: View {
         }
     }
 
+    private func section(_ title: String, _ section: SoundInfo.Section, footer: String? = nil) -> some View {
+        Section {
+            ForEach(SoundCatalog.sounds(in: section)) { row($0) }
+        } header: {
+            SectionHeader(title).accessibilityLabel(title.spoken)
+        } footer: {
+            if let footer { SectionFooter(footer) }
+        }
+        .themedRows()
+    }
+
     private func row(_ info: SoundInfo) -> some View {
         Button {
             selection = info.id
@@ -245,6 +289,7 @@ struct SoundList: View {
                 if info.id == selection { Image(systemName: "checkmark").foregroundStyle(Theme.ivory) }
             }
         }
+        .accessibilityLabel(info.name.spoken)
         .accessibilityAddTraits(info.id == selection ? .isSelected : [])
     }
 }

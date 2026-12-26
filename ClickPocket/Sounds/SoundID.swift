@@ -65,6 +65,10 @@ struct SoundID: RawRepresentable, Codable, Hashable, Identifiable, Sendable {
 
     private static let electronicHats: Set<SoundID> = [SoundID(Synth.Kind.hatClosed), SoundID(Synth.Kind.hatOpen)]
 
+    /// An electronic sound the 808 replaced: kept for what's saved with it, and no longer
+    /// offered. The clap stays, as percussion.
+    var isOldElectronic: Bool { rawValue.hasPrefix("elec.") && self != SoundID(Synth.Kind.clap) }
+
     var info: SoundInfo? { SoundCatalog.info(self) }
     var name: String { info?.name ?? "Missing sound" }
     /// For the groove grid's row labels.
@@ -104,16 +108,23 @@ struct SoundInfo: Identifiable, Sendable {
 
 /// Every sound the app has, and the user's samples by their path.
 enum SoundCatalog {
-    /// The sounds there are to choose from: the click sounds, then the drum kit (its pieces
-    /// once, playing Tight's) and percussion, then the old electronic kit.
+    /// The sounds there are: the click sounds, then the drum kit (its pieces once, playing
+    /// Tight's) and percussion, with the 808 clap after the hand claps, then the old electronic
+    /// sounds.
     static let builtIn: [SoundInfo] = {
         let clicks = Synth.Kind.clickSounds.map { k in
             SoundInfo(id: SoundID(k), name: k.name, shortName: k.shortName, section: .click, source: .synth(k))
         }
         let electronic = Synth.Kind.allCases.filter { !Synth.Kind.clickSounds.contains($0) }.map { k in
-            SoundInfo(id: SoundID(k), name: k.name, shortName: k.shortName, section: .electronic, source: .synth(k))
+            SoundInfo(id: SoundID(k), name: k.name, shortName: k.shortName,
+                      section: SoundID(k).isOldElectronic ? .electronic : .percussion, source: .synth(k))
         }
-        return clicks + sampled() + electronic
+        var sounds = clicks + sampled()
+        if let clap = electronic.first(where: { $0.section == .percussion }) {
+            let after = sounds.firstIndex { $0.id == SoundID("perc.clap") }.map { $0 + 1 } ?? sounds.endIndex
+            sounds.insert(clap, at: after)
+        }
+        return sounds + electronic.filter { $0.section == .electronic }
     }()
 
     /// Each other kit's drums, which a groove plays but no list offers.
@@ -136,6 +147,9 @@ enum SoundCatalog {
     }
 
     static func sounds(in section: SoundInfo.Section) -> [SoundInfo] { builtIn.filter { $0.section == section } }
+
+    /// Whether samples.json, and so the app, has recordings under this id.
+    static func isRecorded(_ id: SoundID) -> Bool { manifest[id] != nil }
 
     /// Documents/Samples: the user's own samples, imported or copied in with the Files app.
     static var samplesFolder: URL {
@@ -187,4 +201,9 @@ enum SoundCatalog {
                              section: SoundInfo.Section(rawValue: s.section) ?? .percussion, source: .files(layers))
         }
     }
+}
+
+extension String {
+    /// As VoiceOver should say it: the 808 is "eight oh eight".
+    var spoken: String { replacingOccurrences(of: "808", with: "eight oh eight") }
 }

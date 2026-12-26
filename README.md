@@ -71,8 +71,8 @@ device.
 The groove pad's kit and percussion are real recordings from two free CC0 libraries: the drum
 kit from Karoryfer's Big Rusty Drums, and the percussion (shakers, cabasa, congas, bongos,
 cajón, claves, tambourine, cowbell and more) from VCSL. See
-[ClickPocket/Sounds/LICENSES.md](ClickPocket/Sounds/LICENSES.md). The click sounds and an
-electronic kit are synthesized.
+[ClickPocket/Sounds/LICENSES.md](ClickPocket/Sounds/LICENSES.md). The click sounds and an 808
+kit are synthesized.
 
 **Your own samples.** Any pad or click voice can play your own audio files (WAV, AIFF, CAF,
 MP3, M4A or FLAC), paid packs included. In a sound list, tap **Import samples…** and pick files
