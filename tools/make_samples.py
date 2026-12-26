@@ -6,7 +6,7 @@
 - Virtuosity Drums by Versilian Studios and Karoryfer (Jazz, Boom bap, Tight's cymbals, CC0)
 - MuldjordKit by Lars Muldjord, SFZ port by kinwie (Modern rock, CC BY 4.0)
 
-The app synthesizes the 808 kit (Synth808.swift); --render-808 renders the same recipe here.
+The 808 kit and clap aren't built here: the app synthesizes them in code (Synth808.swift).
 The new kits (tight, bap, jazz, modern) are leveled to one shared mix (MIX), so that
 switching kit doesn't jump in volume; see build_kit.
 
@@ -479,179 +479,6 @@ def build_kit(kit, spec, args, scratch):
     return entries
 
 
-# ---- The 808, synthesized: the same recipe as ClickPocket/Sounds/Synth808.swift -------------
-
-METAL = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0]
-
-
-class Noise:
-    """Synth.swift's seeded white noise."""
-    def __init__(self):
-        self.state = 0x12345678
-
-    def next(self):
-        self.state = (self.state * 1_664_525 + 1_013_904_223) & 0xFFFFFFFF
-        return self.state / 0xFFFFFFFF * 2 - 1
-
-
-class HighPass:
-    """Synth.swift's one-pole high-pass."""
-    def __init__(self, cutoff):
-        rc = 1 / (2 * math.pi * cutoff)
-        self.a = rc / (rc + 1 / RATE)
-        self.x = self.y = 0.0
-
-    def process(self, x):
-        self.y = self.a * (self.y + x - self.x)
-        self.x = x
-        return self.y
-
-
-class BandPass:
-    """A biquad band-pass (RBJ cookbook, 0 dB at the centre)."""
-    def __init__(self, f, q):
-        w = 2 * math.pi * f / RATE
-        alpha = math.sin(w) / (2 * q)
-        self.b0 = alpha / (1 + alpha)
-        self.a1 = -2 * math.cos(w) / (1 + alpha)
-        self.a2 = (1 - alpha) / (1 + alpha)
-        self.x1 = self.x2 = self.y1 = self.y2 = 0.0
-
-    def process(self, x):
-        y = self.b0 * (x - self.x2) - self.a1 * self.y1 - self.a2 * self.y2
-        self.x2, self.x1, self.y2, self.y1 = self.x1, x, self.y1, y
-        return y
-
-
-def square(f, t):
-    """A square wave with its two jumps a period smoothed over a sample each side (PolyBLEP),
-    which takes most of the aliasing out."""
-    phase, step = f * t % 1, f / RATE
-
-    def blep(p):
-        if p < step:
-            x = p / step
-            return x + x - x * x - 1
-        if p > 1 - step:
-            x = (p - 1) / step
-            return x * x + x + x + 1
-        return 0.0
-    return (1.0 if phase < 0.5 else -1.0) + blep(phase) - blep((phase + 0.5) % 1)
-
-
-def sine(f, t):
-    return math.sin(2 * math.pi * f * t)
-
-
-def make(seconds, f):
-    """`seconds` of f(t) with a 0.8 ms fade-in, a 30 ms fade-out and its peak at 1."""
-    n = int(seconds * RATE)
-    out = [f(i / RATE) * min(1, i / RATE / 0.0008) * min(1, (n - i) / (0.03 * RATE)) for i in range(n)]
-    top = max(abs(x) for x in out)
-    return [x / top for x in out]
-
-
-def kick808():
-    phase = [0.0]
-
-    def f(t):
-        phase[0] += 2 * math.pi * (50 + 90 * math.exp(-t / 0.012)) / RATE
-        return math.sin(phase[0]) * math.exp(-t / 0.42) + 0.15 * sine(1500, t) * math.exp(-t / 0.0015)
-    return make(1.4, f)
-
-
-def snare808():
-    noise, hp = Noise(), HighPass(1800)
-
-    def f(t):
-        body = sine(180, t) * math.exp(-t / 0.075) + 0.6 * sine(331, t) * math.exp(-t / 0.05)
-        return 0.7 * body + 0.8 * hp.process(noise.next()) * math.exp(-t / 0.085)
-    return make(0.4, f)
-
-
-def rim808():
-    hp = HighPass(400)
-
-    def f(t):
-        x = sine(1667, t) * math.exp(-t / 0.007) + 0.8 * sine(455, t) * math.exp(-t / 0.006)
-        return hp.process(math.tanh(2.5 * x))
-    return make(0.07, f)
-
-
-def rimshot808():
-    rim, snare = rim808(), snare808()
-    mixed = [(rim[i] if i < len(rim) else 0) + 0.45 * x for i, x in enumerate(snare)]
-    top = max(abs(x) for x in mixed)
-    return [x / top for x in mixed]
-
-
-def metal808(seconds, decay, band=10_000, cutoff=7_000):
-    bp, hp1, hp2 = BandPass(band, 1.0), HighPass(cutoff), HighPass(cutoff)
-
-    def f(t):
-        x = sum(square(q * 1.7, t) for q in METAL) / 6
-        return hp2.process(hp1.process(bp.process(x))) * math.exp(-t / decay)
-    return make(seconds, f)
-
-
-def cymbal808(seconds, decay):
-    low, high = BandPass(3440, 1.5), BandPass(9000, 0.8)
-    hp1, hp2, noise = HighPass(2500), HighPass(6000), Noise()
-
-    def f(t):
-        x = sum(square(q * 1.7, t) for q in METAL) / 6
-        a = hp1.process(low.process(x)) * math.exp(-t / decay)
-        b = hp2.process(high.process(x + 0.25 * noise.next())) * math.exp(-t / (decay * 0.7))
-        return a + 1.4 * b
-    return make(seconds, f)
-
-
-def tom808(pitch, seconds, decay):
-    phase, noise = [0.0], Noise()
-
-    def f(t):
-        phase[0] += 2 * math.pi * pitch * (1 + 0.35 * math.exp(-t / 0.035)) / RATE
-        return math.sin(phase[0]) * math.exp(-t / decay) + 0.06 * noise.next() * math.exp(-t / 0.03)
-    return make(seconds, f)
-
-
-def cowbell808():
-    bp = BandPass(880, 1.4)
-
-    def f(t):
-        x = square(540, t) + square(800, t)
-        return bp.process(x) * (0.6 * math.exp(-t / 0.035) + 0.4 * math.exp(-t / 0.3))
-    return make(0.9, f)
-
-
-SYNTH_808 = {
-    "kick": kick808, "snare": snare808, "rimshot": rimshot808, "crossStick": rim808,
-    "hatClosed": lambda: metal808(0.2, 0.04), "hatTight": lambda: metal808(0.1, 0.018),
-    "hatHalf": lambda: metal808(0.6, 0.14), "hatOpen": lambda: metal808(1.2, 0.35),
-    "hatPedal": lambda: metal808(0.12, 0.025, band=8_000, cutoff=5_000),
-    "tomHigh": lambda: tom808(200, 0.6, 0.15), "tomMid": lambda: tom808(145, 0.75, 0.19),
-    "tomFloor": lambda: tom808(100, 0.9, 0.24),
-    "ride": lambda: cymbal808(1.8, 0.55), "rideBell": cowbell808, "crash": lambda: cymbal808(2.6, 0.85),
-}
-# Each sound's peak (make() leaves it at 1). Measured once, so that the 808 sits in the same
-# MIX as the sampled kits, and written down so the Swift port needs no measuring. After
-# changing a recipe, set its value to None to measure it again.
-PEAK_808 = {"kick": 0.407, "snare": 0.618, "rimshot": 0.89, "crossStick": 0.517, "hatClosed": 0.315,
-            "hatTight": 0.392, "hatHalf": 0.285, "hatOpen": 0.319, "hatPedal": 0.227, "tomHigh": 0.324,
-            "tomMid": 0.312, "tomFloor": 0.317, "ride": 0.232, "rideBell": 0.338, "crash": 0.361}
-
-
-def render_808(folder, scratch):
-    os.makedirs(folder, exist_ok=True)
-    for name, render in SYNTH_808.items():
-        samples = render()
-        peak = PEAK_808[name]
-        if peak is None:
-            peak = min(0.89, 10 ** ((LOUDNESS + MIX[name] - loudness(samples)) / 20))
-        print(f"808.{name}: peak {peak:.3f}", file=sys.stderr)
-        write_caf([x * peak for x in samples], os.path.join(folder, f"808.{name}.caf"), scratch)
-
-
 def fetch(source, path, cache):
     (repo, sha, prefix) = source
     local = os.path.join(cache, repo.replace("/", "_"), sha, prefix + path)
@@ -718,7 +545,6 @@ def main():
     parser.add_argument("--cache", default=os.path.expanduser("~/Library/Caches/ClickPocketSamples"))
     parser.add_argument("--out", default=os.path.join(here, "..", "ClickPocket", "Sounds", "Samples"))
     parser.add_argument("--only", help="Rebuild just these sound ids (comma-separated)")
-    parser.add_argument("--render-808", metavar="FOLDER", help="Also write the synthesized 808 kit there")
     args = parser.parse_args()
     args.only = only = set(args.only.split(",")) if args.only else None
     os.makedirs(args.out, exist_ok=True)
@@ -754,8 +580,6 @@ def main():
             if spec:
                 for e in build_kit(kit, spec(), args, scratch):
                     entries[e["id"]] = e
-        if args.render_808:
-            render_808(args.render_808, scratch)
     finally:
         shutil.rmtree(scratch)
     order = [s[0] for s in SOUNDS] + [f"{kit}.{p[0]}" for (kit, _, _) in KITS for p in PIECES]

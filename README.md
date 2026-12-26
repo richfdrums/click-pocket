@@ -69,9 +69,10 @@ device.
 ## Sounds
 
 The groove pad has five kits, chosen with the kit button above the groove and saved with it:
-**Tight**, **Boom bap**, **Jazz**, **Modern rock** and **808**. The first four are recordings;
-the 808 is synthesized, as are the click sounds. The percussion (shakers, congas, bongos,
-cajón, cowbell and more) is recorded too. The recordings come from Gogodze Phu Vol II,
+**Tight**, **Boom bap**, **Jazz**, **Modern rock** and **808**. The first four are recordings.
+The 808 kit, the **808 clap** in Percussion and the click sounds are made in code, with no
+samples. The rest of the percussion (shakers, congas, bongos, cajón, cowbell and more) is
+recorded. The recordings come from Gogodze Phu Vol II,
 Virtuosity Drums and VCSL (CC0), and MuldjordKit by Lars Muldjord (CC BY 4.0). Credits are in
 the app (**Sound credits**, at the end of a sound list) and in
 [ClickPocket/Sounds/LICENSES.md](ClickPocket/Sounds/LICENSES.md).

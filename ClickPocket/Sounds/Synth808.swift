@@ -6,7 +6,7 @@ import Foundation
 /// the cymbal and the cowbell for the others.
 ///
 /// The numbers were set by comparing with recordings of the machine; none of that audio is in
-/// the app. tools/make_samples.py still holds the earlier recipe.
+/// the app.
 enum Synth808 {
     static func render(_ piece: DrumPiece, sampleRate sr: Double) -> [Float] {
         let samples: [Double]
@@ -52,7 +52,8 @@ enum Synth808 {
     /// As loud as the 808's snare, by the loudest 100 ms (K-weighted).
     private static let clapPeak = 0.757
 
-    /// How loud each piece is, so the 808 sits in the same mix as the sampled kits.
+    /// How loud each piece is, so the 808 sits in the same mix as the sampled kits: set from the
+    /// MIX table in tools/make_samples.py, so measure again after changing a sound.
     private static func peak(_ piece: DrumPiece) -> Double {
         switch piece {
         case .kick: return 0.431

@@ -237,8 +237,8 @@ struct SoundList: View {
                 } header: {
                     SectionHeader("Old electronic sound")
                 } footer: {
-                    SectionFooter("The 808 kit replaced these. This one keeps playing until you choose another.")
-                        .accessibilityLabel("The 808 kit replaced these. This one keeps playing until you choose another.".spoken)
+                    SectionFooter("808 sounds replaced these. This one keeps playing until you choose another.")
+                        .accessibilityLabel("808 sounds replaced these. This one keeps playing until you choose another.".spoken)
                 }
                 .themedRows()
             }

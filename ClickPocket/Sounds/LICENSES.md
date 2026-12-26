@@ -15,8 +15,9 @@ leveled, loudest peaks softly clipped, low rumble removed, snare brightened, som
 shortened, retuned or filtered, and the rimshot made from the snare with a Virtuosity Drums
 cross-stick.
 
-The click sounds are synthesized in code (`Synth.swift`), and so are the 808 kit
-(`Synth808.swift`) and the electronic sounds it replaced, which grooves saved earlier still play.
+The rest is made in code, with no samples: the click sounds (`Synth.swift`), the 808 kit and
+the 808 clap (`Synth808.swift`), and the old electronic sounds the 808 ones replaced
+(`Synth.swift`), which grooves saved earlier still play.
 
 Your own samples (imported in the app or copied in with the Files app) stay on your phone, in
 the app's Documents folder. They are never part of this repo, so paid packs are fine to use.
