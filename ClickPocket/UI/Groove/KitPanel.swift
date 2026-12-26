@@ -14,6 +14,9 @@ struct KitPanel: View {
 
     /// The columns: 327 in all, the width inside the margins at 375.
     private static let columns: [CGFloat] = [148, 122, 57]
+    /// The least room between a word and the next in its row. No wider, or "Modern rock" would
+    /// be too much for its column at the default text size.
+    private static let gap: CGFloat = 11
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -63,7 +66,7 @@ struct KitPanel: View {
         .highPriorityGesture(swipeUp)
     }
 
-    /// In two rows, or one per line where a column is too narrow for its word.
+    /// In two rows, or one per line where a column is too narrow for its word and the gap.
     private var kits: some View {
         ViewThatFits(in: .horizontal) {
             VStack(alignment: .leading, spacing: 0) {
@@ -84,11 +87,13 @@ struct KitPanel: View {
 
     private func row(_ kits: [DrumKit]) -> some View {
         HStack(spacing: 0) {
-            ForEach(Array(kits.enumerated()), id: \.element) { i, kit in word(kit, width: Self.columns[i]) }
+            ForEach(Array(kits.enumerated()), id: \.element) { i, kit in
+                word(kit, width: Self.columns[i], gap: i < kits.count - 1 ? Self.gap : 0)
+            }
         }
     }
 
-    private func word(_ kit: DrumKit, width: CGFloat?) -> some View {
+    private func word(_ kit: DrumKit, width: CGFloat?, gap: CGFloat = 0) -> some View {
         let on = kit == model.groove.kit
         let text = Text(kit.name)
         let size: CGFloat = compact ? 20 : 22
@@ -103,6 +108,7 @@ struct KitPanel: View {
                     }
             }
             .fixedSize(horizontal: width != nil, vertical: true)
+            .padding(.trailing, gap)
             .frame(minWidth: width, maxWidth: width == nil ? .infinity : nil,
                    minHeight: compact ? 44 : 52, alignment: .leading)
             .contentShape(Rectangle())
