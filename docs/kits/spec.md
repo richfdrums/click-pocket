@@ -80,6 +80,10 @@ sounds, Sound credits. The **Electronic** section is gone.
   **"Modern rock kit"**, **"808 kit"**. Its rows are that kit's pieces, named as now, with no kit name.
 - Every kit offers the same pieces (the present `kit.*` ids), so a pad keeps its piece when the kit
   changes, and row, pad and sheet names don't change.
+- Percussion also offers **"808 clap"**, right after "Hand claps", in every sound list and with every kit. It's
+  the present `elec.clap`, renamed (short name "808 clap" too). A saved pad that uses it shows it selected
+  there. It's percussion: changing the kit leaves it alone.
+- "Old electronic sound" means any other `elec.*` sound.
 - A pad that uses an old electronic sound keeps playing it, whatever the kit. If the pad had one when the
   list opened, a section **"Old electronic sound"** sits just above the kit section: one row, the sound's
   name ("Electronic kick"), with the checkmark. Footer: **"The 808 kit replaced these. This one keeps
@@ -88,8 +92,8 @@ sounds, Sound credits. The **Electronic** section is gone.
 ## 4. Click mode's Sounds
 
 The same list, with these differences: the kit section is **"Tight kit"** whatever the groove uses, with
-the footer **"In Click, drums always come from the Tight kit."** A voice on an old electronic sound shows
-it as in section 3. The names under "Sounds" on the transport don't change.
+the footer **"In Click, drums always come from the Tight kit."** "808 clap" is in Percussion here too, and
+a voice on an old electronic sound shows it as in section 3. The names under "Sounds" on the transport don't change.
 
 ## 5. Sound credits
 
@@ -102,12 +106,16 @@ has the lines below, then two links, **Source** and **License**, each 44 tall, w
 
 | Line | Modern rock kit |
 |---|---|
-| Library and author | MuldjordKit 3.0 by Lars Muldjord |
-| Credit its makers ask for | "Drum samples provided by DrumGizmo.org." |
+| Library and author | MuldjordKit v1.0 by Lars Muldjord |
+| Where it's from | SFZ port, mapped and converted by kinwie |
 | License | Licensed CC BY 4.0 |
 | Changes | Changed for ClickPocket: *(what the sample script really does)* |
-| Source link | https://drumgizmo.org/wiki/doku.php?id=kits:muldjordkit |
+| Source link | https://github.com/sfzinstruments/DrumGizmo.MuldjordKit |
 | License link | https://creativecommons.org/licenses/by/4.0/ |
+
+This is the old v1.0, taken from that port, so the credit is what the port's README and LICENSE give: CC BY
+4.0. They ask for no credit line of their own. (The "DrumGizmo.org" line is what the current kit's page asks
+for.)
 
 The CC0 sources have library and author, "CC0 1.0", and the two links. Percussion: "VCSL by Versilian
 Studios". The other kits' sources are whatever `ClickPocket/Sounds/LICENSES.md` lists when the sounds are
@@ -145,7 +153,8 @@ covers is `accessibilityHidden` and not hit-testable. A change isn't announced: 
 | `UI/Frame/Header.swift` | `PresetRow`: in Groove, the library button and the kit button side by side (section 1), stacking per section 7. |
 | `UI/Groove/KitPanel.swift` (new) | Section 2. |
 | `UI/RootView.swift` | Owns whether the kit panel is open. Don't reuse the settings panel's `opacity(0)` on all of `upper`: only `top(metrics)` is covered, and `middle` stays visible and hittable. Close it when a pad sheet, library, sounds, theme or full screen opens (the pad sheet is raised in `StepGrid`, so pass that up). Add `-sheet kit` for screenshots. |
-| `UI/Groove/StepGrid.swift` | `SoundList` takes the kit to show and an optional footer; drop `.electronic`; add the old-sound section and the credits row. `PadSheet` passes the groove's kit. |
+| `UI/Groove/StepGrid.swift` | `SoundList` takes the kit to show and an optional footer; drop the Electronic section; add the old-sound section (not for `elec.clap`) and the credits row. `PadSheet` passes the groove's kit. |
+| `Sounds/SoundID.swift`, `Sounds/Synth.swift` | `elec.clap` is listed under Percussion after `perc.clap`, named and short-named "808 clap". Its id and sound don't change. |
 | `UI/Basic/SoundsSheet.swift` | Passes Tight and the footer. |
 | `UI/Groove/SoundCredits.swift` (new) | Section 5, from a list in code. |
 | `AppModel.swift` | Set the groove's kit; the stopped preview. |
