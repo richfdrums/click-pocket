@@ -245,6 +245,39 @@ struct KitSwitchTests {
         #expect(heard == .bap)
     }
 
+    @Test func choosingTheSoundingKitAgainDropsTheLoad() async {
+        let kits = KitSwitch(.tight)
+        var finish: CheckedContinuation<Void, Never>?
+        var switched = 0
+        kits.follow(.jazz, load: { await withCheckedContinuation { finish = $0 } }) { switched += 1 }
+        await settle()
+        kits.follow(.tight, load: nil) { switched += 1 }
+        finish?.resume()
+        await settle()
+        #expect(kits.sounding == .tight && switched == 0)
+    }
+
+    @Test func aLoadForTheSameKitAndSoundsCarriesOn() async throws {
+        let kits = KitSwitch(.tight)
+        var finish: [CheckedContinuation<Void, Never>] = []
+        let load = { @MainActor in await withCheckedContinuation { finish.append($0) } }
+        for _ in 0..<5 {
+            kits.follow(.jazz, sounds: [.kick], load: load) {}
+            await settle()
+        }
+        #expect(finish.count == 1)
+        // A changed sound is loaded before the switch.
+        kits.follow(.jazz, sounds: [.kick, .snare], load: load) {}
+        await settle()
+        try #require(finish.count == 2)
+        finish[0].resume()
+        await settle()
+        #expect(kits.sounding == .tight)
+        finish[1].resume()
+        await settle()
+        #expect(kits.sounding == .jazz)
+    }
+
     @Test func aSoundLoadedAheadIsntDecodedAgain() {
         let bank = SoundBank(sampleRate: 48_000)
         let id = SoundID("808.snare")

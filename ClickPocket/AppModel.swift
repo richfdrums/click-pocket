@@ -28,17 +28,22 @@ final class AppModel {
     /// The user's own samples, in Documents/Samples.
     let samples = UserSamples()
     /// Saved presets, and the setup in use (saved as it changes).
-    let library = Library()
+    let library: Library
     /// The preset the setup in use was loaded from or saved as.
     private(set) var presetID: UUID?
 
-    @ObservationIgnored private let engine = ClickEngine()
+    @ObservationIgnored private let engine: any AudioPlaying
     @ObservationIgnored private let kits = KitSwitch(.tight)
     @ObservationIgnored private var previewTask: Task<Void, Never>?
     @ObservationIgnored private var taps = TapTempo()
     @ObservationIgnored private var saveTask: Task<Void, Never>?
 
-    init() {
+    /// Tests pass their own library and audio.
+    init(library: Library? = nil, engine: (any AudioPlaying)? = nil) {
+        let library = library ?? Library()
+        let engine = engine ?? ClickEngine()
+        self.library = library
+        self.engine = engine
         if let current = library.loadCurrent() {
             let s = current.setup
             mode = s.mode
@@ -92,8 +97,9 @@ final class AppModel {
     private func followKit() {
         let kit = groove.kit
         // With no drum on a pad, the preview's aren't among the groove's.
-        let missing = engine.unloaded(groove.sounds(in: kit) + groove.kitPreview(in: kit).map(\.sound))
-        kits.follow(kit, load: missing.isEmpty ? nil : { [engine] in await engine.load(missing) }) { [weak self] in
+        let sounds = groove.sounds(in: kit) + groove.kitPreview(in: kit).map(\.sound)
+        let missing = engine.unloaded(sounds)
+        kits.follow(kit, sounds: Set(sounds), load: missing.isEmpty ? nil : { [engine] in await engine.load(missing) }) { [weak self] in
             guard let self, self.mode == .groove else { return }
             self.engine.setPattern(self.activePattern)
         }
