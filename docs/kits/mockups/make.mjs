@@ -101,9 +101,10 @@ const soundClick = figure('sound-click', 'Click mode: Tight’s drums, credits b
   head('Percussion') + '<div class="dim" style="padding:6px 20px">⋮</div>' + head('Click sounds') + li('Woodblock (high)') + li('Woodblock') + '<div style="height:20px"></div>' + li('Sound credits', false, '›'), 'Sounds'))
 const cred = (h, lines, links) => head(h) + `<div style="padding:4px 20px 8px;font-size:15px;line-height:22px">${lines.join('<br>')}<div style="height:44px;line-height:44px;font-weight:600">${links}</div></div>`
 const credits = figure('credits', 'Sound credits', sheet('Sound credits',
-  cred('Modern rock kit', ['MuldjordKit v1.0 by Lars Muldjord', 'SFZ port, mapped and converted by kinwie', 'Licensed CC BY 4.0', 'Changed for ClickPocket: [what was changed]'], 'Source &nbsp;&nbsp;&nbsp; License') +
-  cred('[Kit name] kit', ['[Library] by [author]', 'CC0 1.0', 'One section like this for each other sampled kit'], 'Source &nbsp;&nbsp;&nbsp; License') +
-  cred('Percussion', ['VCSL by Versilian Studios', 'CC0 1.0'], 'Source &nbsp;&nbsp;&nbsp; License'), 'Sound'))
+  cred('Gogodze Phu Vol II', ['By Karoryfer Samples', 'Tight and Boom bap kits', 'CC0 1.0'], 'Source &nbsp;&nbsp;&nbsp; License') +
+  cred('Virtuosity Drums', ['By Versilian Studios and Karoryfer Samples', 'Jazz kit, and parts of Tight,', 'Boom bap and Modern rock', 'CC0 1.0'], 'Source &nbsp;&nbsp;&nbsp; License') +
+  cred('MuldjordKit v1.0', ['By Lars Muldjord', 'SFZ port, mapped and converted by kinwie', 'Modern rock kit', 'Licensed CC BY 4.0', 'Changed for ClickPocket: [what was changed]'], 'Source &nbsp;&nbsp;&nbsp; License') +
+  cred('VCSL', ['Versilian Community Sample Library,', 'by Versilian Studios', 'Percussion', 'CC0 1.0'], 'Source &nbsp;&nbsp;&nbsp; License'), 'Sound'))
 
 // Large text: the preset row stacks and the kits go one to a line.
 const big = (id, choosing) => figure(id, choosing ? 'Accessibility text size: choosing' : 'Accessibility text size: the preset row', `<div class="screen" style="${vars(themes.rosewood)};width:375px;height:667px">

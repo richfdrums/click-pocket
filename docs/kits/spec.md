@@ -34,8 +34,8 @@ is one tap away in the library.
 
 Tapping the button slides a panel down from the top, like the settings panel (`surface`, bottom corners
 28, background into the top safe area, 0.3 s; Reduce Motion: 0.15 s cross-fade). It covers the header,
-preset row and sentence, and **nothing else**. The view row, grid or pads, tempo and transport stay in
-sight and in use.
+preset row and sentence, and **nothing else** (one large-text exception, section 7). The view row, grid or
+pads, tempo and transport stay in sight and in use.
 
 | Row | 393x852 and iPad | 375x667 |
 |---|---|---|
@@ -51,21 +51,22 @@ sight and in use.
 - Words are 22 (compact 20), scaling as title3. Chosen: bold ivory with a 2 pt underline. Others: medium dim.
 - Widest words at 22 bold in Avenir Next: "Modern rock" about 137 in 148, "Boom bap" 106 in 122.
 - On iPad the panel is as wide as the frame (430 at most).
-- No grabber: there's no room. An upward swipe anywhere on the panel closes it.
+- No grabber: there's no room. An upward swipe anywhere on the panel closes it (but see section 7).
 
-**Choosing.** A tap applies the kit at once and saves it with the groove. The underline and the kit button
-change, and the preset shows "edited". The panel stays open, so the next kit is one tap away.
+**Choosing.** A tap chooses the kit and saves it with the groove. The underline and the kit button change
+at once, and the preset shows "edited". The kit sounds once it has loaded; until then the previous one
+plays on. The panel stays open, so the next kit is one tap away. The last tap wins.
 
 | When | What happens on a tap |
 |---|---|
-| Playing (a gap click's silent bars too) | The next hit uses the new kit. Nothing restarts; tempo, gap and Record are untouched. No preview. |
-| Stopped | A short preview: the kit drums that are on pads, in pad order, 0.2 s apart, hard, at each pad's volume. With none on a pad: kick, snare, closed hi-hat. |
+| Playing (a gap click's silent bars too) | The next hit after the kit has loaded uses it. Nothing restarts; tempo, gap and Record are untouched. No preview. |
+| Stopped | A short preview, once the kit has loaded (never with the previous kit): the kit drums that are on pads, in pad order, 0.2 s apart, hard, at each pad's volume. With none on a pad: kick, snare, closed hi-hat. |
 | Stopped, tapping the chosen kit again | The preview again |
 
-A new tap or Play cancels the rest of a preview. A preview is never recorded. The pads stay live, so with
-Pads showing you can try a kit by hand.
+A later kit tap or Play cancels a preview, whether it's still waiting for the load or already sounding. A
+preview is never recorded. The pads stay live, so with Pads showing you can try a kit by hand.
 
-**Leaving.** Done, a swipe up, or VoiceOver's escape. Opening a pad sheet closes it too. Play, Stop,
+**Leaving.** Done, a swipe up (section 7), or VoiceOver's escape. Opening a pad sheet closes it too. Play, Stop,
 tempo, Tap, Record, Steps/Pads, steps and pads don't.
 
 **No pad uses a kit drum** (all percussion, own samples or old electronic sounds): the title row reads
@@ -101,25 +102,25 @@ The last row of every sound list, **"Sound credits"**, pushes a page with that t
 pad (name, Sound, Sound credits) and from Click (Sounds, Sound, Sound credits), after a scroll. It's next
 to the sounds it credits, and adds nothing to the main screen.
 
-One section per source, headed by what it gives: the sampled kits in kit order, then "Percussion". Each
-has the lines below, then two links, **Source** and **License**, each 44 tall, which open in the browser.
+One section per source library, headed by the library's name, in the order below. Each has its lines, then
+two links, **Source** and **License**, each 44 tall, which open in the browser.
 
-| Line | Modern rock kit |
-|---|---|
-| Library and author | MuldjordKit v1.0 by Lars Muldjord |
-| Where it's from | SFZ port, mapped and converted by kinwie |
-| License | Licensed CC BY 4.0 |
-| Changes | Changed for ClickPocket: *(what the sample script really does)* |
-| Source link | https://github.com/sfzinstruments/DrumGizmo.MuldjordKit |
-| License link | https://creativecommons.org/licenses/by/4.0/ |
+| Section | Lines | Source link |
+|---|---|---|
+| Gogodze Phu Vol II | "By Karoryfer Samples" / "Tight and Boom bap kits" / "CC0 1.0" | https://github.com/sfzinstruments/karoryfer.gogodze-phu-vol-ii |
+| Virtuosity Drums | "By Versilian Studios and Karoryfer Samples" / "Jazz kit, and parts of Tight, Boom bap and Modern rock" / "CC0 1.0" | https://github.com/sfzinstruments/virtuosity_drums |
+| MuldjordKit v1.0 | "By Lars Muldjord" / "SFZ port, mapped and converted by kinwie" / "Modern rock kit" / "Licensed CC BY 4.0" / "Changed for ClickPocket: *(what the sample script really does)*" | https://github.com/sfzinstruments/DrumGizmo.MuldjordKit |
+| VCSL | "Versilian Community Sample Library, by Versilian Studios" / "Percussion" / "CC0 1.0" | https://github.com/sgossner/VCSL |
 
-This is the old v1.0, taken from that port, so the credit is what the port's README and LICENSE give: CC BY
-4.0. They ask for no credit line of their own. (The "DrumGizmo.org" line is what the current kit's page asks
-for.)
+License links: https://creativecommons.org/publicdomain/zero/1.0/ for CC0,
+https://creativecommons.org/licenses/by/4.0/ for CC BY.
 
-The CC0 sources have library and author, "CC0 1.0", and the two links. Percussion: "VCSL by Versilian
-Studios". The other kits' sources are whatever `ClickPocket/Sounds/LICENSES.md` lists when the sounds are
-in. Big Rusty Drums leaves the list with its sounds. Synthesized sounds need no credit.
+MuldjordKit here is the old v1.0, taken from that port, so the credit is what the port's README and LICENSE
+give: CC BY 4.0. They ask for no credit line of their own. (The "DrumGizmo.org" line is what the current
+kit's page asks for.)
+
+Which kit takes what from which library is decided by `tools/make_samples.py`. The 808 kit and the other
+synthesized sounds need no credit. Big Rusty Drums leaves the list with its sounds.
 
 ## 6. Words and VoiceOver
 
@@ -131,7 +132,7 @@ in. Big Rusty Drums leaves the list with its sounds. Synthesized sounds need no 
 | Each kit | Its name; `.isSelected` on the chosen one |
 | "Kit: no pad uses it" | Read as written |
 | "808", everywhere | Spoken "eight oh eight" |
-| Credit links | "MuldjordKit source", "MuldjordKit license", and so on |
+| Credit links | The library, then the link: "MuldjordKit source", "VCSL license", and so on |
 
 When the panel opens, focus goes to the chosen kit; closing returns it to the kit button. What the panel
 covers is `accessibilityHidden` and not hit-testable. A change isn't announced: it would talk over the sound.
@@ -143,8 +144,11 @@ covers is `accessibilityHidden` and not hit-testable. A change isn't announced: 
   button moves to its own 44 row under it, at the margin. At accessibility sizes the name and "edited"
   stack as now, with the kit button below them. The frame scrolls then, so the rows may grow.
 - The kit button and panel grow without a cap, like the preset row and the settings panel.
-- In the panel, when a column is too narrow for its word, list the kits one per line. When that's taller
-  than the room above the tempo, the list scrolls under a fixed title row. The transport stays reachable.
+- In the panel, when a column is too narrow for its word, list the kits one per line. When the list doesn't
+  fit in the usual cover (header, preset row and sentence), the panel may cover more, down to the top of the
+  tempo and no further. When it's taller than that, the list scrolls under a fixed title row.
+- While the list scrolls, a swipe up on it scrolls it, and swiping to close works only on the title row.
+  Done and VoiceOver's escape always work. The tempo and transport stay reachable.
 
 ## 8. Build notes
 
@@ -157,11 +161,12 @@ covers is `accessibilityHidden` and not hit-testable. A change isn't announced: 
 | `Sounds/SoundID.swift`, `Sounds/Synth.swift` | `elec.clap` is listed under Percussion after `perc.clap`, named and short-named "808 clap". Its id and sound don't change. |
 | `UI/Basic/SoundsSheet.swift` | Passes Tight and the footer. |
 | `UI/Groove/SoundCredits.swift` (new) | Section 5, from a list in code. |
-| `AppModel.swift` | Set the groove's kit; the stopped preview. |
-| `README.md`, `Sounds/LICENSES.md` | They say all samples are CC0; add the CC BY credit. |
+| `AppModel.swift` | Set the groove's kit; the stopped preview, after the load, cancelable. |
+| `README.md`, `Sounds/LICENSES.md` | They say all samples are CC0 and name the old libraries; list those in section 5. |
 
 - **Don't stall the groove.** Sounds are decoded on the main thread the first time they're needed. Load the
-  new kit before switching to it: the old one keeps playing until then, while the underline moves at once.
+  new kit before switching the sound to it: the old one keeps playing until then, while the underline and kit
+  button change at once (section 2).
 - Stem Studio imports and new grooves use Tight.
 
 ## 9. Alternative not taken
