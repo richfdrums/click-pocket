@@ -94,7 +94,7 @@ const head = s => `<div class="dim" style="font-size:15px;font-weight:500;paddin
 const li = (s, on, extra = '') => `<div class="row li"><span>${s}</span><span style="margin-left:auto">${on ? '✓' : extra}</span></div>`
 const foot = s => `<div class="dim" style="font-size:13px;padding:6px 20px 0">${s}</div>`
 const soundOld = figure('sound-old', 'A pad with an old Electronic sound', sheet('Sound',
-  head('Old electronic sound') + li('Electronic kick', true) + foot('The 808 kit replaced these. This one keeps playing until you choose another.') +
+  head('Old electronic sound') + li('Electronic kick', true) + foot('808 sounds replaced these. This one keeps playing until you choose another.') +
   head('Modern rock kit') + ['Kick','Snare','Rimshot','Cross-stick','Closed hi-hat','Tight hi-hat','Half-open hi-hat','Open hi-hat'].map(s => li(s)).join('') + '<div class="dim" style="padding:6px 20px">⋮</div>', 'Pad 1'))
 const soundClick = figure('sound-click', 'Click mode: Tight’s drums, credits below', sheet('Sound',
   head('Tight kit') + li('Kick') + li('Snare', true) + li('Rimshot') + '<div class="dim" style="padding:6px 20px">⋮</div>' + foot('In Click, drums always come from the Tight kit.') +

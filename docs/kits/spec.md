@@ -81,13 +81,14 @@ sounds, Sound credits. The **Electronic** section is gone.
   **"Modern rock kit"**, **"808 kit"**. Its rows are that kit's pieces, named as now, with no kit name.
 - Every kit offers the same pieces (the present `kit.*` ids), so a pad keeps its piece when the kit
   changes, and row, pad and sheet names don't change.
-- Percussion also offers **"808 clap"**, right after "Hand claps", in every sound list and with every kit. It's
-  the present `elec.clap`, renamed (short name "808 clap" too). A saved pad that uses it shows it selected
-  there. It's percussion: changing the kit leaves it alone.
-- "Old electronic sound" means any other `elec.*` sound.
+- Percussion also offers **"808 clap"** (`808.clap`, short name the same), a new synthesized sound, right
+  after "Hand claps", in every sound list and with every kit. It's saved as itself and changing the kit
+  leaves it alone. A pad that uses it shows it selected there.
+- "Old electronic sound" means any `elec.*` sound, including `elec.clap`, "Electronic clap" (short name
+  "E clap"). None is offered unless a pad or voice already uses it.
 - A pad that uses an old electronic sound keeps playing it, whatever the kit. If the pad had one when the
   list opened, a section **"Old electronic sound"** sits just above the kit section: one row, the sound's
-  name ("Electronic kick"), with the checkmark. Footer: **"The 808 kit replaced these. This one keeps
+  name ("Electronic kick"), with the checkmark. Footer: **"808 sounds replaced these. This one keeps
   playing until you choose another."** The row stays while the list is open, so you can go back to it.
 
 ## 4. Click mode's Sounds
@@ -157,8 +158,8 @@ covers is `accessibilityHidden` and not hit-testable. A change isn't announced: 
 | `UI/Frame/Header.swift` | `PresetRow`: in Groove, the library button and the kit button side by side (section 1), stacking per section 7. |
 | `UI/Groove/KitPanel.swift` (new) | Section 2. |
 | `UI/RootView.swift` | Owns whether the kit panel is open. Don't reuse the settings panel's `opacity(0)` on all of `upper`: only `top(metrics)` is covered, and `middle` stays visible and hittable. Close it when a pad sheet, library, sounds, theme or full screen opens (the pad sheet is raised in `StepGrid`, so pass that up). Add `-sheet kit` for screenshots. |
-| `UI/Groove/StepGrid.swift` | `SoundList` takes the kit to show and an optional footer; drop the Electronic section; add the old-sound section (not for `elec.clap`) and the credits row. `PadSheet` passes the groove's kit. |
-| `Sounds/SoundID.swift`, `Sounds/Synth.swift` | `elec.clap` is listed under Percussion after `perc.clap`, named and short-named "808 clap". Its id and sound don't change. |
+| `UI/Groove/StepGrid.swift` | `SoundList` takes the kit to show and an optional footer; drop the Electronic section; add the old-sound section (any `elec.*`, `elec.clap` included) and the credits row. `PadSheet` passes the groove's kit. |
+| `Sounds/SoundID.swift`, `Synth.swift`, `Synth808.swift`, `SoundBank.swift` | `808.clap` listed under Percussion after `perc.clap`; `elec.clap` keeps its id and sound as "Electronic clap" / "E clap". Done in 6f048a9 on `feat/drum-kits-808`. |
 | `UI/Basic/SoundsSheet.swift` | Passes Tight and the footer. |
 | `UI/Groove/SoundCredits.swift` (new) | Section 5, from a list in code. |
 | `AppModel.swift` | Set the groove's kit; the stopped preview, after the load, cancelable. |
