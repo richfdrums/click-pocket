@@ -8,6 +8,28 @@ struct PlayPosition: Equatable {
     var silent: Bool
 }
 
+/// What the app needs of the audio, so that tests can stand in for it without making a sound.
+@MainActor
+protocol AudioPlaying: AnyObject {
+    var onStopped: (() -> Void)? { get set }
+    var renderLead: TimeInterval { get }
+    func setTempo(_ bpm: Double)
+    func setPattern(_ new: Pattern)
+    func setGap(_ new: Gap)
+    func start() throws
+    func stop()
+    func trigger(_ sound: SoundID, velocity: Groove.Velocity?, gain: Float, choke: Int32) throws
+    func unloaded(_ sounds: [SoundID]) -> [SoundID]
+    func load(_ sounds: [SoundID]) async
+    func currentPosition() -> PlayPosition?
+}
+
+extension AudioPlaying {
+    func trigger(_ sound: SoundID, velocity: Groove.Velocity?, gain: Float) throws {
+        try trigger(sound, velocity: velocity, gain: gain, choke: 0)
+    }
+}
+
 /// The audio side: the session, an AVAudioEngine with one source node, and a Sequencer
 /// rendering into it. It plays alone (no mixing with other apps) and keeps going with the
 /// screen locked (`UIBackgroundModes: audio`).
@@ -16,7 +38,7 @@ struct PlayPosition: Equatable {
 /// click stopped, so pads can be played on their own: it shuts down `idleTimeout` after the
 /// last hit.
 @MainActor
-final class ClickEngine {
+final class ClickEngine: AudioPlaying {
     /// Called when the system stops the click: a phone call, or headphones unplugged.
     var onStopped: (() -> Void)?
     /// Whether the pattern is playing.
