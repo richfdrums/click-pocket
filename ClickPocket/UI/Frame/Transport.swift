@@ -90,7 +90,7 @@ struct Transport: View {
         }
         .buttonStyle(.quiet)
         .accessibilityLabel("Sounds")
-        .accessibilityValue(voices.map { "\($0.name) \($0.voice.sound.name)" }.joined(separator: ", "))
+        .accessibilityValue(voices.map { "\($0.name) \($0.voice.sound.name.spoken)" }.joined(separator: ", "))
     }
 
     private var record: some View {

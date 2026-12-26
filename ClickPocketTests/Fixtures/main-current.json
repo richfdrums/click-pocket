@@ -1,0 +1,186 @@
+{
+  "presetID" : "B464A619-D1D9-4A30-A077-110BD8FC56AB",
+  "setup" : {
+    "bpm" : 118,
+    "click" : {
+      "accent" : {
+        "sound" : "woodblockHigh",
+        "volume" : 1
+      },
+      "beat" : {
+        "sound" : "woodblock",
+        "volume" : 0.8
+      },
+      "grouping" : [
+
+      ],
+      "levels" : [
+        "accent",
+        "normal",
+        "normal",
+        "normal"
+      ],
+      "meter" : {
+        "beats" : 4,
+        "unit" : 4
+      },
+      "subdivision" : 1,
+      "subdivisionVoice" : {
+        "sound" : "hihat",
+        "volume" : 0.6
+      },
+      "swing" : 0.5
+    },
+    "gap" : {
+      "isOn" : false,
+      "muteBars" : 2,
+      "playBars" : 2
+    },
+    "groove" : {
+      "bars" : 1,
+      "hits" : [
+        [
+          3,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          3,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        [
+          null,
+          null,
+          null,
+          null,
+          3,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          3,
+          null,
+          null,
+          null
+        ],
+        [
+          3,
+          null,
+          2,
+          null,
+          3,
+          null,
+          2,
+          null,
+          3,
+          null,
+          2,
+          null,
+          3,
+          null,
+          2,
+          null
+        ],
+        [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          2,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      ],
+      "meter" : {
+        "beats" : 4,
+        "unit" : 4
+      },
+      "pads" : [
+        {
+          "sound" : "kit.rimshot",
+          "volume" : 0.5
+        },
+        {
+          "sound" : "kit.hatPedal",
+          "volume" : 0.55
+        },
+        {
+          "sound" : "elec.kick",
+          "volume" : 0.6
+        },
+        {
+          "sound" : "elec.hatOpen",
+          "volume" : 0.65
+        },
+        {
+          "sound" : "elec.clap",
+          "volume" : 0.7
+        },
+        {
+          "sound" : "user:Pack\/Snare 1.wav",
+          "volume" : 0.75
+        }
+      ],
+      "stepsPerPulse" : 4,
+      "swing" : 0.5
+    },
+    "mode" : "groove"
+  }
+}

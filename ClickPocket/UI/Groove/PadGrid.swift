@@ -28,6 +28,7 @@ struct PadGrid: View {
                             model.hitPad(pad, velocity: velocity)
                         }
                         .accessibilityHint(hint ?? "")
+                        .hiddenUnderKitPanel()
                     }
                 }
             }
@@ -74,7 +75,7 @@ private struct PadButton: View {
                 }.onEnded { _ in down = false })
         }
         .accessibilityElement()
-        .accessibilityLabel(name)
+        .accessibilityLabel(name.spoken)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { hit(.medium) }
         .accessibilityShowsLargeContentViewer { Text(name) }

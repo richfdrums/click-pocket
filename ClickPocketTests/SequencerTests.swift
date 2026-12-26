@@ -123,7 +123,7 @@ struct SequencerTests {
         let bank = SoundBank(sampleRate: 48_000)
         #expect(SoundCatalog.builtIn.filter { $0.section == .kit }.count >= 10)
         #expect(SoundCatalog.builtIn.filter { $0.section == .percussion }.count >= 20)
-        for info in SoundCatalog.builtIn {
+        for info in SoundCatalog.builtIn + SoundCatalog.kitSounds {
             for v in Groove.Velocity.allCases {
                 let r = bank.resolve(info.id, velocity: v)
                 #expect(r.gain > 0, "\(info.id.rawValue)")
@@ -137,11 +137,12 @@ struct SequencerTests {
     }
 
     @Test func aSampleDecodesAt44100Too() {
-        let bank = SoundBank(sampleRate: 44_100)
-        let r = bank.resolve(.kick, velocity: .hard)
-        let samples = bank.table[Int(r.slot)]
-        // The kick's files are 48 kHz, about a second long.
-        #expect(abs(samples.count - 44_100) < 8_000)
+        let bank = SoundBank(sampleRate: 44_100), native = SoundBank(sampleRate: 48_000)
+        let at44 = bank.table[Int(bank.resolve(.kick, velocity: .hard).slot)].count
+        // The kick's files are 48 kHz: the same length of time at either rate.
+        let at48 = native.table[Int(native.resolve(.kick, velocity: .hard).slot)].count
+        #expect(at48 > 10_000)
+        #expect(abs(Double(at44) / 44_100 - Double(at48) / 48_000) < 0.01)
     }
 
     @Test func velocityPicksTheLayer() {

@@ -28,15 +28,22 @@ final class AppModel {
     /// The user's own samples, in Documents/Samples.
     let samples = UserSamples()
     /// Saved presets, and the setup in use (saved as it changes).
-    let library = Library()
+    let library: Library
     /// The preset the setup in use was loaded from or saved as.
     private(set) var presetID: UUID?
 
-    @ObservationIgnored private let engine = ClickEngine()
+    @ObservationIgnored private let engine: any AudioPlaying
+    @ObservationIgnored private let kits = KitSwitch(.tight)
+    @ObservationIgnored private var previewTask: Task<Void, Never>?
     @ObservationIgnored private var taps = TapTempo()
     @ObservationIgnored private var saveTask: Task<Void, Never>?
 
-    init() {
+    /// Tests pass their own library and audio.
+    init(library: Library? = nil, engine: (any AudioPlaying)? = nil) {
+        let library = library ?? Library()
+        let engine = engine ?? ClickEngine()
+        self.library = library
+        self.engine = engine
         if let current = library.loadCurrent() {
             let s = current.setup
             mode = s.mode
@@ -47,6 +54,7 @@ final class AppModel {
             presetID = current.presetID
             engine.setGap(gap)
         }
+        followKit()
         engine.setTempo(Double(bpm))
         engine.setPattern(activePattern)
         engine.onStopped = { [weak self] in
@@ -63,10 +71,44 @@ final class AppModel {
     /// The meter of whichever mode is showing.
     var meter: Meter { mode == .click ? click.meter : groove.meter }
 
-    private var activePattern: Pattern { mode == .click ? click.pattern() : groove.pattern() }
+    private var activePattern: Pattern { mode == .click ? click.pattern() : groove.pattern(in: kits.sounding) }
+
+    /// Sets the groove's kit. It's saved at once; the engine moves to it when it's loaded.
+    func setKit(_ kit: DrumKit) { updateGroove { $0.kit = kit } }
+
+    /// A tap on a kit: the groove's from now on, and heard once it's loaded if stopped.
+    func chooseKit(_ kit: DrumKit) {
+        previewTask?.cancel()
+        setKit(kit)
+        guard !isPlaying else { return }
+        previewTask = Task { [weak self] in
+            await self?.kits.settle()
+            guard let hits = self?.groove.kitPreview(in: kit) else { return }
+            for (i, hit) in hits.enumerated() {
+                if i > 0 { try? await Task.sleep(for: .seconds(0.2)) }
+                // Another kit tap or Play cancels it; a preset may have changed the kit.
+                guard !Task.isCancelled, let self, !self.isPlaying, self.kits.sounding == kit else { return }
+                self.preview(hit.sound, volume: hit.volume)
+            }
+        }
+    }
+
+    /// Has the engine play the groove's kit, loading it first so nothing stalls.
+    private func followKit() {
+        let kit = groove.kit
+        // With no drum on a pad, the preview's aren't among the groove's.
+        // Each once: two pads can share a drum, and the preview's are mostly the pads'.
+        let sounds = Set(groove.sounds(in: kit) + groove.kitPreview(in: kit).map(\.sound))
+        let missing = engine.unloaded(Array(sounds))
+        kits.follow(kit, sounds: sounds, load: missing.isEmpty ? nil : { [engine] in await engine.load(missing) }) { [weak self] in
+            guard let self, self.mode == .groove else { return }
+            self.engine.setPattern(self.activePattern)
+        }
+    }
 
     func setMode(_ new: Mode) {
         guard new != mode else { return }
+        previewTask?.cancel()
         mode = new
         if new == .click { isRecording = false }
         engine.setPattern(activePattern)
@@ -101,7 +143,8 @@ final class AppModel {
         change(&new)
         guard new != groove else { return }
         groove = new
-        if mode == .groove { engine.setPattern(new.pattern()) }
+        followKit()
+        if mode == .groove { engine.setPattern(activePattern) }
         changed()
     }
 
@@ -167,10 +210,12 @@ final class AppModel {
     }
 
     private func apply(_ s: Setup) {
+        previewTask?.cancel()
         if s.mode != mode, s.mode == .click { isRecording = false }
         mode = s.mode
         click = s.click
         groove = s.groove
+        followKit()
         engine.setPattern(activePattern)
         if s.bpm != bpm {
             bpm = s.bpm
@@ -209,16 +254,17 @@ final class AppModel {
             if secondsAhead > engine.renderLead { return }
         }
         do {
-            try engine.trigger(p.sound, velocity: velocity, gain: Float(p.volume), choke: p.sound.chokeGroup)
+            let sound = kits.sounding.sound(for: p.sound)
+            try engine.trigger(sound, velocity: velocity, gain: Float(p.volume), choke: sound.chokeGroup)
         } catch {
             errorMessage = "The pad couldn't play: \(error.localizedDescription)"
         }
     }
 
-    /// Plays a sound once, as when choosing one.
+    /// Plays a sound once, as when choosing one: in Groove, a drum from the groove's kit.
     func preview(_ sound: SoundID, volume: Double = 1) {
         do {
-            try engine.trigger(sound, velocity: .hard, gain: Float(volume))
+            try engine.trigger(mode == .groove ? kits.sounding.sound(for: sound) : sound, velocity: .hard, gain: Float(volume))
         } catch {
             errorMessage = "The sound couldn't play: \(error.localizedDescription)"
         }
@@ -227,6 +273,7 @@ final class AppModel {
     func togglePlaying() { isPlaying ? stop() : play() }
 
     func play() {
+        previewTask?.cancel()
         do {
             try engine.start()
             isPlaying = true

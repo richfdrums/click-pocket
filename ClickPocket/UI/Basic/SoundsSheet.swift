@@ -24,7 +24,8 @@ struct SoundsSheet: View {
     private func voice(_ title: String, _ path: WritableKeyPath<BasicClick, ClickVoice>, footer: String? = nil) -> some View {
         let current = model.click[keyPath: path]
         return Section {
-            SoundPicker(selection: Binding(get: { current.sound }, set: { s in model.update { $0[keyPath: path].sound = s } }))
+            SoundPicker(selection: Binding(get: { current.sound }, set: { s in model.update { $0[keyPath: path].sound = s } }),
+                        kit: .tight, kitFooter: "In Click, drums always come from the Tight kit.")
             VolumeRow(label: "\(title) volume", volume: current.volume) { v in model.update { $0[keyPath: path].volume = v } }
         } header: {
             SectionHeader(title)
