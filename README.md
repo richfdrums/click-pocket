@@ -4,6 +4,15 @@ A click app for drummers, for iPhone and iPad. Its main feature is a groove pad:
 machine whose job is to be a more musical click to practice with. It can also be a plain click.
 See [docs/plan.md](docs/plan.md) for the plan and the decisions behind it.
 
+<table>
+  <tr>
+    <td align="center" valign="top" width="25%"><img src="docs/screenshots/steps.png" alt="The groove's step grid, with six rows of hits, in the Rosewood theme"><br>Build a groove in steps</td>
+    <td align="center" valign="top" width="25%"><img src="docs/screenshots/pads.png" alt="The six pads, in the Synthwave theme"><br>Or play it on the pads</td>
+    <td align="center" valign="top" width="25%"><img src="docs/screenshots/kits.png" alt="The list of five drum kits open above the groove, in the Midnight theme"><br>Choose one of five kits</td>
+    <td align="center" valign="top" width="25%"><img src="docs/screenshots/click.png" alt="The plain click, counting four beats with 8th notes, in the Rosewood theme"><br>Or keep to a plain click</td>
+  </tr>
+</table>
+
 ## What you need
 
 - A Mac with Xcode, and an Apple ID signed in to it (**Xcode → Settings → Accounts**). A free
