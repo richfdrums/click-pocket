@@ -70,7 +70,8 @@ struct SettingsPanel: View {
         Capsule().fill(Theme.dim.opacity(0.5)).frame(width: 36, height: 5)
             .frame(maxWidth: .infinity)
             .frame(height: 24)
-            .contentShape(Rectangle().inset(by: -10))
+            // Wider below and at the sides, not above: that would take drags from the lowest row.
+            .contentShape(GrabberShape())
             .gesture(DragGesture().onEnded { if $0.translation.height < -20 { close() } })
             .accessibilityHidden(true)
     }
@@ -235,6 +236,13 @@ struct SettingsPanel: View {
         var gap = model.gap
         edit(&gap)
         model.setGap(gap)
+    }
+}
+
+/// The grabber's touch area: 10 points past it below and at the sides, but not above.
+private struct GrabberShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX - 10, y: rect.minY, width: rect.width + 20, height: rect.height + 10))
     }
 }
 
