@@ -68,7 +68,7 @@ Pattern
   bars: 1 | 2
   resolution: .eighth | .triplet | .sixteenth  // steps per beat
   swing: 0.5 ... 0.75                           // ratio for the off step
-  pads: [Pad] (8)                               // sound + volume (+ pitch later)
+  pads: [Pad] (6)                               // sound + volume (+ pitch later)
   steps: [[Velocity?]]                          // [pad][step]; nil = no hit
 ```
 
@@ -151,6 +151,8 @@ Each milestone ends with something you can install and use.
    theme's colors, backgrounds, controls (Synthwave's glow), fonts and readouts, adapted for
    touch. A theme picker. TG12345 and Portastudio 244 were ported too; Rich removed them on
    2026-12-23.
+   *Changed after:* the redesign (`docs/redesign/spec.md`) gave the themes the same controls, with
+   no glow. Synthwave keeps its own numeral font and its background gradient.
 6. **Library.** Save, load, rename, delete presets. The last state is restored on launch.
 7. **Import.** Files picker, Bonjour browser, bar picker.
 8. **iPad pass** *(backlog: not in the first PR)*. Layouts that use the bigger screen. The groove
