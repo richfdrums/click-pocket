@@ -11,6 +11,13 @@ struct LibrarySheet: View {
     @State private var naming: Naming?
     @State private var name = ""
     @State private var deleting: Preset?
+    // A `-sheet setlists` launch argument opens the setlists (for screenshots).
+    // (A NavigationPath, because the setlists push their own kinds of value too.)
+    @State private var path: NavigationPath = {
+        var path = NavigationPath()
+        if UserDefaults.standard.string(forKey: "sheet") == "setlists" { path.append(Route.setlists) }
+        return path
+    }()
     #if STEM_STUDIO
     @State private var pickingFile = false
     @State private var reading = false
@@ -20,6 +27,8 @@ struct LibrarySheet: View {
     static let stemStudioFile = UTType(importedAs: "local.stemstudio.song", conformingTo: .data)
     #endif
 
+    private enum Route: Hashable { case setlists }
+
     private enum Naming: Equatable {
         case new
         case rename(UUID)
@@ -27,11 +36,24 @@ struct LibrarySheet: View {
 
     var body: some View {
         let library = model.library
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 if let error = library.loadError {
                     Section { Text(error).foregroundStyle(Theme.danger) }.themedRows()
                 }
+                Section {
+                    NavigationLink(value: Route.setlists) {
+                        HStack {
+                            Text("Setlists").foregroundStyle(Theme.ivory)
+                            Spacer()
+                            Text("\(model.setlists.setlists.count)").foregroundStyle(Theme.dim)
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Setlists")
+                        .accessibilityValue("\(model.setlists.setlists.count)")
+                    }
+                }
+                .themedRows()
                 Section {
                     if let current = model.currentPreset {
                         SheetRow {
@@ -110,6 +132,7 @@ struct LibrarySheet: View {
             .themedList()
             .navigationTitle("Library")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(for: Route.self) { _ in SetlistsView() }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { SheetButton("Done") { dismiss() } }
             }
@@ -149,6 +172,17 @@ struct LibrarySheet: View {
                 Text(importError ?? "")
             }
             #endif
+            // The stage covers the library, so leaving it comes back to the setlist it was opened from.
+            .fullScreenCover(isPresented: Binding(get: { model.stage != nil }, set: { if !$0 { model.closeStage() } })) {
+                StageView()
+            }
+            .alert("Couldn't save", isPresented: Binding(get: { model.setlists.saveFailure.map { !$0.acknowledged } ?? false },
+                                                         set: { if !$0 { model.setlists.acknowledgeFailure() } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                let failure = model.setlists.saveFailure
+                Text("Your changes to \(failure?.name ?? "your setlists") couldn't be saved (\(failure?.reason ?? "")). They're on screen, but not kept.")
+            }
             .confirmationDialog("Delete \(deleting?.name ?? "")?",
                                 isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                                 titleVisibility: .visible) {
