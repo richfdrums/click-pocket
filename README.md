@@ -61,6 +61,13 @@ and stays stopped if it isn't. Beat 1 uses your accent sound and the other beats
 click. The click's own setup is the same as before, and the screen stays on. Setlists are kept in
 `setlists.json` beside `presets.json`.
 
+**Count with** (on the stage) chooses the click or a voice. With **Voice**, each song counts itself in, "one, two,
+three, four" to its own count, in tempo, in place of the click; tap the voice's name to try the others (TyLean's
+recording, or Apple's Samantha if the phone has her; the phone makes her words, they are not in the app). Until a
+voice's words are ready the click plays. This is only on the stage: the main Click screen has no count-in.
+**Adding a voice:** run `python3 -I tools/make_voice.py recording.wav --id name --cuts "start-end,..."` (eight
+words, in seconds; needs ffmpeg) and add one entry to `CountVoice.all` in `ClickPocket/Sounds/CountVoice.swift`.
+
 ## Importing from Stem Studio
 
 Stem Studio isn't public yet, so this feature is off unless you turn it on. Add
@@ -131,5 +138,7 @@ The bundled samples, icon and font keep their own licenses, listed under Credits
 
 - The drum kit and percussion samples: see [ClickPocket/Sounds/LICENSES.md](ClickPocket/Sounds/LICENSES.md)
   (CC0, and CC BY 4.0 for MuldjordKit).
+- The TyLean count voice: "Counting_1_to_10" by TyLean Tuijl, CC BY 3.0, changed (cut, trimmed, leveled); see
+  [ClickPocket/Sounds/LICENSES.md](ClickPocket/Sounds/LICENSES.md).
 - Synthwave's Orbitron font is under the SIL Open Font License (`ClickPocket/Fonts`).
 - The app icon is drawn by `tools/make_icon.py` (`python3 -I tools/make_icon.py`, needs Pillow).

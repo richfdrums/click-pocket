@@ -43,8 +43,9 @@ through setlists, to count songs in.
 - .stemstudio import, from the network and from Files
 - Setlists: a gig's songs in order, each with a tempo and a count of beats, and a stage screen to step through them
   (`docs/setlists/spec.md`). A song lives in its setlist and is not a preset. The stage plays its own tempo and count
-  through the same engine and leaves the main setup alone. Saved in `Library/setlists.json`. Saying the count aloud
-  (Click or Voice) is the next step.
+  through the same engine and leaves the main setup alone. Saved in `Library/setlists.json`. On the stage a song can also say its
+  count aloud, "one, two, three, four" in tempo, with TyLean's recording or Apple's Samantha (Click or Voice). That is
+  the setlist's own feature: the main screen still has no count-in.
 
 **P2: later**
 - Random-dropout trainer: how often it drops out, and an option to keep beat 1 as an anchor
@@ -52,7 +53,7 @@ through setlists, to count songs in.
 - iPad pass (backlogged milestone 8, below)
 - Syncing between iPhone and iPad. This needs a paid account for iCloud, or something else.
 
-**Not planned:** tempo detection (from the microphone or a URL), count-in, tempo ramps or a speed trainer, Ableton
+**Not planned:** tempo detection (from the microphone or a URL), count-in on the main screen (a song on the setlist stage can count itself in with a voice, see Setlists), tempo ramps or a speed trainer, Ableton
 Link and MIDI clock, MIDI out, pattern variations and fills, "chance" per step.
 
 ## Architecture
