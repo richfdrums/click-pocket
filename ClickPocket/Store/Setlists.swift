@@ -12,13 +12,9 @@ struct Song: Codable, Identifiable, Equatable {
     static let defaultBeats = 4
     static let nameLength = 60
 
-    /// A plain click for the stage: beat 1 in the accent sound, the others in the beat sound, each at
-    /// its volume. No subdivision, and no gap click (the stage turns that off).
-    func pattern(accent: ClickVoice, beat: ClickVoice) -> Pattern {
-        let events = (0..<beats).map { i -> Pattern.Event in
-            let voice = i == 0 ? accent : beat
-            return Pattern.Event(offset: Double(i), sound: voice.sound, gain: Float(voice.volume))
-        }
+    /// A plain click for the stage: every beat in the same sound, with no accent and no subdivision.
+    func pattern(sound: SoundID) -> Pattern {
+        let events = (0..<beats).map { Pattern.Event(offset: Double($0), sound: sound, gain: 1) }
         return Pattern(length: Double(beats), events: events)
     }
 

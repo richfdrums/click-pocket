@@ -43,8 +43,8 @@ through setlists, to count songs in.
 - .stemstudio import, from the network and from Files
 - Setlists: a gig's songs in order, each with a tempo and a count of beats, and a stage screen to step through them
   (`docs/setlists/spec.md`). A song lives in its setlist and is not a preset. The stage plays its own tempo and count
-  through the same engine and leaves the main setup alone. Saved in `Library/setlists.json`. Saying the count aloud
-  (Click or Voice) is the next step.
+  through the same engine and leaves the main setup alone. Saved in `Library/setlists.json`. The stage's
+  click is one sound for all setlists, with no accent. A voice saying the count was built, tried and dropped (#25).
 
 **P2: later**
 - Random-dropout trainer: how often it drops out, and an option to keep beat 1 as an anchor

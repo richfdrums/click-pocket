@@ -13,7 +13,7 @@ iPhone, iOS 18+, 375x667 and 393x852 portrait. iPad: the iPhone layout, centered
 | Stage ground | Black, flat, in every theme. Text keeps the theme's `ivory` and `dim`; `live` is only Play/Stop and the beat. | Like full screen. Rosewood and Synthwave lose their tint, which is right on a dark stage. Midnight is almost black already. |
 | Opening the stage | Stopped, at song 1, whatever was playing is stopped. Leaving stops the click. | Picking a song is one tap. Nothing is remembered, so nothing can go stale. |
 
-**A song** = name (up to 60 characters), tempo 20 to 300, count 2 to 8 (default 4). It lives in its setlist and shares nothing with presets. It plays a plain click at the user's beat sound with **beat 1 accented** using the user's accent sound, no subdivision, no gap click, or the voice count (section 5). The main screen's setup is never read or written.
+**A song** = name (up to 60 characters), tempo 20 to 300, count 2 to 8 (default 4). It lives in its setlist and shares nothing with presets. It plays a plain click in the stage's own sound (section 5), the same on every beat: no accent, no subdivision, no gap click. The main screen's setup is never read or written.
 
 ## 2. Where things live
 | Thing | Home |
@@ -23,7 +23,7 @@ iPhone, iOS 18+, 375x667 and 393x852 portrait. iPad: the iPhone layout, centered
 | Songs: add, edit | The add bar, pinned at the bottom of the editor. |
 | Songs: reorder, remove | Edit in the toolbar (native handles); swipe to delete a row. |
 | Play | **Stage**: on each setlist row, and bold in the editor's toolbar. |
-| Click or Voice | Stage, a row under the next song. |
+| The click's sound | Stage, a row under the next song. |
 
 Confirmation for Delete is the Library's: "Delete {name}?" / "This can't be undone." Duplicate names it "{name} 2", as `freeName` does. Deleting a song asks nothing.
 
@@ -49,7 +49,7 @@ Black. Top to bottom, in the safe area; the list is the only row that grows:
 | Unit: "BPM", or "BPM · 3 beats" when the count isn't 4 (17 / 15 dim) | 24 | 20 |
 | Beat: one segment per count beat, see below | 40 | 34 |
 | Next: "Next" 14 dim over name 20 semibold and tempo 20 dim; at the last song "Last song" 20 dim | 56 | 52 |
-| Count with: "Count with" 16 dim, **Click** **Voice** (`WordButton` 18); hairline above. Second pull request. | 44 | 44 |
+| Sound: "Sound" 16 dim, the sound's name 16 ivory at right, chevron; hairline above. | 44 | 44 |
 | **Song list** | 238 | 213 |
 | Gap | 12 | 8 |
 | Previous, Play/Stop, Next | 93 | 72 |
@@ -57,15 +57,14 @@ Black. Top to bottom, in the safe area; the list is the only row that grows:
 | **Total** | **852** | **667** |
 
 - Safe area: 59 above and 34 below at 393, 20 and 0 at 375. Regular vs compact is `FrameMetrics`'s rule (725).
-- **Without Click or Voice** (first pull request) the row isn't drawn and the list takes its 44: 282 and 257. Nothing else moves.
-- **Beat:** segments 12 tall, 6 apart, across the margins, dim 35%. Beat 1 is 20 tall, so the accent shows at rest. The beat playing turns `live` with no fade-in and fades out in 0.12 s. Never shown lit when stopped.
+- **Beat:** segments 12 tall, 6 apart, across the margins, dim 35%. Beat 1 is 20 tall, so the start of the bar shows at rest. The beat playing turns `live` with no fade-in and fades out in 0.12 s. Never shown lit when stopped.
 - **List row** (44): number (15 dim, 28 wide), name (17 medium dim, one line, truncates), tempo (17 semibold dim, tabular). **Current**: name and tempo ivory, bold, and a 3x24 ivory capsule at left. The whole row is the target; it scrolls so the current song sits mid-list. Picking a song while playing carries on at its tempo.
 - **Transport**: Play/Stop is the main screen's 93 (72) `live` circle. Previous and Next fill the space beside it at the full row height (136 x 93), words at 20 semibold with a chevron, dimmed to 40% when they can't act. While playing, Next and Previous start the new song on beat 1 at its tempo. Stopped, they stay stopped.
 - Done stops the click and returns to the editor or list you came from. No swipe down: the list scrolls. The screen stays awake (`isIdleTimerDisabled`, as full screen). The main setup is untouched.
 - Contrast on black, calculated (ivory / dim / live / danger): Rosewood 17.0 / 7.7 / 9.3 / 6.8; Midnight 17.8 / 6.6 / 8.5 / 7.0; Synthwave 18.3 / 8.3 / 13.1 / 9.0. The resting segment is 1.6 to 1.8 against black, and lit `live` is 5.1 to 7.2 against it.
 
-## 5. Click or Voice (second pull request)
-One choice for the whole app, remembered, on the stage only. **Voice** says "one, two, three…" to the song's count, in tempo, in place of the click sound; beat 1 is not accented by sound then. Not on the main Click screen. Not per song. Selected word: ivory, bold; the other dim, medium.
+## 5. The stage's sound
+One sound for every setlist and every beat, remembered on the device and apart from the main screen's. Until one is chosen it is the main click's beat sound. The row opens the app's sound list (`SoundList`, detents .65 and large) with Done. Tapping a sound chooses and plays it; while playing it is heard from the next beat. It plays at full level, so the phone's volume sets how loud it is. If the chosen sample has been deleted, the woodblock plays: the stage is never silent.
 
 ## 6. Limits and cases
 - **0 songs**: the editor says "No songs yet. Add the first one below." Stage, in the toolbar and on the setlist row, is dimmed at 40%, with "No songs" under that setlist's name. You can't open an empty stage.
@@ -75,7 +74,7 @@ One choice for the whole app, remembered, on the stage only. **Voice** says "one
 - **Widest numeral**: "300" in Orbitron at 128 x .86 is about 255 wide, in 345.
 - **Large text.** The frame above is for Large and below. From xLarge, or when it doesn't fit: the top row and transport stay pinned (their text capped at xxxLarge, one line, minimum scale .7), and everything between scrolls as one view, so the list is no longer its own scroller. At accessibility sizes the order is tempo, beat, then the song name, so the number is in sight without scrolling. Numerals are fixed size; names and words scroll.
   - Editor rows stack the tempo under the name (`SheetRow`). The add bar leaves the bottom and becomes the last rows of the list, so the keyboard doesn't fill the screen.
-  - Count with: Click and Voice go one to a line.
+  - Sound: the name goes under the label at accessibility sizes.
 
 ## 7. States
 | State | What shows |
@@ -89,7 +88,7 @@ One choice for the whole app, remembered, on the stage only. **Voice** says "one
 No save ever shows as done before the file is written.
 
 ## 8. Words
-Setlists · New setlist… · Name (alert field) · New setlist / Rename setlist (alert titles) · Stage · Edit · Done · Songs · 12 songs · 1 song · No songs · No songs yet. Add the first one below. · Song name · BPM · Tap · 4 beats · Add · Save · Cancel · Next · Previous · Last song · Count with · Click · Voice · Not saved · Try again · Couldn't save · Delete {name}? · This can't be undone. · Hold a setlist to rename, duplicate or delete it.
+Setlists · New setlist… · Name (alert field) · New setlist / Rename setlist (alert titles) · Stage · Edit · Done · Songs · 12 songs · 1 song · No songs · No songs yet. Add the first one below. · Song name · BPM · Tap · 4 beats · Add · Save · Cancel · Next · Previous · Last song · Sound · Not saved · Try again · Couldn't save · Delete {name}? · This can't be undone. · Hold a setlist to rename, duplicate or delete it.
 
 ## 9. VoiceOver
 | Element | Label / value / hint or action |
@@ -105,7 +104,7 @@ Setlists · New setlist… · Name (alert field) · New setlist / Rename setlist
 | Play/Stop | "Play" / "Stop", as the transport |
 | Previous, Next | "Previous song", "Next song"; dimmed ones are `.notEnabled` |
 | List row | "Song 3 of 12, {name}" / "112 BPM"; `.isSelected` on the current; hint "Goes to this song" |
-| Count with | A container "Count with"; Click, Voice with `.isSelected` |
+| Sound | "Sound" / the sound's name / "Opens the list of sounds" |
 | Done | "Done" / "Stops the click and leaves the stage" |
 | Not saved row | One element, "Not saved. {reason}", with the action "Try again" |
 

@@ -48,19 +48,39 @@ final class AppModel {
     }
     private(set) var stage: Stage?
 
+    /// The sound chosen for the stage's click: one for every setlist, remembered on this device. Until
+    /// one is chosen it's the main click's beat sound.
+    private var chosenStageSound: SoundID?
+    static let stageSoundKey = "stage.sound"
+
+    /// What the stage's click plays. A sample of the user's that's gone is replaced with the woodblock,
+    /// so that the stage is never silent.
+    var stageSound: SoundID {
+        let sound = chosenStageSound ?? click.beat.sound
+        if let path = sound.userPath {
+            let file = SoundCatalog.samplesFolder.appending(path: path).path(percentEncoded: false)
+            return FileManager.default.fileExists(atPath: file) ? sound : .woodblock
+        }
+        return sound.info == nil ? .woodblock : sound
+    }
+
     @ObservationIgnored private let engine: any AudioPlaying
     @ObservationIgnored private let kits = KitSwitch(.tight)
+    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var previewTask: Task<Void, Never>?
     @ObservationIgnored private var taps = TapTempo()
     @ObservationIgnored private var saveTask: Task<Void, Never>?
 
-    /// Tests pass their own library and audio.
-    init(library: Library? = nil, setlists: SetlistStore? = nil, engine: (any AudioPlaying)? = nil) {
+    /// Tests pass their own library, audio and defaults.
+    init(library: Library? = nil, setlists: SetlistStore? = nil, engine: (any AudioPlaying)? = nil,
+         defaults: UserDefaults = .standard) {
         let library = library ?? Library()
         let engine = engine ?? ClickEngine()
         self.library = library
         self.setlists = setlists ?? SetlistStore()
         self.engine = engine
+        self.defaults = defaults
+        chosenStageSound = defaults.string(forKey: Self.stageSoundKey).map { SoundID($0) }
         if let current = library.loadCurrent() {
             let s = current.setup
             mode = s.mode
@@ -285,10 +305,11 @@ final class AppModel {
         }
     }
 
-    /// Plays a sound once, as when choosing one: in Groove, a drum from the groove's kit.
+    /// Plays a sound once, as when choosing one: in Groove, a drum from the groove's kit. The stage's
+    /// drums are always Tight's, as in Click.
     func preview(_ sound: SoundID, volume: Double = 1) {
         do {
-            try engine.trigger(mode == .groove ? kits.sounding.sound(for: sound) : sound, velocity: .hard, gain: Float(volume))
+            try engine.trigger(mode == .groove && stage == nil ? kits.sounding.sound(for: sound) : sound, velocity: .hard, gain: Float(volume))
         } catch {
             errorMessage = "The sound couldn't play: \(error.localizedDescription)"
         }
@@ -363,12 +384,19 @@ final class AppModel {
     func nextSong() { if let s = stage, s.hasNext { goToSong(s.index + 1) } }
     func previousSong() { if let s = stage, s.hasPrevious { goToSong(s.index - 1) } }
 
-    /// The current song's tempo, its beats with the accent and beat sounds, and no gap.
+    /// Chooses the stage's sound. Playing, it's heard from the next beat.
+    func setStageSound(_ sound: SoundID) {
+        chosenStageSound = sound
+        defaults.set(sound.rawValue, forKey: Self.stageSoundKey)
+        putSongOnEngine()
+    }
+
+    /// The current song's tempo, its beats in the stage's sound, and no gap.
     private func putSongOnEngine() {
         guard let song = stage?.song else { return }
         engine.setGap(Gap())
         engine.setTempo(Double(song.bpm))
-        engine.setPattern(song.pattern(accent: click.accent, beat: click.beat))
+        engine.setPattern(song.pattern(sound: stageSound))
     }
 
     // MARK: Lock screen

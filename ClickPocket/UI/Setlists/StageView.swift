@@ -67,7 +67,7 @@ struct StageView: View {
         var bottom: CGFloat { compact ? 8 : 12 }
         var play: CGFloat { compact ? 72 : 93 }
         /// Everything but the song list.
-        var fixed: CGFloat { FrameMetrics.rowHeight + name + tempo + unit + beats + next + gap + play + bottom }
+        var fixed: CGFloat { 2 * FrameMetrics.rowHeight + name + tempo + unit + beats + next + gap + play + bottom }
     }
 
     /// At Large and below: every row its own height, and the list takes what's left.
@@ -78,6 +78,7 @@ struct StageView: View {
             Unit(song: stage.song, compact: s.compact).frame(height: s.unit)
             BeatSegments(beats: stage.song.beats).frame(height: s.beats)
             NextUp(stage: stage, compact: s.compact).frame(height: s.next)
+            SoundRow().frame(height: FrameMetrics.rowHeight)
             SongList(stage: stage).frame(maxHeight: .infinity)
         }
     }
@@ -98,6 +99,7 @@ struct StageView: View {
                 BeatSegments(beats: stage.song.beats).frame(height: s.beats)
             }
             NextUp(stage: stage, compact: s.compact)
+            SoundRow()
             SongList(stage: stage, scrolls: false)
         }
     }
@@ -182,7 +184,7 @@ private struct Unit: View {
     }
 }
 
-/// One segment per beat of the count, beat 1 taller so the accent shows at rest. The beat playing is
+/// One segment per beat of the count, beat 1 taller so the start of the bar shows at rest. The beat playing is
 /// lit at once and fades out in 0.12 s; nothing is lit when stopped.
 private struct BeatSegments: View {
     @Environment(AppModel.self) private var model
@@ -229,6 +231,51 @@ private struct NextUp: View {
         }
         .padding(.horizontal, FrameMetrics.margin)
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// The stage's click sound, opening the list of every sound to choose another.
+private struct SoundRow: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var textSize
+    @State private var choosing = false
+
+    var body: some View {
+        let stacked = textSize.isAccessibilitySize
+        let words = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 12))
+        Button { choosing = true } label: {
+            HStack(spacing: 8) {
+                words {
+                    Text("Sound").foregroundStyle(Theme.dim).fixedSize()
+                    Text(model.stageSound.name).foregroundStyle(Theme.ivory)
+                        .lineLimit(stacked ? nil : 1)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: stacked ? .leading : .trailing)
+                }
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.dim)
+            }
+            .font(.ui(size: 16, relativeTo: .callout, .medium))
+            .padding(.horizontal, FrameMetrics.margin)
+            .frame(minHeight: FrameMetrics.rowHeight)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.quiet)
+        .overlay(alignment: .top) { Rectangle().fill(Theme.dim.opacity(0.28)).frame(height: 1) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Sound")
+        .accessibilityValue(model.stageSound.name.spoken)
+        .accessibilityHint("Opens the list of sounds")
+        .accessibilityAddTraits(.isButton)
+        .sheet(isPresented: $choosing) {
+            NavigationStack {
+                SoundList(selection: Binding(get: { model.stageSound }, set: { model.setStageSound($0) }),
+                          kit: .tight, kitFooter: "On stage, drums always come from the Tight kit.")
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { SheetButton("Done") { choosing = false } }
+                    }
+            }
+            .presentationDetents([.fraction(0.65), .large])
+        }
     }
 }
 

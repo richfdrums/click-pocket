@@ -45,17 +45,22 @@ final class SetlistTests {
     private let folder: URL
     private let audio = RecordingAudio()
     private let disk = Disk()
+    private let suite = "SetlistTests-\(UUID().uuidString)"
 
     init() {
         folder = FileManager.default.temporaryDirectory.appending(path: "SetlistTests-\(UUID().uuidString)", directoryHint: .isDirectory)
     }
 
-    deinit { try? FileManager.default.removeItem(at: folder) }
+    deinit {
+        try? FileManager.default.removeItem(at: folder)
+        UserDefaults.standard.removePersistentDomain(forName: suite)
+    }
 
     private var setlistsFile: URL { folder.appending(path: "setlists.json") }
     private func store() -> SetlistStore { SetlistStore(folder: folder, writer: disk.writer) }
     private func app(_ setlists: SetlistStore? = nil) -> AppModel {
-        AppModel(library: Library(folder: folder), setlists: setlists ?? store(), engine: audio)
+        AppModel(library: Library(folder: folder), setlists: setlists ?? store(), engine: audio,
+                 defaults: UserDefaults(suiteName: suite)!)
     }
 
     /// A setlist of three songs, the middle one in 3.
@@ -158,18 +163,37 @@ final class SetlistTests {
 
     // MARK: The song's click
 
-    @Test func aSongCountsItsBeatsWithTheUsersSounds() {
-        var click = BasicClick()
-        click.accent = ClickVoice(sound: .woodblockHigh, volume: 0.9)
-        click.beat = ClickVoice(sound: .woodblock, volume: 0.5)
-        click.setSubdivision(.two)
+    @Test func aSongCountsItsBeatsInOneSound() {
         for beats in Song.beatRange {
-            let p = Song(name: "S", bpm: 100, beats: beats).pattern(accent: click.accent, beat: click.beat)
+            let p = Song(name: "S", bpm: 100, beats: beats).pattern(sound: .cowbell)
             #expect(p.length == Double(beats) && p.barLength == Double(beats))
             #expect(p.events.map(\.offset) == (0..<beats).map(Double.init))
-            #expect(p.events.first?.sound == .woodblockHigh && p.events.first?.gain == 0.9)
-            #expect(p.events.dropFirst().allSatisfy { $0.sound == .woodblock && $0.gain == 0.5 })
+            #expect(p.events.allSatisfy { $0.sound == .cowbell && $0.gain == 1 })
         }
+    }
+
+    @Test func theStagesSoundIsItsOwnAndRemembered() throws {
+        let model = app()
+        model.update { $0.beat.sound = .beep }
+        let click = model.click
+        model.openStage(try threeSongs(model.setlists))
+        #expect(model.stageSound == .beep)
+        model.setStageSound(.cowbell)
+        #expect(audio.pattern?.events.map(\.sound) == Array(repeating: .cowbell, count: 4))
+        model.nextSong()
+        #expect(audio.pattern?.events.map(\.sound) == Array(repeating: .cowbell, count: 3))
+        #expect(model.click == click)
+        model.closeStage()
+        #expect(audio.pattern == click.pattern())
+        #expect(app().stageSound == .cowbell)
+    }
+
+    @Test func aSoundThatsGoneIsntSilentOnStage() {
+        let model = app()
+        model.setStageSound(.user("Gone/\(UUID().uuidString).wav"))
+        #expect(model.stageSound == .woodblock)
+        model.setStageSound(SoundID("no.such.sound"))
+        #expect(model.stageSound == .woodblock)
     }
 
     // MARK: The stage

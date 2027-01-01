@@ -69,10 +69,10 @@ const M = p => p.compact
   : { top: 44, name: 76, nfs: 28, nlh: 34, tempo: 120, tfs: 128, unit: 24, seg: 40, next: 56, count: 44, play: 93, up: 12, inset: 12 }
 const numStyle = (t, fs) => t === themes.synthwave ? `font-family:Orbitron;font-weight:700;font-size:${fs * .86}px` : `font-weight:600;font-size:${fs}px`
 const staged = [['Hold On', 96], ['Sweet Child O’ Mine', 125], ['Everybody Wants to Rule the World (extended)', 112, 3], ['Moon River', 88], ['Superstition', 100], ['Dreams', 120], ['Rolling in the Deep', 105], ['Valerie', 106], ['Mr. Brightside', 148], ['Take Me Out', 105], ['Seven Nation Army', 124], ['Dancing Queen', 101]]
-const stage = (id, label, { t = 'rosewood', p = 'l', set = staged, at = 2, name = 'Friday at the Rex', playing = true, lit = 1, voice = true, voiceOn = false, ax = false, offset = 0, total = set.length } = {}) => {
+const stage = (id, label, { t = 'rosewood', p = 'l', set = staged, at = 2, name = 'Friday at the Rex', playing = true, lit = 1, sound = 'Woodblock', ax = false, offset = 0, total = set.length } = {}) => {
   const P = phones[p], T = themes[t], m = M(P), cur = set[at], next = set[at + 1], n = cur[2] ?? 4
   const avail = P.h - P.top - P.bottom
-  const fixed = m.top + m.name + m.tempo + m.unit + m.seg + m.next + (voice ? m.count : 0) + m.up + m.play + m.inset
+  const fixed = m.top + m.name + m.tempo + m.unit + m.seg + m.next + m.count + m.up + m.play + m.inset
   const listH = avail - fixed
   const seg = Array.from({ length: n }, (_, i) => `<i class="sg${i === 0 ? ' a' : ''}${playing && i === lit ? ' lit' : ''}"></i>`).join('')
   const rows = set.map((s, i) => `<div class="row li srow${i === at ? ' cur' : ''}" style="height:44px"><span class="idx dim">${i + 1 + offset}</span><span class="trunc" style="flex:1">${s[0]}</span><span class="bpm">${s[1]}</span></div>`).join('')
@@ -84,7 +84,7 @@ const stage = (id, label, { t = 'rosewood', p = 'l', set = staged, at = 2, name 
     box(m.unit, `BPM${n !== 4 ? ` · ${n} beats` : ''}`, `text-align:center;color:var(--dim);font-size:${P.compact ? 15 : 17}px;font-weight:500;line-height:${m.unit}px`) +
     box(m.seg, `<div class="sgs">${seg}</div>`, 'padding:0 24px;display:flex;align-items:center') +
     box(m.next, next ? `<div class="dim" style="font-size:14px;font-weight:500;line-height:18px">Next</div><div class="row" style="justify-content:center;gap:10px;font-size:20px;font-weight:600"><span class="trunc">${next[0]}</span><span class="nowrap dim">${next[1]}</span></div>` : `<div class="dim" style="font-size:20px;font-weight:500;line-height:${m.next}px">Last song</div>`, 'text-align:center;padding:0 24px;display:flex;flex-direction:column;justify-content:center') +
-    (voice ? box(m.count, `<span class="dim" style="font-size:16px;font-weight:500">Count with</span><span class="wc${voiceOn ? '' : ' on'}">Click</span><span class="wc${voiceOn ? ' on' : ''}">Voice</span>`, 'display:flex;align-items:center;gap:20px;padding:0 24px;border-top:1px solid color-mix(in srgb,var(--dim) 28%,transparent)') : '') +
+    box(m.count, `<span class="dim">Sound</span><span style="margin-left:auto">${sound}</span><span class="dim">›</span>`, 'display:flex;align-items:center;gap:8px;font-size:16px;font-weight:500;padding:0 24px;border-top:1px solid color-mix(in srgb,var(--dim) 28%,transparent)') +
     `<div class="slist" style="height:${listH}px"><div style="transform:translateY(-${Math.max(0, Math.min(set.length * 44 - listH, (at + .5) * 44 - listH / 2))}px)">${rows}</div></div>` +
     box(m.up, '') +
     `<div class="row" style="height:${m.play}px;padding:0 8px;font-size:20px;font-weight:600"><span class="pn${prevOff ? ' off' : ''}">‹ Previous</span><span class="pc" style="width:${m.play}px;height:${m.play}px;font-size:${m.play * .36}px">${playing ? '■' : '▶'}</span><span class="pn${nextOff ? ' off' : ''}">Next ›</span></div>` + box(m.inset + P.bottom, '')
@@ -111,8 +111,8 @@ groups.reach = figure('library', '1. Library sheet: the new first row', library(
 groups.edit = figure('editor', '3. A setlist being edited', editor(L, R)) +
   figure('adding', '4. Adding a song: name, then BPM on the number pad', editor(L, R, { kbd: 291, list: [...songs, ['Take Me Out', 105]], draft: { name: 'Seven Nation Army', bpm: '124', focus: 'bpm' } }))
 groups.stage = stage('stage-l', '5. Stage, 393x852, playing', { at: 1 }) + stage('stage-s', '6. Stage, 375x667, playing, the longest kind of name, a song in 3', { p: 's', set: staged, at: 2 }) 
-groups.more = stage('stage-w', '7. Synthwave, stopped, song 30 of 30 (Next dimmed, Voice chosen)', { t: 'synthwave', set: Array.from({ length: 6 }, (_, i) => [['Valerie', 106], ['Dancing Queen', 101], ['Superstition', 100], ['Dreams', 120], ['Take Me Out', 105], ['Encore: Hold On', 300]][i]), at: 5, playing: false, voiceOn: true, offset: 24, total: 30 }) +
-  stage('stage-m', '8. Midnight, before Click or Voice ships: the list takes its row', { t: 'midnight', at: 0, voice: false, lit: 0 }) +
+groups.more = stage('stage-w', '7. Synthwave, stopped, song 30 of 30 (Next dimmed)', { t: 'synthwave', set: Array.from({ length: 6 }, (_, i) => [['Valerie', 106], ['Dancing Queen', 101], ['Superstition', 100], ['Dreams', 120], ['Take Me Out', 105], ['Encore: Hold On', 300]][i]), at: 5, playing: false, sound: 'Cowbell', offset: 24, total: 30 }) +
+  stage('stage-m', '8. Midnight, stage playing song 1', { t: 'midnight', at: 0, lit: 0 }) +
   stageAX('stage-ax', '9. Stage, 375x667, largest accessibility size (the rest scrolls below; Done and the transport stay)')
 groups.cases = editor(S, N, { list: [], title: 'Sunday jam' }).replace(/^/, '') && figure('empty', '10. 0 songs: Stage dimmed (Midnight, 375)', editor(S, N, { list: [], title: 'Sunday jam' })) +
   figure('unsaved', '11. A save failed: the row stays until a save works (375)', editor(S, R, { err: true, list: songs.slice(0, 5), draft: {} })) +

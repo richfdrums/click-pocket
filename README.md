@@ -56,10 +56,11 @@ app (`presets.json`), so you can back them up or copy them to another device.
 tap the tempo in), tap a song to change it, and use **Edit** to reorder or remove them.
 
 **Stage** opens a black screen at song 1, stopped, with the tempo big and the beat lit. **Play** counts the song
-in; **Next**, **Previous** or a tap on the list starts that song on beat 1 at its own tempo if the click is playing,
-and stays stopped if it isn't. Beat 1 uses your accent sound and the other beats your beat sound. **Done** stops the
-click. The click's own setup is the same as before, and the screen stays on. Setlists are kept in
-`setlists.json` beside `presets.json`.
+in; **Next**, **Previous** or a tap on the list starts that song on beat 1 at its own tempo if the click is
+playing, and stays stopped if it isn't. **Sound** chooses the click's sound, your own samples included: one for
+all setlists, the same on every beat, apart from the main screen's. **Done** stops the click. The click's own
+setup is the same as before, and the screen stays on. Setlists are kept in `setlists.json` beside
+`presets.json`.
 
 ## Importing from Stem Studio
 
