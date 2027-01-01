@@ -31,6 +31,22 @@ final class AppModel {
     let library: Library
     /// The preset the setup in use was loaded from or saved as.
     private(set) var presetID: UUID?
+    /// Saved setlists.
+    let setlists: SetlistStore
+
+    /// The stage: a setlist's songs, stepped through with the click playing the current one. While it's
+    /// open the engine plays the song's tempo and count, and the setup above is left alone: it isn't
+    /// read from the engine, saved or changed, and is put back on the engine when the stage closes.
+    struct Stage: Equatable {
+        var name: String
+        var songs: [Song]
+        var index = 0
+
+        var song: Song { songs[index] }
+        var hasPrevious: Bool { index > 0 }
+        var hasNext: Bool { index + 1 < songs.count }
+    }
+    private(set) var stage: Stage?
 
     @ObservationIgnored private let engine: any AudioPlaying
     @ObservationIgnored private let kits = KitSwitch(.tight)
@@ -39,10 +55,11 @@ final class AppModel {
     @ObservationIgnored private var saveTask: Task<Void, Never>?
 
     /// Tests pass their own library and audio.
-    init(library: Library? = nil, engine: (any AudioPlaying)? = nil) {
+    init(library: Library? = nil, setlists: SetlistStore? = nil, engine: (any AudioPlaying)? = nil) {
         let library = library ?? Library()
         let engine = engine ?? ClickEngine()
         self.library = library
+        self.setlists = setlists ?? SetlistStore()
         self.engine = engine
         if let current = library.loadCurrent() {
             let s = current.setup
@@ -101,7 +118,7 @@ final class AppModel {
         let sounds = Set(groove.sounds(in: kit) + groove.kitPreview(in: kit).map(\.sound))
         let missing = engine.unloaded(Array(sounds))
         kits.follow(kit, sounds: sounds, load: missing.isEmpty ? nil : { [engine] in await engine.load(missing) }) { [weak self] in
-            guard let self, self.mode == .groove else { return }
+            guard let self, self.mode == .groove, self.stage == nil else { return }
             self.engine.setPattern(self.activePattern)
         }
     }
@@ -111,7 +128,7 @@ final class AppModel {
         previewTask?.cancel()
         mode = new
         if new == .click { isRecording = false }
-        engine.setPattern(activePattern)
+        if stage == nil { engine.setPattern(activePattern) }
         changed()
     }
 
@@ -119,7 +136,7 @@ final class AppModel {
         let clamped = min(max(value, Self.tempoRange.lowerBound), Self.tempoRange.upperBound)
         guard clamped != bpm else { return }
         bpm = clamped
-        engine.setTempo(Double(clamped))
+        if stage == nil { engine.setTempo(Double(clamped)) }
         changed()
     }
 
@@ -134,7 +151,7 @@ final class AppModel {
         change(&new)
         guard new != click else { return }
         click = new
-        if mode == .click { engine.setPattern(new.pattern()) }
+        if mode == .click, stage == nil { engine.setPattern(new.pattern()) }
         changed()
     }
 
@@ -144,7 +161,7 @@ final class AppModel {
         guard new != groove else { return }
         groove = new
         followKit()
-        if mode == .groove { engine.setPattern(activePattern) }
+        if mode == .groove, stage == nil { engine.setPattern(activePattern) }
         changed()
     }
 
@@ -156,7 +173,7 @@ final class AppModel {
     func setGap(_ new: Gap) {
         guard new != gap else { return }
         gap = new
-        engine.setGap(new)
+        if stage == nil { engine.setGap(new) }
         changed()
     }
 
@@ -216,12 +233,19 @@ final class AppModel {
         click = s.click
         groove = s.groove
         followKit()
-        engine.setPattern(activePattern)
+        if stage == nil { engine.setPattern(activePattern) }
         if s.bpm != bpm {
             bpm = s.bpm
-            engine.setTempo(Double(bpm))
+            if stage == nil { engine.setTempo(Double(bpm)) }
         }
         gap = s.gap
+        if stage == nil { engine.setGap(gap) }
+    }
+
+    /// The tempo, pattern and gap of the setup, on the engine.
+    private func putMainSetupOnEngine() {
+        engine.setTempo(Double(bpm))
+        engine.setPattern(activePattern)
         engine.setGap(gap)
     }
 
@@ -295,6 +319,58 @@ final class AppModel {
     /// See `ClickEngine.currentPosition()`.
     func currentPosition() -> PlayPosition? { engine.currentPosition() }
 
+    // MARK: Stage
+
+    /// Opens the stage on a setlist's first song, stopped. Whatever was playing stops. Nothing happens
+    /// for a setlist with no songs.
+    func openStage(_ setlist: Setlist) {
+        guard stage == nil, !setlist.songs.isEmpty else { return }
+        previewTask?.cancel()
+        if isPlaying { stop() }
+        stage = Stage(name: setlist.name, songs: setlist.songs)
+        putSongOnEngine()
+        updateNowPlaying()
+    }
+
+    /// Stops the click and puts the setup back on the engine. The setup itself was never changed.
+    func closeStage() {
+        guard stage != nil else { return }
+        if isPlaying { stop() }
+        stage = nil
+        putMainSetupOnEngine()
+        updateNowPlaying()
+    }
+
+    /// Goes to song `index` (0-based). Playing, it starts on beat 1 at its tempo at once; stopped, it
+    /// stays stopped. Out of range does nothing.
+    func goToSong(_ index: Int) {
+        guard var current = stage, current.songs.indices.contains(index) else { return }
+        current.index = index
+        stage = current
+        putSongOnEngine()
+        if isPlaying {
+            // From the top of its bar: the same start as Play, with the engine already holding the
+            // song's tempo and pattern.
+            do { try engine.start() } catch {
+                engine.stop()
+                isPlaying = false
+                errorMessage = "The click couldn't start: \(error.localizedDescription)"
+            }
+        }
+        updateNowPlaying()
+    }
+
+    func nextSong() { if let s = stage, s.hasNext { goToSong(s.index + 1) } }
+    func previousSong() { if let s = stage, s.hasPrevious { goToSong(s.index - 1) } }
+
+    /// The current song's tempo, its beats with the accent and beat sounds, and no gap.
+    private func putSongOnEngine() {
+        guard let song = stage?.song else { return }
+        engine.setGap(Gap())
+        engine.setTempo(Double(song.bpm))
+        engine.setPattern(song.pattern(accent: click.accent, beat: click.beat))
+    }
+
     // MARK: Lock screen
 
     private func setUpRemoteCommands() {
@@ -314,9 +390,11 @@ final class AppModel {
     }
 
     private func updateNowPlaying() {
+        let (title, artist) = stage.map { ($0.song.name, "\($0.song.bpm) BPM · \($0.name)") }
+            ?? ("ClickPocket", "\(bpm) BPM · \(meter) · \(mode.title)")
         MPNowPlayingInfoCenter.default().nowPlayingInfo = [
-            MPMediaItemPropertyTitle: "ClickPocket",
-            MPMediaItemPropertyArtist: "\(bpm) BPM · \(meter) · \(mode.title)",
+            MPMediaItemPropertyTitle: title,
+            MPMediaItemPropertyArtist: artist,
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
         ]
     }
