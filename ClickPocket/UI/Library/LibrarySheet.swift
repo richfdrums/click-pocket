@@ -176,13 +176,6 @@ struct LibrarySheet: View {
             .fullScreenCover(isPresented: Binding(get: { model.stage != nil }, set: { if !$0 { model.closeStage() } })) {
                 StageView()
             }
-            .alert("Couldn't save", isPresented: Binding(get: { model.setlists.saveFailure.map { !$0.acknowledged } ?? false },
-                                                         set: { if !$0 { model.setlists.acknowledgeFailure() } })) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                let failure = model.setlists.saveFailure
-                Text("Your changes to \(failure?.name ?? "your setlists") couldn't be saved (\(failure?.reason ?? "")). They're on screen, but not kept.")
-            }
             .confirmationDialog("Delete \(deleting?.name ?? "")?",
                                 isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                                 titleVisibility: .visible) {
@@ -192,6 +185,14 @@ struct LibrarySheet: View {
             } message: {
                 Text("This can't be undone.")
             }
+        }
+        // On the stack, not the library's list: the setlist screens pushed over the list would hide it.
+        .alert("Couldn't save", isPresented: Binding(get: { model.setlists.saveFailure.map { !$0.acknowledged } ?? false },
+                                                     set: { if !$0 { model.setlists.acknowledgeFailure() } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            let failure = model.setlists.saveFailure
+            Text("Your changes to \(failure?.name ?? "your setlists") couldn't be saved (\(failure?.reason ?? "")). They're on screen, but not kept.")
         }
     }
 
