@@ -13,7 +13,7 @@ final class AppModel {
         var title: String { self == .click ? "Click" : "Groove" }
     }
 
-    static let tempoRange = 20...300
+    nonisolated static let tempoRange = 20...300
 
     private(set) var mode = Mode.click
     private(set) var bpm = 100

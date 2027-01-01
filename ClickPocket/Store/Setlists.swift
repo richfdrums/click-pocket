@@ -54,7 +54,7 @@ struct SaveFailure: Equatable {
 @MainActor
 @Observable
 final class SetlistStore {
-    static let version = 1
+    nonisolated static let version = 1
 
     private struct File: Codable {
         var version = SetlistStore.version
