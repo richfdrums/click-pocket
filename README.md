@@ -39,23 +39,38 @@ install it from Xcode, choosing the iPad as the run destination.
 
 ## Library
 
-The row under **Click** and **Groove** at the top opens the library. **Save as a new preset** saves everything about
-the click in use: the mode, tempo, time signature, accents, subdivision and swing, the groove
-and its pads' sounds, and the gap click. Tap a preset to switch to it; if the click is playing
-it carries on, with the new pattern from the next bar. That row shows the name of the preset in
-use, with **edited** when it has changed; **Save** in the library writes the changes to it. Touch
-and hold a preset to rename, duplicate or delete it, or swipe it to rename or delete it.
+The row under **Click** and **Groove** at the top opens the library, which has two tabs:
+**Presets** and **Setlists**. It opens on the one you used last. In Presets, **+ › Save as a new
+preset** saves everything about the click in use: the mode, tempo, time signature, accents,
+subdivision and swing, the groove and its pads' sounds, and the gap click. Tap a preset to
+switch to it; if the click is playing it carries on, with the new pattern from the next bar. The
+row on the main screen shows the name of the preset in use, with **edited** when it has changed;
+**Save** beside it in the library writes the changes to it. Touch and hold a preset to rename,
+duplicate or delete it, or swipe it to rename or delete it.
 
 The app always opens as you left it. Presets are kept in **ClickPocket › Library** in the Files
 app (`presets.json`), so you can back them up or copy them to another device.
+
+## Setlists
+
+The library's **Setlists** tab holds the songs of a gig, in order. A song is a name, a tempo (20 to 300) and a count of
+2 to 8 beats. It belongs to its setlist and is not a preset. Tap a setlist to add songs (type a name and tempo, or
+tap the tempo in), tap a song to change it, and use **Edit** to reorder or remove them.
+
+**Stage** opens a black screen at song 1, stopped, with the tempo big and the beat lit. **Play** counts the song
+in; **Next**, **Previous** or a tap on the list starts that song on beat 1 at its own tempo if the click is
+playing, and stays stopped if it isn't. **Sound** chooses the click's sound, your own samples included: one for
+all setlists, the same on every beat, apart from the main screen's. **Done** stops the click. The click's own
+setup is the same as before, and the screen stays on. Setlists are kept in `setlists.json` beside
+`presets.json`.
 
 ## Importing from Stem Studio
 
 Stem Studio isn't public yet, so this feature is off unless you turn it on. Add
 `CLICKPOCKET_STEM_STUDIO = YES` to your `Local.xcconfig` and build again. Without it, the import
-isn't part of the app, and the library has no **Import a song** section.
+isn't part of the app, and the library's **+** has no **Import a song**.
 
-In the library, **Import a song** brings a song in from Stem Studio as a new preset, in its
+In the library's Presets tab, **+ › Import a song** brings a song in from Stem Studio as a new preset, in its
 tempo and time signature:
 
 - **From Stem Studio on the network:** with Stem Studio running on a computer on the same Wi-Fi,

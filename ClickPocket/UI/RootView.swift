@@ -7,8 +7,8 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    // A `-sheet library` (or sounds, theme or settings) launch argument opens it (for screenshots).
-    @State private var sheet = UserDefaults.standard.string(forKey: "sheet").flatMap(Sheet.init)
+    // A `-sheet library` (or setlists, sounds, theme or settings) launch argument opens it (for screenshots).
+    @State private var sheet = UserDefaults.standard.string(forKey: "sheet").flatMap { $0 == "setlists" ? .library : Sheet(rawValue: $0) }
     // A `-surface pads` launch argument opens the groove on the pads (for screenshots).
     @State private var surface = GrooveView.Surface(rawValue: UserDefaults.standard.string(forKey: "surface")?.capitalized ?? "") ?? .steps
     @State private var showFullScreen = false
