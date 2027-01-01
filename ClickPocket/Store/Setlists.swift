@@ -14,7 +14,21 @@ struct Song: Codable, Identifiable, Equatable {
 
     /// A plain click for the stage: beat 1 in the accent sound, the others in the beat sound, each at
     /// its volume. No subdivision, and no gap click (the stage turns that off).
-    func pattern(accent: ClickVoice, beat: ClickVoice) -> Pattern {
+    ///
+    /// With a voice's `words` it counts instead: each beat is its word ("one", "two", ...), all at the
+    /// beat's volume, with no accent on "one". A word is started ahead of its beat by how long it takes
+    /// to be heard to start (`CountWords`), so that moment falls on the beat; "one" can't start before
+    /// Play, so it starts on beat 1. The words cut each other off, in a choke group of their own.
+    func pattern(accent: ClickVoice, beat: ClickVoice, words: CountWordSet? = nil) -> Pattern {
+        if let words, words.words.count >= beats {
+            let events = (0..<beats).map { i -> Pattern.Event in
+                let word = words.words[i]
+                let lead = min(word.heardAt * Double(bpm) / 60, CountWords.mostLead)
+                return Pattern.Event(offset: max(0, Double(i) - lead), sound: word.sound, gain: Float(beat.volume),
+                                     choke: CountWords.chokeGroup)
+            }
+            return Pattern(length: Double(beats), events: events)
+        }
         let events = (0..<beats).map { i -> Pattern.Event in
             let voice = i == 0 ? accent : beat
             return Pattern.Event(offset: Double(i), sound: voice.sound, gain: Float(voice.volume))

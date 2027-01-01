@@ -67,7 +67,7 @@ struct StageView: View {
         var bottom: CGFloat { compact ? 8 : 12 }
         var play: CGFloat { compact ? 72 : 93 }
         /// Everything but the song list.
-        var fixed: CGFloat { FrameMetrics.rowHeight + name + tempo + unit + beats + next + gap + play + bottom }
+        var fixed: CGFloat { 2 * FrameMetrics.rowHeight + name + tempo + unit + beats + next + gap + play + bottom }
     }
 
     /// At Large and below: every row its own height, and the list takes what's left.
@@ -78,6 +78,7 @@ struct StageView: View {
             Unit(song: stage.song, compact: s.compact).frame(height: s.unit)
             BeatSegments(beats: stage.song.beats).frame(height: s.beats)
             NextUp(stage: stage, compact: s.compact).frame(height: s.next)
+            CountWithRow(fits: true).frame(height: FrameMetrics.rowHeight)
             SongList(stage: stage).frame(maxHeight: .infinity)
         }
     }
@@ -98,6 +99,7 @@ struct StageView: View {
                 BeatSegments(beats: stage.song.beats).frame(height: s.beats)
             }
             NextUp(stage: stage, compact: s.compact)
+            CountWithRow(fits: false)
             SongList(stage: stage, scrolls: false)
         }
     }
@@ -229,6 +231,101 @@ private struct NextUp: View {
         }
         .padding(.horizontal, FrameMetrics.margin)
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// "Count with" Click or Voice, the stage's one choice for the whole app. With Voice chosen, the voice's name
+/// is at the right end, dim, with a chevron, and opens the Voice sheet.
+///
+/// In the fixed frame (`fits`) it is one line, 44 tall, and the name gives way. Where everything scrolls it
+/// is stacked when the line doesn't fit, or at accessibility sizes: the words one to a line.
+private struct CountWithRow: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var textSize
+    @State private var choosing = false
+    let fits: Bool
+
+    var body: some View {
+        Group {
+            if fits {
+                line
+            } else if textSize.isAccessibilitySize {
+                stacked
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    line
+                    stacked
+                }
+            }
+        }
+        .padding(.horizontal, FrameMetrics.margin)
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .top) { Rectangle().fill(Theme.dim.opacity(0.28)).frame(height: 1) }
+        .sheet(isPresented: $choosing) { VoiceSheet().presentationDetents([.medium, .large]) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Count with")
+    }
+
+    private var label: some View {
+        Text("Count with").font(.ui(size: 16, relativeTo: .callout, .medium)).foregroundStyle(Theme.dim)
+            .lineLimit(1)
+            .accessibilityHidden(true)
+    }
+
+    private var click: some View {
+        WordButton(text: "Click", on: model.countWith == .click, size: 18, style: .headline, alignment: .leading) {
+            model.setCountWith(.click)
+        }
+    }
+
+    private var voice: some View {
+        WordButton(text: "Voice", on: model.countWith == .voice, size: 18, style: .headline, alignment: .leading) {
+            model.setCountWith(.voice)
+        }
+        .disabled(model.countVoice == nil)
+    }
+
+    private var line: some View {
+        HStack(spacing: 16) {
+            label.fixedSize()
+            click
+            voice
+            Spacer(minLength: 8)
+            if model.countWith == .voice { voiceName }
+        }
+        .lineLimit(1)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            label.frame(minHeight: FrameMetrics.rowHeight, alignment: .leading)
+            click
+            voice
+            if model.countWith == .voice { voiceName }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The voice in use, or what is happening to it, with a chevron: it opens the Voice sheet.
+    private var voiceName: some View {
+        let voice = model.countVoice
+        let status = voice.map { model.voices.status(of: $0) } ?? .missing
+        return Button { choosing = true } label: {
+            HStack(spacing: 4) {
+                Text(status.words(voice?.name ?? "")).font(.ui(size: 16, relativeTo: .callout, .medium))
+                    .foregroundStyle(Theme.dim)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.dim)
+            }
+            .frame(minHeight: FrameMetrics.rowHeight)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.quiet)
+        .accessibilityLabel("Voice, \(voice?.name ?? "none")")
+        .accessibilityValue(status.spoken)
+        .accessibilityHint("Opens the list of voices")
     }
 }
 

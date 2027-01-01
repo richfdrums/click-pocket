@@ -48,19 +48,40 @@ final class AppModel {
     }
     private(set) var stage: Stage?
 
+    /// What the stage counts with: the click, or a voice saying "one, two, three ...". One choice for the
+    /// whole app, remembered on this device; the click at first.
+    enum CountWith: String, CaseIterable {
+        case click, voice
+    }
+    private(set) var countWith = CountWith.click
+    /// The voice chosen, as remembered. It may not be on this phone (`countVoice` says which is used).
+    private(set) var voiceID: String?
+
     @ObservationIgnored private let engine: any AudioPlaying
     @ObservationIgnored private let kits = KitSwitch(.tight)
     @ObservationIgnored private var previewTask: Task<Void, Never>?
     @ObservationIgnored private var taps = TapTempo()
     @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var madeVoices: CountVoices?
+    @ObservationIgnored private var wordsTask: Task<Void, Never>?
+
+    static let countWithKey = "stage.countWith"
+    static let voiceKey = "stage.voice"
 
     /// Tests pass their own library and audio.
-    init(library: Library? = nil, setlists: SetlistStore? = nil, engine: (any AudioPlaying)? = nil) {
+    init(library: Library? = nil, setlists: SetlistStore? = nil, engine: (any AudioPlaying)? = nil,
+         voices: CountVoices? = nil, defaults: UserDefaults = .standard) {
         let library = library ?? Library()
         let engine = engine ?? ClickEngine()
         self.library = library
         self.setlists = setlists ?? SetlistStore()
         self.engine = engine
+        self.defaults = defaults
+        madeVoices = voices
+        countWith = defaults.string(forKey: Self.countWithKey).flatMap(CountWith.init) ?? .click
+        voiceID = defaults.string(forKey: Self.voiceKey)
+        CountVoice.warmUp()
         if let current = library.loadCurrent() {
             let s = current.setup
             mode = s.mode
@@ -329,12 +350,15 @@ final class AppModel {
         if isPlaying { stop() }
         stage = Stage(name: setlist.name, songs: setlist.songs)
         putSongOnEngine()
+        prepareWords()
         updateNowPlaying()
     }
 
     /// Stops the click and puts the setup back on the engine. The setup itself was never changed.
     func closeStage() {
         guard stage != nil else { return }
+        previewTask?.cancel()
+        wordsTask?.cancel()
         if isPlaying { stop() }
         stage = nil
         putMainSetupOnEngine()
@@ -345,6 +369,7 @@ final class AppModel {
     /// stays stopped. Out of range does nothing.
     func goToSong(_ index: Int) {
         guard var current = stage, current.songs.indices.contains(index) else { return }
+        previewTask?.cancel()
         current.index = index
         stage = current
         putSongOnEngine()
@@ -363,12 +388,96 @@ final class AppModel {
     func nextSong() { if let s = stage, s.hasNext { goToSong(s.index + 1) } }
     func previousSong() { if let s = stage, s.hasPrevious { goToSong(s.index - 1) } }
 
-    /// The current song's tempo, its beats with the accent and beat sounds, and no gap.
+    /// The current song's tempo, and its count: the voice's words if the stage counts with a voice and its
+    /// words are ready, else the beats with the accent and beat sounds. Never silent: until the words
+    /// are ready the click plays, and it's swapped for them (`prepareWords`) from the next beat. No gap.
     private func putSongOnEngine() {
         guard let song = stage?.song else { return }
         engine.setGap(Gap())
         engine.setTempo(Double(song.bpm))
-        engine.setPattern(song.pattern(accent: click.accent, beat: click.beat))
+        engine.setPattern(song.pattern(accent: click.accent, beat: click.beat, words: readyWords))
+    }
+
+    // MARK: Count with
+
+    /// The voice that counts: the one chosen if this phone has it, else the first it has (TyLean's).
+    /// Nil if it has none.
+    var countVoice: CountVoice? {
+        voices.available.first { $0.id == voiceID } ?? voices.available.first
+    }
+
+    /// The voices, and their words.
+    var voices: CountVoices {
+        if madeVoices == nil { madeVoices = CountVoices() }
+        return madeVoices!
+    }
+
+    /// The words to count with now, if the stage counts with a voice and they are made.
+    private var readyWords: CountWordSet? {
+        guard countWith == .voice, let voice = countVoice else { return nil }
+        return voices.words(for: voice)
+    }
+
+    func setCountWith(_ new: CountWith) {
+        guard new != countWith else { return }
+        countWith = new
+        defaults.set(new.rawValue, forKey: Self.countWithKey)
+        previewTask?.cancel()
+        if stage != nil { putSongOnEngine() }
+        prepareWords()
+    }
+
+    /// Chooses a voice. Stopped, it says "one two three four" at the song's tempo, once its words are
+    /// ready; playing, the change is heard from the next beat, with no preview.
+    func chooseVoice(_ voice: CountVoice) {
+        voiceID = voice.id
+        defaults.set(voice.id, forKey: Self.voiceKey)
+        previewTask?.cancel()
+        if stage != nil { putSongOnEngine() }
+        prepareWords(preview: !isPlaying)
+    }
+
+    /// Makes the words of the voice in use, away from the main thread, when the stage counts with a voice.
+    /// Starting, Next and Previous don't wait for it: until the words are ready the click is on the engine,
+    /// and when they are, the song's pattern is put back with them.
+    private func prepareWords(preview: Bool = false) {
+        guard stage != nil, countWith == .voice, let voice = countVoice else { return }
+        wordsTask?.cancel()
+        wordsTask = Task { [weak self] in
+            guard let self, await self.voices.prepare(voice), let words = self.voices.words(for: voice) else { return }
+            await self.engine.load(words.sounds)
+            guard !Task.isCancelled, self.stage != nil, self.countWith == .voice, self.countVoice?.id == voice.id else { return }
+            self.putSongOnEngine()
+            if preview, !self.isPlaying { self.previewCount(words) }
+        }
+    }
+
+    /// "One two three four" at the current song's tempo, as the count plays it: each word ahead of its beat
+    /// by how long it takes to be heard. Any other play, Next or a voice change cancels it.
+    private func previewCount(_ words: CountWordSet) {
+        guard let song = stage?.song else { return }
+        previewTask?.cancel()
+        let volume = Float(click.beat.volume)
+        previewTask = Task { [weak self] in
+            let beat = 60 / Double(song.bpm)
+            let clock = ContinuousClock()
+            var start: ContinuousClock.Instant?
+            for (i, word) in words.words.prefix(4).enumerated() {
+                if let start {
+                    // Beat 1 is where the first word was heard to start.
+                    let due = start + .seconds(Double(i) * beat + words.words[0].heardAt - min(word.heardAt, beat * CountWords.mostLead))
+                    if due > clock.now { try? await clock.sleep(until: due) }
+                }
+                guard !Task.isCancelled, let self, !self.isPlaying, self.stage != nil else { return }
+                do {
+                    try self.engine.trigger(word.sound, velocity: nil, gain: volume, choke: CountWords.chokeGroup)
+                } catch {
+                    self.errorMessage = "The voice couldn't play: \(error.localizedDescription)"
+                    return
+                }
+                if start == nil { start = clock.now }
+            }
+        }
     }
 
     // MARK: Lock screen

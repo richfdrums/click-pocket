@@ -49,7 +49,7 @@ struct SoundCredit: Identifiable {
 struct SoundCredits: View {
     var body: some View {
         List {
-            ForEach(SoundCredit.shipped) { credit in
+            ForEach(SoundCredit.shipped + CountVoice.shippedCredits) { credit in
                 Section {
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(credit.lines, id: \.self) { Text($0) }

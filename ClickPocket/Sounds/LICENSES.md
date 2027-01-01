@@ -19,5 +19,22 @@ The rest is made in code, with no samples: the click sounds (`Synth.swift`), the
 the 808 clap (`Synth808.swift`), and the old electronic sounds the 808 ones replaced
 (`Synth.swift`), which grooves saved earlier still play.
 
+## Count voices
+
+The setlist stage can count a song in with a voice instead of the click (`Voices/`, not in the sound lists).
+
+| Voice | License | Source |
+|---|---|---|
+| **TyLean**: "Counting_1_to_10", by TyLean Tuijl | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [freesound.org/people/TyLean/sounds/390514](https://freesound.org/people/TyLean/sounds/390514/) |
+
+Credit: TyLean Tuijl. The recording is changed for ClickPocket: `tools/make_voice.py` cuts "one" to "eight" out of it,
+each as its own mono 48 kHz file with a short fade at both ends and one gain for all eight, and the app trims the
+silence around each word and levels the eight words to one loudness when it loads them (`CountWords.swift`).
+The files in `Voices/` were cut from the preview MP3 that Freesound serves without a login; cut the original WAV
+the same way with `python3 -I tools/make_voice.py Counting_1_to_10.wav` to replace them.
+
+**Samantha** is Apple's voice, and none of her audio is in the app or this repo. The phone makes the eight words when
+the voice is chosen (`AVSpeechSynthesizer.write`), keeps them in memory, and lists her only if the phone has her.
+
 Your own samples (imported in the app or copied in with the Files app) stay on your phone, in
 the app's Documents folder. They are never part of this repo, so paid packs are fine to use.

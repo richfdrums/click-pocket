@@ -100,6 +100,8 @@ struct SoundInfo: Identifiable, Sendable {
         case clap808
         /// Velocity layers, soft to hard, each with takes the engine plays in turn.
         case files([[URL]])
+        /// Mono samples already decoded, at `rate`: a count voice's words (CountWords.swift).
+        case samples([Float], rate: Double)
     }
 
     let id: SoundID

@@ -38,7 +38,7 @@ final class SoundBank: @unchecked Sendable {
     private var loaded: [SoundID: [Layer]] = [:]
     private let source: (SoundID) -> SoundInfo.Source?
 
-    init(sampleRate: Double, source: @escaping (SoundID) -> SoundInfo.Source? = { SoundCatalog.info($0)?.source }) {
+    init(sampleRate: Double, source: @escaping (SoundID) -> SoundInfo.Source? = SoundBank.catalogSource) {
         self.sampleRate = sampleRate
         self.source = source
         table = .allocate(capacity: Self.capacity)
@@ -51,6 +51,11 @@ final class SoundBank: @unchecked Sendable {
         for i in 1..<used { UnsafeMutableBufferPointer(mutating: table[i]).deallocate() }
         table.deallocate()
         turns.deallocate()
+    }
+
+    /// Where a sound comes from: the catalog, or else a count voice's words, which no list offers.
+    static func catalogSource(_ id: SoundID) -> SoundInfo.Source? {
+        SoundCatalog.info(id)?.source ?? CountWordTable.shared.source(id)
     }
 
     /// The slot and gain for `sound` at `velocity`, loading the sound if it isn't yet. With no
@@ -101,7 +106,38 @@ final class SoundBank: @unchecked Sendable {
         case .files(let layers):
             let decoded = layers.map { takes in takes.compactMap { decode($0, sampleRate: sampleRate) } }
             return decoded.contains(where: \.isEmpty) ? [] : decoded
+        case .samples(let samples, let rate):
+            guard let converted = resample(samples, from: rate, to: sampleRate) else { return [] }
+            return [[converted]]
         }
+    }
+
+    /// Mono samples at another rate. Safe on any thread.
+    static func resample(_ samples: [Float], from: Double, to: Double) -> [Float]? {
+        guard !samples.isEmpty else { return nil }
+        if from == to { return samples }
+        guard let inFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: from, channels: 1, interleaved: false),
+              let outFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: to, channels: 1, interleaved: false),
+              let input = AVAudioPCMBuffer(pcmFormat: inFormat, frameCapacity: AVAudioFrameCount(samples.count)),
+              let converter = AVAudioConverter(from: inFormat, to: outFormat),
+              let output = AVAudioPCMBuffer(pcmFormat: outFormat,
+                                            frameCapacity: AVAudioFrameCount(Double(samples.count) * to / from) + 4096)
+        else { return nil }
+        input.frameLength = AVAudioFrameCount(samples.count)
+        samples.withUnsafeBufferPointer { input.floatChannelData![0].update(from: $0.baseAddress!, count: samples.count) }
+        var fed = false
+        var error: NSError?
+        let status = converter.convert(to: output, error: &error) { _, inputStatus in
+            if fed {
+                inputStatus.pointee = .endOfStream
+                return nil
+            }
+            fed = true
+            inputStatus.pointee = .haveData
+            return input
+        }
+        guard status != .error, let data = output.floatChannelData, output.frameLength > 0 else { return nil }
+        return Array(UnsafeBufferPointer(start: data[0], count: Int(output.frameLength)))
     }
 
     /// Puts a decoded sound in the bank, unless it's there already.
