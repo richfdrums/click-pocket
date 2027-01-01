@@ -5,8 +5,8 @@ Its main feature is a groove pad: a small drum machine whose only job is to be a
 musical click to practice with. When you only want a plain click, it gives you a plain click.
 
 It is a personal tool. It is not for the App Store and has no monetization. The repo is private.
-Bandmates build from source, as they do with Stem Studio. It is used in the practice room and is not
-meant for live use.
+Bandmates build from source, as they do with Stem Studio. It is used in the practice room, and on stage
+through setlists, to count songs in.
 
 ## Decisions so far
 
@@ -41,9 +41,12 @@ meant for live use.
 - Groove pad: grid, live recording, velocity, 1–2 bars, sample kit
 - Library of saved presets
 - .stemstudio import, from the network and from Files
+- Setlists: a gig's songs in order, each with a tempo and a count of beats, and a stage screen to step through them
+  (`docs/setlists/spec.md`). A song lives in its setlist and is not a preset. The stage plays its own tempo and count
+  through the same engine and leaves the main setup alone. Saved in `Library/setlists.json`. Saying the count aloud
+  (Click or Voice) is the next step.
 
 **P2: later**
-- Setlists, built as ordered lists of library items, with a "next song" button
 - Random-dropout trainer: how often it drops out, and an option to keep beat 1 as an anchor
 - Apple Watch haptic pulse
 - iPad pass (backlogged milestone 8, below)

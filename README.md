@@ -49,6 +49,18 @@ and hold a preset to rename, duplicate or delete it, or swipe it to rename or de
 The app always opens as you left it. Presets are kept in **ClickPocket › Library** in the Files
 app (`presets.json`), so you can back them up or copy them to another device.
 
+## Setlists
+
+**Library › Setlists** holds the songs of a gig, in order. A song is a name, a tempo (20 to 300) and a count of
+2 to 8 beats. It belongs to its setlist and is not a preset. Tap a setlist to add songs (type a name and tempo, or
+tap the tempo in), tap a song to change it, and use **Edit** to reorder or remove them.
+
+**Stage** opens a black screen at song 1, stopped, with the tempo big and the beat lit. **Play** counts the song
+in; **Next**, **Previous** or a tap on the list starts that song on beat 1 at its own tempo if the click is playing,
+and stays stopped if it isn't. Beat 1 uses your accent sound and the other beats your beat sound. **Done** stops the
+click. The click's own setup is the same as before, and the screen stays on. Setlists are kept in
+`setlists.json` beside `presets.json`.
+
 ## Importing from Stem Studio
 
 Stem Studio isn't public yet, so this feature is off unless you turn it on. Add
