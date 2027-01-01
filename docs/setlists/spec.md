@@ -7,7 +7,7 @@ iPhone, iOS 18+, 375x667 and 393x852 portrait. iPad: the iPhone layout, centered
 ## 1. Decisions
 | Question | Decision | Why |
 |---|---|---|
-| Reaching setlists | A first row in the Library sheet: **Setlists**, with the count. Each setlist there has a **Stage** button. | The header has no room, and the Library is where saved things already live. Cost: 3 taps to the stage (preset row, Setlists, Stage), 2 to the list. |
+| Reaching setlists | The Library has two tabs, **Presets** and **Setlists**, and opens on the one used last. Each setlist has a **Stage** button. | You're either practicing or playing a gig, and each tab stays short. Cost: 2 taps to the stage (preset row, Stage), 3 when Presets was used last. Rich chose this over one tidied screen, January 1, 2027. |
 | Next at the last song, Previous at the first | Dimmed and do nothing. | A wrap-around would restart the set on a mis-tap. |
 | Editor and stage | Two screens. The editor is pushed inside the Library; the stage is a full-screen cover over it. | The stage is read-only, black and has one job. A stray tap there must not edit anything. |
 | Stage ground | Black, flat, in every theme. Text keeps the theme's `ivory` and `dim`; `live` is only Play/Stop and the beat. | Like full screen. Rosewood and Synthwave lose their tint, which is right on a dark stage. Midnight is almost black already. |
@@ -18,14 +18,19 @@ iPhone, iOS 18+, 375x667 and 393x852 portrait. iPad: the iPhone layout, centered
 ## 2. Where things live
 | Thing | Home |
 |---|---|
-| Open setlists | Library sheet, first row "Setlists", 4 dim, chevron. |
-| New, rename, duplicate, delete a setlist | Setlists list. "New setlist…" row with `+`; swipe: Delete, Rename; hold: Rename, Duplicate, Delete. As presets. |
+| Open setlists | Library sheet, the Setlists tab. |
+| New, rename, duplicate, delete a setlist | Setlists list. `+` in the header; swipe: Delete, Rename; hold: Rename, Duplicate, Delete. As presets. |
 | Songs: add, edit | The add bar, pinned at the bottom of the editor. |
 | Songs: reorder, remove | Edit in the toolbar (native handles); swipe to delete a row. |
 | Play | **Stage**: on each setlist row, and bold in the editor's toolbar. |
 | The click's sound | Stage, a row under the next song. |
 
 Confirmation for Delete is the Library's: "Delete {name}?" / "This can't be undone." Duplicate names it "{name} 2", as `freeName` does. Deleting a song asks nothing.
+
+### The Library's two tabs
+- **Header**, in place of a navigation bar: the tabs as `WordChoice` at 24 (bold on, medium off), then `+` (44 x 44) and **Done** (bold 18). Text capped at xxxLarge; where one line is too narrow, the tabs go under `+` and Done. What's pushed has its own bar, and Back names the tab.
+- **Presets:** each preset once. The one in use has a checkmark and a bold name; while the setup differs from it, its second line is "Edited: now {summary}" and **Save** is at the right. `+` is a menu: "Save as a new preset…" under the setup's summary, then "Import a song" with "From Stem Studio on the network…" and "From a .stemstudio file…". In builds without Stem Studio, `+` saves a new preset directly. Empty: "No presets yet. Tap + to save the setup in use."
+- **Setlists:** `+` makes one.
 
 ## 3. The editor (pushed: Back "Setlists", title = name, Edit, **Stage**)
 - List: header "12 songs" and "BPM" at right (`SectionHeader`). Row: number 24 wide (15 dim), name (17 ivory, one line, truncates), tempo (17 semibold, tabular, right). A count other than 4 adds "3 beats" under the name (12 dim) and the row is 56 tall, else 44.
@@ -88,12 +93,13 @@ One sound for every setlist and every beat, remembered on the device and apart f
 No save ever shows as done before the file is written.
 
 ## 8. Words
-Setlists · New setlist… · Name (alert field) · New setlist / Rename setlist (alert titles) · Stage · Edit · Done · Songs · 12 songs · 1 song · No songs · No songs yet. Add the first one below. · Song name · BPM · Tap · 4 beats · Add · Save · Cancel · Next · Previous · Last song · Sound · Not saved · Try again · Couldn't save · Delete {name}? · This can't be undone. · Hold a setlist to rename, duplicate or delete it.
+Presets · Setlists · No setlists yet. Tap + to make one. · Name (alert field) · New setlist / Rename setlist (alert titles) · Stage · Edit · Done · Songs · 12 songs · 1 song · No songs · No songs yet. Add the first one below. · Song name · BPM · Tap · 4 beats · Add · Save · Cancel · Next · Previous · Last song · Sound · Not saved · Try again · Couldn't save · Delete {name}? · This can't be undone. · Hold a setlist to rename, duplicate or delete it.
 
 ## 9. VoiceOver
 | Element | Label / value / hint or action |
 |---|---|
-| Library row | "Setlists" / "4" |
+| Tabs | "Presets", "Setlists", `.isSelected` on the one showing |
+| + | "Add a preset" (a menu), "New setlist" |
 | Setlist row | "{name}" / "12 songs" / "Opens the songs"; its Stage button "Stage {name}" |
 | Song row | "Song 3, {name}" / "112 BPM, 3 beats" / "Edits this song"; actions Move up, Move down, Delete |
 | Fields | "Song name", "Tempo" (value "124", and "must be 20 to 300" when not) |
@@ -114,5 +120,5 @@ After Next, Previous or a picked song, post one polite announcement: "Song 4 of 
 Beat: as the main screen (no fade-in, 0.12 s out). Scrolling the list to the current song takes 0.2 s ease-out; with Reduce Motion it jumps. No scaling anywhere. Press: 60% opacity.
 
 ## 11. Build notes
-New: `UI/Setlists/SetlistsView.swift`, `SetlistEditor.swift`, `StageView.swift`. Changed: `LibrarySheet` (the first row). Add `-sheet setlists` for screenshots.
+New: `UI/Setlists/SetlistsView.swift`, `SetlistEditor.swift`, `StageView.swift`. Changed: `LibrarySheet` (the tabs), with its presets now in `PresetsView`. Add `-sheet setlists` for screenshots.
 The stage needs a tempo and count of its own that the Engine plays without going through `model.bpm` or the main setup; Orrin decides how. Not drawn: the editing state of the add bar, Edit mode, the editor at accessibility sizes, Reduce Motion.

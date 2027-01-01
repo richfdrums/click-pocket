@@ -25,26 +25,20 @@ const foot = s => `<div class="dim ft">${s}</div>`
 const li = (inner, h = 44) => `<div class="row li" style="min-height:${h}px">${inner}</div>`
 const stageWord = (on = true) => `<span class="sw${on ? '' : ' off'}">Stage</span>`
 
-const library = (P, T) => scr(P, T, status(P) + nav('', 'Library', '<b>Done</b>') + `<div class="list">
-  ${li(`<span>Setlists</span><span class="r dim">4 ${chevR}</span>`)}
-  ${hdr('In use')}
-  ${li(`<div style="flex:1"><div style="font-size:22px;font-weight:600">Verse groove</div><div class="dim cap">Changed since it was saved</div></div><b style="font-size:18px">Save</b>`, 64)}
-  ${li(`<span>Save as a new preset…</span><span class="r">+</span>`)}
-  ${foot('96 BPM, 4/4 in 8ths')}
-  ${hdr('Presets')}
-  ${li(`<div><div>Verse groove</div><div class="dim cap">96 BPM, 4/4 in 8ths</div></div><span class="r">✓</span>`, 56)}
-  ${li(`<div><div>Second line shuffle</div><div class="dim cap">112 BPM, 4/4 in 16ths, swung</div></div>`, 56)}
-  ${li(`<div><div>Waltz</div><div class="dim cap">88 BPM, 3/4 in 8ths</div></div>`, 56)}
+const tabs = (on, addOff) => `<div class="row" style="height:60px;padding:12px 20px 0;gap:20px;font-size:24px">${['Presets', 'Setlists'].map(n => n === on ? `<b>${n}</b>` : `<span class="dim" style="font-weight:500">${n}</span>`).join('')}<span class="${addOff ? 'dimmed' : ''}" style="margin-left:auto;font-size:28px;font-weight:400">+</span><b style="font-size:18px">Done</b></div>`
+const library = (P, T) => scr(P, T, status(P) + tabs('Presets') + `<div class="list" style="top:${P.top + 64}px">
+  ${li(`<div><div>Second line shuffle</div><div class="dim cap">112 BPM · 4/4 · Click</div></div>`, 56)}
+  ${li(`<div style="flex:1"><div><b>✓ Verse groove</b></div><div class="dim cap">Edited: now 96 BPM · 4/4 · Groove</div></div><b style="font-size:18px">Save</b>`, 56)}
+  ${li(`<div><div>Waltz</div><div class="dim cap">88 BPM · 3/4 · Click</div></div>`, 56)}
   ${foot('Hold a preset to rename, duplicate or delete it.')}</div>`)
 
 const banner = (T, reason = 'The file couldn’t be saved') => `<div class="ban"><div><b class="dg">Not saved</b></div><div class="dim" style="font-size:15px;line-height:20px">Your last change couldn’t be saved (${reason}). What’s on screen is lost if you close the app.</div><div class="tr"><b>Try again</b></div></div>`
 
 const setlistRows = [['Friday at the Rex', '12 songs'], ['Wedding, Saturday', '24 songs'], ['Rehearsal: the new material for the autumn tour', '5 songs'], ['Sunday jam', 'No songs']]
-const setlists = (P, T, { error = false, saveError = false, rows = setlistRows } = {}) => scr(P, T, status(P) + nav('Library', 'Setlists') + `<div class="list">
+const setlists = (P, T, { error = false, saveError = false, rows = setlistRows } = {}) => scr(P, T, status(P) + tabs('Setlists', error) + `<div class="list" style="top:${P.top + 64}px">
   ${error ? `<div class="ban"><div class="dg" style="font-size:17px;line-height:24px">Your setlists couldn’t be read (The file is damaged). They’re kept in Library/setlists.json, and nothing will be saved over them.</div></div>` : ''}
   ${saveError ? banner(T) : ''}
-  ${li(`<span${error ? ' class="dimmed"' : ''}>New setlist…</span><span class="r${error ? ' dimmed' : ''}">+</span>`)}
-  ${error ? '' : hdr('Setlists') + rows.map(([n, c]) => li(`<div style="flex:1;min-width:0"><div>${n}</div><div class="dim cap">${c}</div></div>${stageWord(c !== 'No songs')}`, 56)).join('') + foot('Hold a setlist to rename, duplicate or delete it.')}</div>`)
+  ${error ? '' : rows.map(([n, c]) => li(`<div style="flex:1;min-width:0"><div>${n}</div><div class="dim cap">${c}</div></div>${stageWord(c !== 'No songs')}`, 56)).join('') + foot('Hold a setlist to rename, duplicate or delete it.')}</div>`)
 
 const songs = [['Hold On', 96], ['Sweet Child O’ Mine', 125], ['Everybody Wants to Rule the World (extended)', 112, 3], ['Moon River', 88], ['Superstition', 100], ['Dreams', 120], ['Rolling in the Deep', 105], ['Valerie', 106], ['Mr. Brightside', 148]]
 const songRow = (i, [n, b, c = 4], sel) => li(`<span class="dim idx">${i + 1}</span><div style="flex:1;min-width:0;padding-right:12px"><div class="trunc">${n}</div>${c !== 4 ? `<div class="dim cap">${c} beats</div>` : ''}</div><b class="bpm">${b}</b>`, c !== 4 ? 56 : 44).replace('class="row li"', `class="row li${sel ? ' sel' : ''}"`)
@@ -107,7 +101,7 @@ const stageAX = (id, label) => {
 // ---- groups ----
 const L = phones.l, S = phones.s, R = themes.rosewood, W = themes.synthwave, N = themes.midnight
 const groups = {}
-groups.reach = figure('library', '1. Library sheet: the new first row', library(L, R)) + figure('setlists', '2. Setlists: Stage is one tap from here, so 3 taps from the main screen', setlists(L, R))
+groups.reach = figure('library', '1. Library, Presets tab, the one in use edited', library(L, R)) + figure('setlists', '2. Library, Setlists tab: it opens here if it was used last, so the stage is 2 taps away', setlists(L, R))
 groups.edit = figure('editor', '3. A setlist being edited', editor(L, R)) +
   figure('adding', '4. Adding a song: name, then BPM on the number pad', editor(L, R, { kbd: 291, list: [...songs, ['Take Me Out', 105]], draft: { name: 'Seven Nation Army', bpm: '124', focus: 'bpm' } }))
 groups.stage = stage('stage-l', '5. Stage, 393x852, playing', { at: 1 }) + stage('stage-s', '6. Stage, 375x667, playing, the longest kind of name, a song in 3', { p: 's', set: staged, at: 2 }) 

@@ -208,7 +208,7 @@ Keep every sheet native, with its present content, order, swipe and hold actions
 
 | Sheet | Change |
 |---|---|
-| Library | Current preset 22 semibold with its saved state; Save bold ivory when edited, dim and disabled when not. Empty state and load error keep their words. Add the footer "Hold a preset to rename, duplicate or delete it." Stem Studio section stays behind its flag. |
+| Library (since changed to two tabs, `docs/setlists/spec.md`) | Current preset 22 semibold with its saved state; Save bold ivory when edited, dim and disabled when not. Empty state and load error keep their words. Add the footer "Hold a preset to rename, duplicate or delete it." Stem Studio section stays behind its flag. |
 | Sounds | Detents `.fraction(0.65)`, `.large`. Content as now. |
 | Pad, Sound list, Theme | Style only. Swatch: ground, "120" in ivory, a live dot. |
 | Import, Stem Studio browser | Style only. "Two bars" becomes a native `Toggle`. `GroovePreview` uses step-mark tints; velocity by height. |

@@ -161,6 +161,17 @@ final class SetlistTests {
         #expect(now.songs[1].bpm == 150 && now.songs[1].beats == 6)
     }
 
+    // MARK: The library's tabs
+
+    @Test func theLibraryOpensOnTheTabUsedLast() throws {
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        #expect(LibrarySheet.Tab.opening(defaults) == .presets)
+        defaults.set(LibrarySheet.Tab.setlists.rawValue, forKey: LibrarySheet.Tab.key)
+        #expect(LibrarySheet.Tab.opening(defaults) == .setlists)
+        defaults.set("something else", forKey: LibrarySheet.Tab.key)
+        #expect(LibrarySheet.Tab.opening(defaults) == .presets)
+    }
+
     // MARK: The song's click
 
     @Test func aSongCountsItsBeatsInOneSound() {

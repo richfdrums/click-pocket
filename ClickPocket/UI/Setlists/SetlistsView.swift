@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// The saved setlists, pushed from the library: tap one for its songs, or Stage to count them in.
+/// The library's setlists: tap one for its songs, or Stage to count them in. + makes a new one.
 /// Swipe or hold a setlist to rename, duplicate or delete it, as with presets.
 struct SetlistsView: View {
     @Environment(AppModel.self) private var model
+    @Binding var tab: LibrarySheet.Tab
     @State private var naming: Naming?
     @State private var name = ""
     @State private var deleting: Setlist?
@@ -23,36 +24,31 @@ struct SetlistsView: View {
                 Section { NotSavedRow(failure: failure) { store.retry() } }.themedRows()
             }
             Section {
-                Button {
-                    name = store.freeName("Setlist")
-                    naming = .new
-                } label: {
-                    HStack {
-                        Text("New setlist…")
-                        Spacer()
-                        Image(systemName: "plus").accessibilityHidden(true)
-                    }
-                    .contentShape(Rectangle())
+                if store.setlists.isEmpty, store.canEdit {
+                    Text("No setlists yet. Tap + to make one.").foregroundStyle(Theme.dim)
                 }
-                .foregroundStyle(Theme.ivory)
-                .disabled(!store.canEdit)
-            }
-            .themedRows()
-
-            Section {
                 ForEach(store.setlists) { setlist in
                     row(setlist)
                 }
-            } header: {
-                SectionHeader("Setlists")
             } footer: {
                 if !store.setlists.isEmpty { SectionFooter("Hold a setlist to rename, duplicate or delete it.") }
             }
             .themedRows()
         }
         .themedList()
-        .navigationTitle("Setlists")
-        .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            LibraryHeader(tab: $tab) {
+                Button {
+                    name = store.freeName("Setlist")
+                    naming = .new
+                } label: {
+                    AddIcon()
+                }
+                .buttonStyle(.quiet)
+                .disabled(!store.canEdit)
+                .accessibilityLabel("New setlist")
+            }
+        }
         .navigationDestination(for: UUID.self) { SetlistEditor(id: $0) }
         .alert(naming == .new ? "New setlist" : "Rename setlist",
                isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })) {
