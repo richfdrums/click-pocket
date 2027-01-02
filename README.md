@@ -4,6 +4,15 @@ A click app for drummers, for iPhone and iPad. Its main feature is a groove pad:
 machine whose job is to be a more musical click to practice with. It can also be a plain click.
 See [docs/plan.md](docs/plan.md) for the plan and the decisions behind it.
 
+<table>
+  <tr>
+    <td align="center" valign="top" width="25%"><img src="docs/screenshots/steps.png" alt="The groove's step grid, with six rows of hits, in the Rosewood theme"><br>Build a groove in steps</td>
+    <td align="center" valign="top" width="25%"><img src="docs/screenshots/pads.png" alt="The six pads, in the Synthwave theme"><br>Or play it on the pads</td>
+    <td align="center" valign="top" width="25%"><img src="docs/screenshots/kits.png" alt="The list of five drum kits open above the groove, in the Midnight theme"><br>Choose one of five kits</td>
+    <td align="center" valign="top" width="25%"><img src="docs/screenshots/click.png" alt="The plain click, counting four beats with 8th notes, in the Rosewood theme"><br>Or keep to a plain click</td>
+  </tr>
+</table>
+
 ## What you need
 
 - A Mac with Xcode, and an Apple ID signed in to it (**Xcode → Settings → Accounts**). A free
@@ -30,23 +39,38 @@ install it from Xcode, choosing the iPad as the run destination.
 
 ## Library
 
-The books button at the top opens the library. **Save as a new preset** saves everything about
-the click in use: the mode, tempo, time signature, accents, subdivision and swing, the groove
-and its pads' sounds, and the gap click. Tap a preset to switch to it; if the click is playing
-it carries on, with the new pattern from the next bar. Under the buttons at the top, the name of
-the preset in use shows, with **edited** when it has changed; **Save** in the library writes the
-changes to it. Swipe a preset, or touch and hold it, to rename, duplicate or delete it.
+The row under **Click** and **Groove** at the top opens the library, which has two tabs:
+**Presets** and **Setlists**. It opens on the one you used last. In Presets, **+ › Save as a new
+preset** saves everything about the click in use: the mode, tempo, time signature, accents,
+subdivision and swing, the groove and its pads' sounds, and the gap click. Tap a preset to
+switch to it; if the click is playing it carries on, with the new pattern from the next bar. The
+row on the main screen shows the name of the preset in use, with **edited** when it has changed;
+**Save** beside it in the library writes the changes to it. Touch and hold a preset to rename,
+duplicate or delete it, or swipe it to rename or delete it.
 
 The app always opens as you left it. Presets are kept in **ClickPocket › Library** in the Files
 app (`presets.json`), so you can back them up or copy them to another device.
+
+## Setlists
+
+The library's **Setlists** tab holds the songs of a gig, in order. A song is a name, a tempo (20 to 300) and a count of
+2 to 8 beats. It belongs to its setlist and is not a preset. Tap a setlist to add songs (type a name and tempo, or
+tap the tempo in), tap a song to change it, and use **Edit** to reorder or remove them.
+
+**Stage** opens a black screen at song 1, stopped, with the tempo big and the beat lit. **Play** counts the song
+in; **Next**, **Previous** or a tap on the list starts that song on beat 1 at its own tempo if the click is
+playing, and stays stopped if it isn't. **Sound** chooses the click's sound, your own samples included: one for
+all setlists, the same on every beat, apart from the main screen's. **Done** stops the click. The click's own
+setup is the same as before, and the screen stays on. Setlists are kept in `setlists.json` beside
+`presets.json`.
 
 ## Importing from Stem Studio
 
 Stem Studio isn't public yet, so this feature is off unless you turn it on. Add
 `CLICKPOCKET_STEM_STUDIO = YES` to your `Local.xcconfig` and build again. Without it, the import
-isn't part of the app, and the library has no **Import a song** section.
+isn't part of the app, and the library's **+** has no **Import a song**.
 
-In the library, **Import a song** brings a song in from Stem Studio as a new preset, in its
+In the library's Presets tab, **+ › Import a song** brings a song in from Stem Studio as a new preset, in its
 tempo and time signature:
 
 - **From Stem Studio on the network:** with Stem Studio running on a computer on the same Wi-Fi,
@@ -62,18 +86,20 @@ plays, and a swung song sets the swing. Without a transcription, the preset is a
 
 ## Themes
 
-Tap the palette at the top right to pick a theme. They come from Stem Studio: **Rosewood**
-(the default), **Synthwave**, **Midnight**, **TG12345** and **Portastudio 244**. Each has its own
-controls, not only its colors: Synthwave glows, and the TG12345 and the Portastudio have
-hardware keys that press in, and faders. The theme is saved on each device.
+Tap the half-filled circle at the top right to pick a theme. They come from Stem Studio: **Rosewood**
+(the default), **Synthwave** and **Midnight**. Each has its own colors, and the theme is saved on each
+device.
 
 ## Sounds
 
-The groove pad's kit and percussion are real recordings from two free CC0 libraries: the drum
-kit from Karoryfer's Big Rusty Drums, and the percussion (shakers, cabasa, congas, bongos,
-cajón, claves, tambourine, cowbell and more) from VCSL. See
-[ClickPocket/Sounds/LICENSES.md](ClickPocket/Sounds/LICENSES.md). The click sounds and an
-electronic kit are synthesized.
+The groove pad has five kits, chosen with the kit button above the groove and saved with it:
+**Tight**, **Boom bap**, **Jazz**, **Modern rock** and **808**. The first four are recordings.
+The 808 kit, the **808 clap** in Percussion and the click sounds are made in code, with no
+samples. The rest of the percussion (shakers, congas, bongos, cajón, cowbell and more) is
+recorded. The recordings come from Gogodze Phu Vol II,
+Virtuosity Drums and VCSL (CC0), and MuldjordKit by Lars Muldjord (CC BY 4.0). Credits are in
+the app (**Sound credits**, at the end of a sound list) and in
+[ClickPocket/Sounds/LICENSES.md](ClickPocket/Sounds/LICENSES.md).
 
 **Your own samples.** Any pad or click voice can play your own audio files (WAV, AIFF, CAF,
 MP3, M4A or FLAC), paid packs included. In a sound list, tap **Import samples…** and pick files
@@ -106,8 +132,7 @@ The bundled samples, icon and font keep their own licenses, listed under Credits
 
 ## Credits
 
-- The drum kit and percussion samples: see [ClickPocket/Sounds/LICENSES.md](ClickPocket/Sounds/LICENSES.md) (CC0).
-- The library button's icon is [Material Icons](https://fonts.google.com/icons)' `library_music`,
-  under the Apache License 2.0.
+- The drum kit and percussion samples: see [ClickPocket/Sounds/LICENSES.md](ClickPocket/Sounds/LICENSES.md)
+  (CC0, and CC BY 4.0 for MuldjordKit).
 - Synthwave's Orbitron font is under the SIL Open Font License (`ClickPocket/Fonts`).
 - The app icon is drawn by `tools/make_icon.py` (`python3 -I tools/make_icon.py`, needs Pillow).

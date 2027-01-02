@@ -13,7 +13,7 @@ final class AppModel {
         var title: String { self == .click ? "Click" : "Groove" }
     }
 
-    static let tempoRange = 20...300
+    nonisolated static let tempoRange = 20...300
 
     private(set) var mode = Mode.click
     private(set) var bpm = 100
@@ -28,15 +28,59 @@ final class AppModel {
     /// The user's own samples, in Documents/Samples.
     let samples = UserSamples()
     /// Saved presets, and the setup in use (saved as it changes).
-    let library = Library()
+    let library: Library
     /// The preset the setup in use was loaded from or saved as.
     private(set) var presetID: UUID?
+    /// Saved setlists.
+    let setlists: SetlistStore
 
-    @ObservationIgnored private let engine = ClickEngine()
+    /// The stage: a setlist's songs, stepped through with the click playing the current one. While it's
+    /// open the engine plays the song's tempo and count, and the setup above is left alone: it isn't
+    /// read from the engine, saved or changed, and is put back on the engine when the stage closes.
+    struct Stage: Equatable {
+        var name: String
+        var songs: [Song]
+        var index = 0
+
+        var song: Song { songs[index] }
+        var hasPrevious: Bool { index > 0 }
+        var hasNext: Bool { index + 1 < songs.count }
+    }
+    private(set) var stage: Stage?
+
+    /// The sound chosen for the stage's click: one for every setlist, remembered on this device. Until
+    /// one is chosen it's the main click's beat sound.
+    private var chosenStageSound: SoundID?
+    static let stageSoundKey = "stage.sound"
+
+    /// What the stage's click plays. A sample of the user's that's gone is replaced with the woodblock,
+    /// so that the stage is never silent.
+    var stageSound: SoundID {
+        let sound = chosenStageSound ?? click.beat.sound
+        if let path = sound.userPath {
+            let file = SoundCatalog.samplesFolder.appending(path: path).path(percentEncoded: false)
+            return FileManager.default.fileExists(atPath: file) ? sound : .woodblock
+        }
+        return sound.info == nil ? .woodblock : sound
+    }
+
+    @ObservationIgnored private let engine: any AudioPlaying
+    @ObservationIgnored private let kits = KitSwitch(.tight)
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var previewTask: Task<Void, Never>?
     @ObservationIgnored private var taps = TapTempo()
     @ObservationIgnored private var saveTask: Task<Void, Never>?
 
-    init() {
+    /// Tests pass their own library, audio and defaults.
+    init(library: Library? = nil, setlists: SetlistStore? = nil, engine: (any AudioPlaying)? = nil,
+         defaults: UserDefaults = .standard) {
+        let library = library ?? Library()
+        let engine = engine ?? ClickEngine()
+        self.library = library
+        self.setlists = setlists ?? SetlistStore()
+        self.engine = engine
+        self.defaults = defaults
+        chosenStageSound = defaults.string(forKey: Self.stageSoundKey).map { SoundID($0) }
         if let current = library.loadCurrent() {
             let s = current.setup
             mode = s.mode
@@ -47,6 +91,7 @@ final class AppModel {
             presetID = current.presetID
             engine.setGap(gap)
         }
+        followKit()
         engine.setTempo(Double(bpm))
         engine.setPattern(activePattern)
         engine.onStopped = { [weak self] in
@@ -63,13 +108,47 @@ final class AppModel {
     /// The meter of whichever mode is showing.
     var meter: Meter { mode == .click ? click.meter : groove.meter }
 
-    private var activePattern: Pattern { mode == .click ? click.pattern() : groove.pattern() }
+    private var activePattern: Pattern { mode == .click ? click.pattern() : groove.pattern(in: kits.sounding) }
+
+    /// Sets the groove's kit. It's saved at once; the engine moves to it when it's loaded.
+    func setKit(_ kit: DrumKit) { updateGroove { $0.kit = kit } }
+
+    /// A tap on a kit: the groove's from now on, and heard once it's loaded if stopped.
+    func chooseKit(_ kit: DrumKit) {
+        previewTask?.cancel()
+        setKit(kit)
+        guard !isPlaying else { return }
+        previewTask = Task { [weak self] in
+            await self?.kits.settle()
+            guard let hits = self?.groove.kitPreview(in: kit) else { return }
+            for (i, hit) in hits.enumerated() {
+                if i > 0 { try? await Task.sleep(for: .seconds(0.2)) }
+                // Another kit tap or Play cancels it; a preset may have changed the kit.
+                guard !Task.isCancelled, let self, !self.isPlaying, self.kits.sounding == kit else { return }
+                self.preview(hit.sound, volume: hit.volume)
+            }
+        }
+    }
+
+    /// Has the engine play the groove's kit, loading it first so nothing stalls.
+    private func followKit() {
+        let kit = groove.kit
+        // With no drum on a pad, the preview's aren't among the groove's.
+        // Each once: two pads can share a drum, and the preview's are mostly the pads'.
+        let sounds = Set(groove.sounds(in: kit) + groove.kitPreview(in: kit).map(\.sound))
+        let missing = engine.unloaded(Array(sounds))
+        kits.follow(kit, sounds: sounds, load: missing.isEmpty ? nil : { [engine] in await engine.load(missing) }) { [weak self] in
+            guard let self, self.mode == .groove, self.stage == nil else { return }
+            self.engine.setPattern(self.activePattern)
+        }
+    }
 
     func setMode(_ new: Mode) {
         guard new != mode else { return }
+        previewTask?.cancel()
         mode = new
         if new == .click { isRecording = false }
-        engine.setPattern(activePattern)
+        if stage == nil { engine.setPattern(activePattern) }
         changed()
     }
 
@@ -77,7 +156,7 @@ final class AppModel {
         let clamped = min(max(value, Self.tempoRange.lowerBound), Self.tempoRange.upperBound)
         guard clamped != bpm else { return }
         bpm = clamped
-        engine.setTempo(Double(clamped))
+        if stage == nil { engine.setTempo(Double(clamped)) }
         changed()
     }
 
@@ -92,7 +171,7 @@ final class AppModel {
         change(&new)
         guard new != click else { return }
         click = new
-        if mode == .click { engine.setPattern(new.pattern()) }
+        if mode == .click, stage == nil { engine.setPattern(new.pattern()) }
         changed()
     }
 
@@ -101,7 +180,8 @@ final class AppModel {
         change(&new)
         guard new != groove else { return }
         groove = new
-        if mode == .groove { engine.setPattern(new.pattern()) }
+        followKit()
+        if mode == .groove, stage == nil { engine.setPattern(activePattern) }
         changed()
     }
 
@@ -113,7 +193,7 @@ final class AppModel {
     func setGap(_ new: Gap) {
         guard new != gap else { return }
         gap = new
-        engine.setGap(new)
+        if stage == nil { engine.setGap(new) }
         changed()
     }
 
@@ -167,16 +247,25 @@ final class AppModel {
     }
 
     private func apply(_ s: Setup) {
+        previewTask?.cancel()
         if s.mode != mode, s.mode == .click { isRecording = false }
         mode = s.mode
         click = s.click
         groove = s.groove
-        engine.setPattern(activePattern)
+        followKit()
+        if stage == nil { engine.setPattern(activePattern) }
         if s.bpm != bpm {
             bpm = s.bpm
-            engine.setTempo(Double(bpm))
+            if stage == nil { engine.setTempo(Double(bpm)) }
         }
         gap = s.gap
+        if stage == nil { engine.setGap(gap) }
+    }
+
+    /// The tempo, pattern and gap of the setup, on the engine.
+    private func putMainSetupOnEngine() {
+        engine.setTempo(Double(bpm))
+        engine.setPattern(activePattern)
         engine.setGap(gap)
     }
 
@@ -209,16 +298,18 @@ final class AppModel {
             if secondsAhead > engine.renderLead { return }
         }
         do {
-            try engine.trigger(p.sound, velocity: velocity, gain: Float(p.volume), choke: p.sound.chokeGroup)
+            let sound = kits.sounding.sound(for: p.sound)
+            try engine.trigger(sound, velocity: velocity, gain: Float(p.volume), choke: sound.chokeGroup)
         } catch {
             errorMessage = "The pad couldn't play: \(error.localizedDescription)"
         }
     }
 
-    /// Plays a sound once, as when choosing one.
+    /// Plays a sound once, as when choosing one: in Groove, a drum from the groove's kit. The stage's
+    /// drums are always Tight's, as in Click.
     func preview(_ sound: SoundID, volume: Double = 1) {
         do {
-            try engine.trigger(sound, velocity: .hard, gain: Float(volume))
+            try engine.trigger(mode == .groove && stage == nil ? kits.sounding.sound(for: sound) : sound, velocity: .hard, gain: Float(volume))
         } catch {
             errorMessage = "The sound couldn't play: \(error.localizedDescription)"
         }
@@ -227,6 +318,7 @@ final class AppModel {
     func togglePlaying() { isPlaying ? stop() : play() }
 
     func play() {
+        previewTask?.cancel()
         do {
             try engine.start()
             isPlaying = true
@@ -248,6 +340,65 @@ final class AppModel {
     /// See `ClickEngine.currentPosition()`.
     func currentPosition() -> PlayPosition? { engine.currentPosition() }
 
+    // MARK: Stage
+
+    /// Opens the stage on a setlist's first song, stopped. Whatever was playing stops. Nothing happens
+    /// for a setlist with no songs.
+    func openStage(_ setlist: Setlist) {
+        guard stage == nil, !setlist.songs.isEmpty else { return }
+        previewTask?.cancel()
+        if isPlaying { stop() }
+        stage = Stage(name: setlist.name, songs: setlist.songs)
+        putSongOnEngine()
+        updateNowPlaying()
+    }
+
+    /// Stops the click and puts the setup back on the engine. The setup itself was never changed.
+    func closeStage() {
+        guard stage != nil else { return }
+        if isPlaying { stop() }
+        stage = nil
+        putMainSetupOnEngine()
+        updateNowPlaying()
+    }
+
+    /// Goes to song `index` (0-based). Playing, it starts on beat 1 at its tempo at once; stopped, it
+    /// stays stopped. Out of range does nothing.
+    func goToSong(_ index: Int) {
+        guard var current = stage, current.songs.indices.contains(index) else { return }
+        current.index = index
+        stage = current
+        putSongOnEngine()
+        if isPlaying {
+            // From the top of its bar: the same start as Play, with the engine already holding the
+            // song's tempo and pattern.
+            do { try engine.start() } catch {
+                engine.stop()
+                isPlaying = false
+                errorMessage = "The click couldn't start: \(error.localizedDescription)"
+            }
+        }
+        updateNowPlaying()
+    }
+
+    func nextSong() { if let s = stage, s.hasNext { goToSong(s.index + 1) } }
+    func previousSong() { if let s = stage, s.hasPrevious { goToSong(s.index - 1) } }
+
+    /// Chooses the stage's sound. Playing, it's heard from the next beat.
+    func setStageSound(_ sound: SoundID) {
+        chosenStageSound = sound
+        defaults.set(sound.rawValue, forKey: Self.stageSoundKey)
+        putSongOnEngine()
+    }
+
+    /// The current song's tempo, its beats in the stage's sound, and no gap.
+    private func putSongOnEngine() {
+        guard let song = stage?.song else { return }
+        engine.setGap(Gap())
+        engine.setTempo(Double(song.bpm))
+        engine.setPattern(song.pattern(sound: stageSound))
+    }
+
     // MARK: Lock screen
 
     private func setUpRemoteCommands() {
@@ -267,9 +418,11 @@ final class AppModel {
     }
 
     private func updateNowPlaying() {
+        let (title, artist) = stage.map { ($0.song.name, "\($0.song.bpm) BPM · \($0.name)") }
+            ?? ("ClickPocket", "\(bpm) BPM · \(meter) · \(mode.title)")
         MPNowPlayingInfoCenter.default().nowPlayingInfo = [
-            MPMediaItemPropertyTitle: "ClickPocket",
-            MPMediaItemPropertyArtist: "\(bpm) BPM · \(meter) · \(mode.title)",
+            MPMediaItemPropertyTitle: title,
+            MPMediaItemPropertyArtist: artist,
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
         ]
     }

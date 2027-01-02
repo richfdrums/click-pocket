@@ -1,206 +1,105 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
-/// The saved presets: tap one to switch to it, swipe or hold one to rename, duplicate or
-/// delete it. At the top, the preset in use: save changes to it, or save the setup as a new one.
-/// At the bottom, in builds with Stem Studio import on (STEM_STUDIO, see Base.xcconfig), imports
-/// from Stem Studio: a song from a Stem Studio on the network, or a .stemstudio file.
+/// The library, in two tabs: the saved presets, and the setlists. It opens on the tab used last.
 struct LibrarySheet: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    @State private var naming: Naming?
-    @State private var name = ""
-    @State private var deleting: Preset?
-    #if STEM_STUDIO
-    @State private var pickingFile = false
-    @State private var reading = false
-    @State private var fileImport: PendingImport?
-    @State private var importError: String?
+    @State private var tab = Tab.opening()
 
-    static let stemStudioFile = UTType(importedAs: "local.stemstudio.song", conformingTo: .data)
-    #endif
+    enum Tab: String, CaseIterable {
+        case presets, setlists
 
-    private enum Naming: Equatable {
-        case new
-        case rename(UUID)
+        var title: String { self == .presets ? "Presets" : "Setlists" }
+
+        static let key = "libraryTab"
+
+        /// The tab used last. A `-sheet setlists` launch argument opens the setlists (for screenshots),
+        /// and `-libraryTab presets` the presets.
+        static func opening(_ defaults: UserDefaults = .standard) -> Tab {
+            if defaults.string(forKey: "sheet") == "setlists" { return .setlists }
+            return defaults.string(forKey: key).flatMap(Tab.init) ?? .presets
+        }
     }
 
     var body: some View {
-        let library = model.library
         NavigationStack {
-            List {
-                if let error = library.loadError {
-                    Section { Text(error).foregroundStyle(Theme.danger) }.themedRows()
+            Group {
+                switch tab {
+                case .presets: PresetsView(tab: $tab)
+                case .setlists: SetlistsView(tab: $tab)
                 }
-                Section {
-                    if let current = model.currentPreset {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(current.name).font(.ui(.headline))
-                                Text(model.isEdited ? "Changed since it was saved" : "Saved")
-                                    .font(.ui(.caption)).foregroundStyle(model.isEdited ? Theme.brassHi : Theme.dim)
-                            }
-                            Spacer()
-                            Button("Save") { model.saveChanges() }
-                                .buttonStyle(KeyButtonStyle(primary: model.isEdited))
-                                .disabled(!model.isEdited)
-                        }
-                    }
-                    Button {
-                        name = library.freeName(model.currentPreset?.name ?? "\(model.bpm) BPM \(model.meter)")
-                        naming = .new
-                    } label: {
-                        Label("Save as a new preset…", systemImage: "plus.square.on.square")
-                    }
-                    .foregroundStyle(Theme.brassHi)
-                } header: {
-                    Text("In use").foregroundStyle(Theme.dim)
-                } footer: {
-                    Text(model.setup.summary).foregroundStyle(Theme.dim)
-                }
-                .themedRows()
-
-                Section {
-                    if library.presets.isEmpty {
-                        Text("No presets yet. Save the setup in use to start your library.").foregroundStyle(Theme.dim)
-                    }
-                    ForEach(library.presets) { preset in
-                        row(preset)
-                    }
-                } header: {
-                    Text("Presets").foregroundStyle(Theme.dim)
-                }
-                .themedRows()
-
-                #if STEM_STUDIO
-                Section {
-                    NavigationLink {
-                        StemStudioBrowser(onDone: { dismiss() })
-                    } label: {
-                        Label("From Stem Studio on the network", systemImage: "desktopcomputer").foregroundStyle(Theme.ivory)
-                    }
-                    Button { pickingFile = true } label: {
-                        HStack {
-                            Label("From a .stemstudio file", systemImage: "doc").foregroundStyle(Theme.ivory)
-                            Spacer()
-                            if reading { ProgressView() }
-                        }
-                    }
-                    .disabled(reading)
-                } header: {
-                    Text("Import a song").foregroundStyle(Theme.dim)
-                } footer: {
-                    Text("A song becomes a preset in its tempo and time signature, and with its drums transcribed, a groove from one of its bars.")
-                        .foregroundStyle(Theme.dim)
-                }
-                .themedRows()
-                #endif
             }
-            .themedList()
-            .navigationTitle("Library")
+            // The tabs are the title. What's pushed has its own bar, with this tab's name on Back.
+            .navigationTitle(tab.title)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-            }
-            .alert(naming == .new ? "New preset" : "Rename preset",
-                   isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })) {
-                TextField("Name", text: $name)
-                Button("Cancel", role: .cancel) {}
-                Button(naming == .new ? "Save" : "Rename") {
-                    switch naming {
-                    case .new: model.saveAsNew(named: name)
-                    case .rename(let id): library.rename(id, to: name)
-                    case nil: break
-                    }
-                }
-            }
-            #if STEM_STUDIO
-            .navigationDestination(item: $fileImport) { ImportGrooveView(drums: $0.drums, onDone: { dismiss() }) }
-            #if DEBUG
-            // For screenshots: `-sheet library -importServer localhost:8765 -importSong <id>`
-            // opens that song's import.
-            .task {
-                let d = UserDefaults.standard
-                guard let server = d.string(forKey: "importServer").flatMap(StemStudioServer.init(address:)),
-                      let id = d.string(forKey: "importSong"),
-                      let summary = try? await server.songs().first(where: { $0.id == id }),
-                      let song = try? await server.song(summary) else { return }
-                fileImport = PendingImport(drums: DrumImport(song))
-            }
-            #endif
-            .fileImporter(isPresented: $pickingFile, allowedContentTypes: [Self.stemStudioFile]) { result in
-                guard case .success(let url) = result else { return }
-                readFile(url)
-            }
-            .alert("Couldn't import", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(importError ?? "")
-            }
-            #endif
-            .confirmationDialog("Delete \(deleting?.name ?? "")?",
-                                isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-                                titleVisibility: .visible) {
-                Button("Delete", role: .destructive) {
-                    if let p = deleting { model.deletePreset(p.id) }
-                }
-            } message: {
-                Text("This can't be undone.")
+            .toolbar(.hidden, for: .navigationBar)
+            // The stage covers the library, so leaving it comes back to the setlist it was opened from.
+            .fullScreenCover(isPresented: Binding(get: { model.stage != nil }, set: { if !$0 { model.closeStage() } })) {
+                StageView()
             }
         }
+        .onChange(of: tab) { UserDefaults.standard.set(tab.rawValue, forKey: Tab.key) }
+        // On the stack, not a tab's list: the setlist screens pushed over the list would hide it.
+        .alert("Couldn't save", isPresented: Binding(get: { model.setlists.saveFailure.map { !$0.acknowledged } ?? false },
+                                                     set: { if !$0 { model.setlists.acknowledgeFailure() } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            let failure = model.setlists.saveFailure
+            Text("Your changes to \(failure?.name ?? "your setlists") couldn't be saved (\(failure?.reason ?? "")). They're on screen, but not kept.")
+        }
+    }
+}
+
+/// The top of both tabs: Presets or Setlists, what adds to the one showing, and Done. With larger
+/// text, where that's too wide, the tabs go under the other two.
+struct LibraryHeader<Add: View>: View {
+    @Environment(\.dismiss) private var dismiss
+    @Binding var tab: LibrarySheet.Tab
+    @ViewBuilder let add: Add
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                tabs
+                Spacer(minLength: 0)
+                add
+                done
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 4) {
+                    Spacer(minLength: 0)
+                    add
+                    done
+                }
+                tabs
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 4)
+        .background(Theme.ground.ignoresSafeArea())
     }
 
-    private func row(_ preset: Preset) -> some View {
-        let isCurrent = preset.id == model.presetID
-        return Button {
-            model.load(preset)
-            dismiss()
-        } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(preset.name).foregroundStyle(Theme.ivory)
-                    Text(preset.setup.summary).font(.ui(.caption)).foregroundStyle(Theme.dim)
-                }
-                Spacer()
-                if isCurrent { Image(systemName: "checkmark").foregroundStyle(Theme.brassHi) }
-            }
+    private var tabs: some View {
+        WordChoice(selection: $tab, options: LibrarySheet.Tab.allCases, label: \.title, size: 24, style: .title)
+    }
+
+    private var done: some View {
+        Button { dismiss() } label: {
+            Text("Done").font(.ui(size: 18, relativeTo: .headline, .bold)).foregroundStyle(Theme.ivory)
+                .lineLimit(1)
+                .frame(minWidth: 52, minHeight: 44, alignment: .trailing)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.quiet)
+    }
+}
+
+/// The + in the library's header.
+struct AddIcon: View {
+    var body: some View {
+        Image(systemName: "plus").font(.system(size: 20, weight: .medium)).foregroundStyle(Theme.ivory)
+            .frame(width: 44, height: 44)
             .contentShape(Rectangle())
-        }
-        .accessibilityAddTraits(isCurrent ? .isSelected : [])
-        .swipeActions(edge: .trailing) {
-            Button("Delete", systemImage: "trash") { deleting = preset }.tint(Theme.danger)
-            Button("Rename", systemImage: "pencil") { rename(preset) }.tint(Theme.grain)
-        }
-        .contextMenu {
-            Button("Rename", systemImage: "pencil") { rename(preset) }
-            Button("Duplicate", systemImage: "plus.square.on.square") { model.library.duplicate(preset.id) }
-            Button("Delete", systemImage: "trash", role: .destructive) { deleting = preset }
-        }
-    }
-
-    #if STEM_STUDIO
-    /// Reads the file away from the main thread: a .stemstudio file holds the song's audio too,
-    /// though only its manifest and drums are read.
-    private func readFile(_ url: URL) {
-        reading = true
-        Task {
-            defer { reading = false }
-            do {
-                let song = try await Task.detached {
-                    let scoped = url.startAccessingSecurityScopedResource()
-                    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                    return try StemStudioSong(file: url)
-                }.value
-                fileImport = PendingImport(drums: DrumImport(song))
-            } catch {
-                importError = error.localizedDescription
-            }
-        }
-    }
-    #endif
-
-    private func rename(_ preset: Preset) {
-        name = preset.name
-        naming = .rename(preset.id)
     }
 }

@@ -30,9 +30,9 @@ struct StemStudioBrowser: View {
                     .disabled(connecting != nil)
                 }
             } header: {
-                Text("On this network").foregroundStyle(Theme.dim)
+                SectionHeader("On this network")
             } footer: {
-                Text("Stem Studio must be running, on the same Wi-Fi network.").foregroundStyle(Theme.dim)
+                SectionFooter("Stem Studio must be running, on the same Wi-Fi network.")
             }
             .themedRows()
 
@@ -45,11 +45,11 @@ struct StemStudioBrowser: View {
                     .onSubmit(connectToAddress)
                 Button("Connect", action: connectToAddress)
                     .disabled(StemStudioServer(address: address) == nil || connecting != nil)
-                    .foregroundStyle(Theme.brassHi)
+                    .foregroundStyle(Theme.ivory)
             } header: {
-                Text("Or its address").foregroundStyle(Theme.dim)
+                SectionHeader("Or its address")
             } footer: {
-                Text("Stem Studio's Settings show its address.").foregroundStyle(Theme.dim)
+                SectionFooter("Stem Studio's Settings show its address.")
             }
             .themedRows()
         }
@@ -98,6 +98,7 @@ struct StemStudioBrowser: View {
 /// A server's songs, searchable. Those with a drum transcription can become grooves; the
 /// rest become a click in the song's tempo and time signature.
 struct StemStudioSongList: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     let server: StemStudioServer
     let onDone: () -> Void
     @State private var songs: [StemStudioServer.SongSummary]?
@@ -118,14 +119,14 @@ struct StemStudioSongList: View {
                     Button { open(song) } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(song.name).foregroundStyle(Theme.ivory).lineLimit(2)
+                                Text(song.name).foregroundStyle(Theme.ivory).lineLimit(textSize.isAccessibilitySize ? nil : 2)
                                 Text(detail(song)).font(.ui(.caption)).foregroundStyle(Theme.dim)
                             }
                             Spacer()
                             if loading == song.id {
                                 ProgressView()
                             } else if song.hasDrums {
-                                Image(systemName: "music.quarternote.3").foregroundStyle(Theme.brassHi)
+                                Image(systemName: "music.quarternote.3").foregroundStyle(Theme.ivory)
                                     .accessibilityLabel("Has drums")
                             }
                         }
@@ -134,8 +135,7 @@ struct StemStudioSongList: View {
                     .disabled(!song.isReady || loading != nil)
                 }
             } footer: {
-                Text("Songs marked ♫ have a drum transcription, so they can become a groove. Transcribe a song's drums in Stem Studio's player.")
-                    .foregroundStyle(Theme.dim)
+                SectionFooter("Songs marked ♫ have a drum transcription, so they can become a groove. Transcribe a song's drums in Stem Studio's player.")
             }
             .themedRows()
         }

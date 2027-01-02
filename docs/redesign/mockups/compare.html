@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>ClickPocket design directions</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#181818;font:17px/1.5 -apple-system,system-ui,sans-serif}
+header,.t{max-width:1100px;padding:28px 24px 16px}h1{font-size:32px;margin:0 0 6px;line-height:1.1}h2{font-size:26px;margin:0 0 4px}
+p{margin:0;max-width:68ch}iframe{display:block;width:100%;border:0;height:1000px}
+</style></head><body>
+<header><h1>ClickPocket design directions</h1><p>Each shows Click, Steps, Pads and changing a setting. The colors can change; judge the layout and character first.</p></header>
+<section id="a"><div class="t"><h2>A. Quiet</h2><p>Type and space instead of boxes. Settings read as one plain sentence; gold is only for Play and the live beat.</p></div><iframe src="a.html" title="Direction A"></iframe></section>
+<section id="b"><div class="t"><h2>B. Beat first</h2><p>The bar is a row of tall columns: height is loudness, amber is now. Tap a column to change it.</p></div><iframe src="b.html" title="Direction B"></iframe></section>
+<section id="c"><div class="t"><h2>C. One good machine</h2><p>A display on top, the work area in the middle, and the same control deck at the bottom in every mode.</p></div><iframe src="c.html" title="Direction C"></iframe></section>
+<script>
+// Fit each frame to its contents. Where the browser blocks that for local files, the frame scrolls instead.
+for(const f of document.querySelectorAll('iframe')){const fit=()=>{try{f.style.height=f.contentDocument.documentElement.scrollHeight+'px'}catch{}};f.addEventListener('load',fit);addEventListener('resize',fit);fit()}
+</script></body></html>
